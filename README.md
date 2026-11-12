@@ -9,4 +9,5 @@ approved, or endorsed by the Icelandic Meteorological Office (IMO), and is not
 affiliated with that organisation. Provider names identify data sources only.
 Weather data and trademarks remain subject to their owners' rights and terms.
 
-The [research plan](research/README.md) describes the collection and its goals.
+The [build plan](BUILD_PLAN.md) proposes the milestones and review gates for the
+rebuild. The [research plan](research/README.md) describes the collection and its goals.
