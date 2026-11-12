@@ -1,0 +1,141 @@
+# Initial evidence re-review, November 12, 2026
+
+The earlier report's main caution is supported: matching station IDs, field names
+and timestamps do not establish equivalent measurements. The archive is useful
+enough to proceed with source and presentation decisions for a small temperature
+increment. It does not justify rebuilding every previous feature yet.
+
+This completes the initial evidence-audit work package in milestone 1. Detailed
+product contracts, source selection and HA presentation remain to be decided.
+Production and the running collector were not modified.
+
+## Evidence checked
+
+A consistent SQLite backup ends at **2026-11-12 10:47:55 UTC**, with **191,765
+requests** across the existing 40-location campaign. SQLite's structural check
+passed. All **66,416** stored response bodies passed SHA-256 and size verification.
+These checks establish archive integrity, not meteorological correctness.
+
+The previous profiler was rerun against this snapshot: 584 station/product
+profiles, 13,183 field profiles and no unhandled analysis errors. A separate
+[chronological audit](audit.py) reads the raw responses to check temperature
+availability and timing without relying on the profiler's grouped records.
+Every poll remains an event, including repeated bodies and revisions.
+
+Local results are under `vedur-api-research/analysis/2026-11-12-review/` in the
+workspace: `snapshot.sqlite3`, `audit.json`, and `profiles/`. The original
+November 8 analysis remains intact. [Captured excerpts](../tests/fixtures/review_cases.json)
+carry request IDs, request/receipt times, URLs and original body hashes.
+
+## Findings that affect the rebuild
+
+**Fields can arrive after the record.** Akureyri police station (3470), requests
+1202 and 1242: the same `2026-11-02T00:30:00` record first has `t: null` and
+`f: 5.92`, then `t: 10.1` with unchanged wind. The chronological audit found 103
+null-to-temperature transitions at unchanged timestamps for this station.
+Ignoring unchanged timestamps would miss those temperatures. A newer timestamp
+alone also cannot establish that every field has a usable new measurement.
+
+**Typical arrival delay does not describe what users usually see.** These are
+poll-sampled medians, in minutes, across the snapshot:
+
+| Station/product | First seen with temperature: age | Temperature age across successful numeric polls |
+| --- | ---: | ---: |
+| Urridaholt 1474, official ten-minute | 3.46 | 8.45 |
+| Urridaholt 1474, Gottvedur latest | 13.80 | 13.81 |
+| Urridaholt 1474, XML observations | 8.64 | 34.41 |
+| Kauptun 31475, official ten-minute | 8.46 | 13.45 |
+| Hornbjargsviti 2862, official ten-minute | 8.46 | 23.45 |
+| Sandbudir 6975, official ten-minute | 8.46 | 34.01 |
+
+The first column excludes values already present at the first poll. The second
+counts repeats and includes initially old values. Neither is a time-weighted
+availability percentage or an exact publication schedule. Missing rows, failed
+requests and invalid XML records are counted separately. Naive dates are still
+provisionally interpreted as UTC. We must verify that contract before HA coding.
+
+**A long gap is not proof of a slow reporting schedule.** Gjogur 2693 and
+Markalaekur 26400 returned very old data, then resumed shorter intervals. Gjogur's
+official product also omitted the station entirely in many successful responses.
+Automatically learning a relaxed expiry from these gaps could normalise an outage.
+The slower regular 30-minute and 60-minute sequences need to be distinguished
+from such interruptions before choosing freshness policies.
+
+**Ten-minute and hourly products are not interchangeable.** The captured hourly
+Urridaholt record labelled 21:00 was already returned at 20:18, then revised as
+`count_measurements` rose from 1 to 3. Temperature changed from 5.0 to 4.8.
+At another shared timestamp, ten-minute gust was 0.8 m/s, while hourly and
+Gottvedur gust were 1.4 m/s. The official parameter descriptions explicitly give
+different gust periods. These examples reproduce the earlier report's findings.
+
+**Invalid records and coded fields still need explicit handling.** Confirmed
+examples include XML `valid="0"` with a current-looking timestamp, raw data
+dated 2140, visibility code 65 meaning 15 km, cloud amount 8 meaning overcast
+in oktas, and an ISO midnight paired with the preceding date's `hour: 24`.
+An HTTP 200 can contain a provider 404 or 500 error. Tests retain each distinction.
+
+**Precipitation is still unresolved.** Corrected `r` remained null throughout the
+sampled official latest products. The regenerated profile finds 160 complete
+six-reading windows at three stations whose sums match Gottvedur latest amounts.
+That is supporting evidence, not a general contract: the detail-sampling blind
+spot remains, and the retrospective join can combine revisions captured at
+different times. It does not prove what was available together in real time.
+The same-station, same-time Gottvedur individual-null versus batch-zero example
+is also reproduced. No rain conversion is admitted by this review.
+
+**Forecast and alert coverage has expanded.** The broader profiler now sees
+Gottvedur chart precipitation at 35 selected locations. Changing forecast steps
+and their accumulation periods remain unresolved; presence alone does not settle
+units or interval boundaries. CAP first became nonempty in the active-index
+captures on November 10 at 16:34 UTC, request 159411. There are now 45 complete
+JSON messages: 21 Alert and 24 Update, all Actual. There is still no captured
+Cancel, Test or Exercise lifecycle. Alert interpretation is a later work package.
+
+**Catalogue membership changed during the campaign.** Gottvedur's saved map
+responses went from 122 to 248 observation features and 220 to 420 forecast
+features (requests 155168/155170 versus 159762/159764). This does not prove that
+new instruments appeared or that every listed product works. It reinforces that
+map membership and permanent station capability cannot be treated as equivalent.
+
+## What is tested, and what remains open
+
+[Evidence tests](../tests/test_audit.py) exercise 19 captured excerpts plus
+synthetic faults. They establish research facts and audit behaviour; they are
+not yet acceptance tests for a new HA sensor. In particular, observing a problem
+in a fixture does not mean the future integration already prevents it.
+
+| Existing issue/failure | Evidence or requirement carried forward |
+| --- | --- |
+| [#4: precipitation meaning](https://github.com/hakong/vedur-is-home-assistant/issues/4) | Tests preserve null versus zero, counters versus amounts, and product-specific periods. Rain entities wait for a justified interval contract. |
+| [#5: sunny at night](https://github.com/hakong/vedur-is-home-assistant/issues/5) | No condition inference in the first temperature increment. Later tests must validate provider codes and location/time-aware solar fallback, if chosen. |
+| [#9: pressure class](https://github.com/hakong/vedur-is-home-assistant/issues/9) | Resolve HA atmospheric-pressure semantics and sea-level versus station pressure before adding that field. |
+| [#2: deprecated registry API and wrong repository URL](https://github.com/hakong/vedur-is-home-assistant/issues/2) | Add HA compatibility and manifest checks when building entities; research-only tests cannot close these. |
+| [#6: branding](https://github.com/hakong/vedur-is-home-assistant/issues/6) | Release consideration, not a measurement defect. Retain the unofficial disclaimer and verify asset rights. |
+| Old values, mismatched station sensors, hidden source substitutions | Preserve source/product/station and measurement time; test every exposed value against its source. No silent field or station filling in an initial experiment. |
+
+Missing evidence includes conditional GET behaviour, rare failure recovery,
+seasonal cadence, exact timestamp contracts, precipitation interval semantics
+and complete CAP lifecycles. The initial no-data backoff and early historical-hour
+queries still limit this campaign. More identical polling cannot close all of
+these questions. Tests can supply controlled faults, but must be labelled synthetic.
+
+## Next bounded work package
+
+Complete the source comparison and temperature data contract, then propose the
+HA states for healthy, missing, stale and failed-fetch cases. The official
+processed ten-minute product is my current leading candidate: it has documented
+temperature semantics, relatively prompt delivery and batch retrieval. Compare
+the lost coverage against Gottvedur/XML before deciding. Do not yet choose a
+universal expiry, infer a station's normal cadence from its longest gaps, or
+commit to keeping old values through partial responses.
+
+The first proposed HA demonstration is one explicitly selected station's
+temperature, with measurement age and source visible. That is a recommendation
+for review, not a decision to rebuild the whole integration around one endpoint.
+
+Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
+[ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),
+[hourly parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/hour/latest&locale=en),
+and [HA sensor semantics](https://contributors.home-assistant.io/core/entities/sensor/).
+Weather data originates from the Icelandic Meteorological Office. This review is
+independent and unofficial, without provider endorsement.

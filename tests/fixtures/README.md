@@ -8,3 +8,11 @@ Sources: XML `type=obs` and `type=forec`, and Gottvedur `observations/latest`,
 `forecasts/highChart`, and `forecasts/forecastStations`.
 These fixtures describe response shapes, not guaranteed measurement semantics.
 Weather data originates from the Icelandic Met Office; this project is unofficial.
+
+`review_cases.json` adds 19 excerpts for the November 12 evidence re-review.
+Each includes the original request ID, URL, request/receipt times and body SHA-256.
+JSON objects/fields and XML station elements were selected and reserialized;
+measurement values were not changed. The hash identifies the full archived wire
+body, not the excerpt. These cases cover actual partial/revised records, product
+period differences, error envelopes and coded values. Synthetic faults are
+created explicitly in `test_audit.py`, not presented as provider captures.
