@@ -22,6 +22,28 @@ architecture are **open decisions**, not conclusions embedded in this roadmap.
 Fewer APIs and less field-level mixing are promising hypotheses to evaluate, not
 instructions to disregard contrary evidence.
 
+## User direction and delegated decisions
+
+Confirmed November 13, 2026:
+
+- Retain the last valid measurement briefly when new data is missing or a fetch
+  fails, keeping its original time and age visible; then mark it unavailable.
+  Repeated fetches must not renew its lifetime.
+- For Home, people and destinations, automatically select a reasonably nearby
+  observation station within conservative limits. Show the station and allow an
+  override. Keep forecasts clearly separate from measurements.
+- Prefer trustworthy meaning over a complete display. Missing values and deferred
+  features are acceptable; build and validate small increments.
+
+The agent may choose sources, units, expiry limits, retention details, polling,
+caching and implementation based on evidence, documenting and testing the choices.
+Routine technical decisions do not require individual user approval. Ask when a
+choice materially changes the intended user experience, removes an important
+capability, or conflicts with these preferences. Production deployment, pushing,
+merging and releases still require explicit authorization. Earlier research
+reports' requests for source/presentation approval are superseded by this mandate;
+their evidence and limitations still apply.
+
 ## How to use this roadmap
 
 This roadmap and the previous API analysis report were written by a less capable
@@ -101,8 +123,9 @@ permanent lack of support. Do not claim undocumented API discovery is exhaustive
 Bounded study completed November 13: [source strategy and location feasibility](research/SOURCE_STRATEGY.md),
 with reproducible age-sensitivity and eight-public-location comparisons. The
 recommendation is separate product sources without field filling, beginning with
-official ten-minute temperature. **Awaiting user review**, not an architecture
-decision. The report records UTC evidence and unresolved interval boundaries.
+official ten-minute temperature. Source selection can now proceed under the
+delegated decisions above. The report records UTC evidence and unresolved interval
+boundaries; the recommendation remains subject to further evidence.
 
 Compare official JSON, Gottvedur and XML approaches, including single-source
 designs and separate sources for separate products. Distinguish using one API for
@@ -118,7 +141,8 @@ Coverage is not proof that a station represents the weather at a person's locati
 **Evidence and completion:** compare equivalent records where possible, explain
 disagreements, and show what each design loses without fallback. Recommend source
 boundaries and the smallest useful increment, with alternatives and limitations.
-Review this recommendation with the user before committing to an architecture.
+Document the decision against the user direction above; seek review for material
+departures rather than every technical choice.
 
 ## 4. Design the Home Assistant presentation
 
@@ -140,11 +164,12 @@ need explicit interpretation.
 **Evidence and completion:** provide representative healthy, missing and stale HA
 states, a compact field table, and justified freshness/polling/cache/error policies.
 Check HA documentation and behaviour rather than assuming its entity model fits.
-Review the presentation and first increment with the user before feature coding.
+Document the presentation and first increment before feature coding. Proceed
+within the delegated direction; surface material user-facing tradeoffs for review.
 
 ## 5. Build and demonstrate a small end-to-end increment
 
-**Outcome:** the smallest useful approved feature works correctly in HA.
+**Outcome:** the smallest useful feature within the agreed direction works correctly in HA.
 
 A fixed-station temperature sensor is one possible starting point, not a required
 architecture. Choose a narrow slice that tests the important design assumptions.
@@ -242,8 +267,7 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: review milestone 3's source recommendation with the user, then prepare
-milestone 4's HA temperature presentation, freshness/retention and request policy.
-Do not start feature coding before that presentation review. Source strategy,
-HA presentation, the first demonstration and release
-are explicit user review points; discoveries may justify revisiting earlier decisions.
+Next step: milestone 4's HA temperature presentation, freshness/retention and
+request policy, using the delegated direction above. Record and validate the
+design before feature coding. Keep work bounded and report each milestone;
+production deployment and release remain explicit approval points.

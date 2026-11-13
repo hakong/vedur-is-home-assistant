@@ -5,6 +5,11 @@ architecture or implemented HA behaviour.** Production and the collector are
 unchanged. This uses the fixed November 12 snapshot from [REVIEW.md](REVIEW.md),
 not a new weather collection. The archive integrity audit passed again.
 
+Subsequent user direction: technical source/presentation decisions are now
+delegated within the [build plan's agreed preferences](../BUILD_PLAN.md#user-direction-and-delegated-decisions).
+The review request below records this study's original handoff, not a remaining
+approval blocker. No HA features were implemented by this study.
+
 ## Recommendation and alternatives
 
 Start with **one source per product, without field-level fallback**. My preferred
