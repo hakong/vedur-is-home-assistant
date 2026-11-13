@@ -10,6 +10,7 @@ The user explicitly authorizes regular local progress commits for this project.
 Do not wait for a separate request to commit each increment.
 
 - Keep source changes, tests, plans and concise research findings in this repository.
+- Update `MILESTONES.md` when work-package status changes; keep its table concise.
 - Commit after a meaningful, reviewable work package and before handing work back
   to the user. Do not accumulate multiple sessions of uncommitted progress.
 - Run checks appropriate to the change and inspect the staged diff. Stage explicit

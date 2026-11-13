@@ -1,0 +1,19 @@
+# Rebuild milestones
+
+Updated: 2026-11-13. Numbers follow [BUILD_PLAN.md](BUILD_PLAN.md).
+Done means the documented, bounded scope is complete, not production readiness.
+
+| # | Description | Status | Result / next work |
+| --- | --- | --- | --- |
+| 1 | Audit collected API evidence and known bugs | Done | [Capture integrity, quirks and evidence gaps](research/REVIEW.md) |
+| 2 | Classify APIs, stations and measurement meanings | Done: initial scope | [Product catalogue and temperature contract](research/PRODUCTS.md); other field contracts deferred |
+| 3 | Compare sources and dynamic-location feasibility | Done: study | [Separate products; no silent field filling](research/SOURCE_STRATEGY.md) |
+| 4 | Define HA entities, units and freshness behaviour | Done: temperature | [Temperature, observation time and status design](research/HA_PRESENTATION.md) |
+| 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
+| 6 | Expand validated basic observations | Next | Review pilot cache/lifecycle; validate humidity and dew point before adding fields |
+| 7 | Validate forecasts and precipitation separately | Not started | Establish conditions, units and interval semantics before implementation |
+| 8 | Add dynamic locations and CAP alerts | Not started | Validate selection, movement and alert lifecycles as separate increments |
+| 9 | Validate release scope and migration | Not started | Compatibility, sustained pilot, migration and rollback; explicit deployment/release approval |
+
+Production remains unchanged. Update this table with each completed work package;
+keep detailed evidence and limitations in the linked reports.

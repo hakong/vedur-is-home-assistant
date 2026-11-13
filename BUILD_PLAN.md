@@ -1,5 +1,7 @@
 # Accuracy-first rebuild: milestone roadmap
 
+Current progress: [milestone tracker](MILESTONES.md).
+
 ## Purpose and boundaries
 
 Rebuild `vedur_is` incrementally, prioritising accurate presentation over feature
