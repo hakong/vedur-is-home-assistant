@@ -148,6 +148,13 @@ departures rather than every technical choice.
 
 **Outcome:** a clear proposal for what users will see and what it means.
 
+Bounded design completed November 13: [HA temperature presentation](research/HA_PRESENTATION.md).
+Select official ten-minute temperature for a fixed-1474 pilot, with explicit
+current/retained/missing/stale/error states, a 30-minute measurement-age ceiling,
+independent expiry and a bounded retry policy. Offline policy tests and archived
+poll replay validate the design; no HA entities or runtime timers exist yet.
+The limit is not a universal station policy. Next is the isolated milestone-5 demo.
+
 Explore observation sensors versus forecast/weather entities, including how to
 represent a current condition when no observed condition exists. Consider station
 and provider metadata, age/period visibility, optional entities and understandable
@@ -267,7 +274,7 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 4's HA temperature presentation, freshness/retention and
-request policy, using the delegated direction above. Record and validate the
-design before feature coding. Keep work bounded and report each milestone;
+Next step: milestone 5's isolated temperature demonstration, following
+[the bounded presentation design](research/HA_PRESENTATION.md). Validate actual
+HA behaviour, not just the policy sketch. Keep work bounded and report each milestone;
 production deployment and release remain explicit approval points.

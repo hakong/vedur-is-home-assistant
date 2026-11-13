@@ -1,0 +1,97 @@
+{
+  "snapshot_requests": 191765,
+  "snapshot_last_request": 191765,
+  "cutoff_utc": "2026-11-12T10:47:55.556572+00:00",
+  "method": "Poll-time replay, not time-weighted uptime. Official ten-minute temperature only. Current below 20 minutes, retained below 30, expired at 30. Slower stations are comparison cases, not approved for these limits. No new polling or production changes. No HA runtime/timer validation.",
+  "stations": [
+    {
+      "station_id": 1470,
+      "attempts": 3022,
+      "states": {
+        "current": 3021,
+        "retained": 1
+      },
+      "retained_reasons": {
+        "transport_error": 1
+      }
+    },
+    {
+      "station_id": 1474,
+      "attempts": 3022,
+      "states": {
+        "current": 2993,
+        "retained": 7,
+        "stale": 22
+      },
+      "retained_reasons": {
+        "overdue": 6,
+        "transport_error": 1
+      }
+    },
+    {
+      "station_id": 31475,
+      "attempts": 3022,
+      "states": {
+        "current": 3015,
+        "retained": 6,
+        "stale": 1
+      },
+      "retained_reasons": {
+        "overdue": 5,
+        "transport_error": 1
+      }
+    },
+    {
+      "station_id": 3470,
+      "attempts": 3022,
+      "states": {
+        "current": 2812,
+        "retained": 178,
+        "stale": 32
+      },
+      "retained_reasons": {
+        "null": 177,
+        "transport_error": 1
+      }
+    },
+    {
+      "station_id": 2862,
+      "attempts": 3022,
+      "states": {
+        "current": 1501,
+        "retained": 1001,
+        "stale": 520
+      },
+      "retained_reasons": {
+        "overdue": 1000,
+        "transport_error": 1
+      }
+    },
+    {
+      "station_id": 6975,
+      "attempts": 3022,
+      "states": {
+        "current": 802,
+        "retained": 505,
+        "stale": 1715
+      },
+      "retained_reasons": {
+        "overdue": 504,
+        "transport_error": 1
+      }
+    },
+    {
+      "station_id": 2693,
+      "attempts": 3022,
+      "states": {
+        "current": 264,
+        "retained": 12,
+        "stale": 2746
+      },
+      "retained_reasons": {
+        "overdue": 11,
+        "transport_error": 1
+      }
+    }
+  ]
+}

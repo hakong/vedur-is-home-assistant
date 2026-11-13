@@ -123,10 +123,10 @@ these questions. Tests can supply controlled faults, but must be labelled synthe
 
 Update November 13: [product classification](PRODUCTS.md) and
 [source comparison/location feasibility](SOURCE_STRATEGY.md) complete the bounded
-milestone-2 and milestone-3 studies. Proceed to milestone 4's HA presentation design
-under the user's subsequently delegated decisions in [BUILD_PLAN.md](../BUILD_PLAN.md#user-direction-and-delegated-decisions).
-The considerations below still apply; detailed HA policies remain to be designed.
-The source study adds UTC evidence; exact
+milestone-2 and milestone-3 studies. [Milestone 4's presentation design](HA_PRESENTATION.md)
+now selects the first source and retention policy under the user's delegated
+direction. Continue with its isolated HA demonstration; the considerations below
+remain evidence cautions, not approval blockers. The source study adds UTC evidence; exact
 averaging boundaries remain unresolved.
 
 Complete the source comparison and temperature data contract, then propose the

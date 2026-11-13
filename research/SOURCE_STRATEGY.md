@@ -9,6 +9,8 @@ Subsequent user direction: technical source/presentation decisions are now
 delegated within the [build plan's agreed preferences](../BUILD_PLAN.md#user-direction-and-delegated-decisions).
 The review request below records this study's original handoff, not a remaining
 approval blocker. No HA features were implemented by this study.
+The subsequent [temperature presentation design](HA_PRESENTATION.md) records the
+source decision and bounded retention policy for the first isolated HA pilot.
 
 ## Recommendation and alternatives
 
