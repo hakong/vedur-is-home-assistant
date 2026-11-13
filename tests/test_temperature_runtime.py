@@ -72,6 +72,43 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(state.status(3000, 51), "stale")
         self.assertEqual(state.status(1000, 52), "stale")
 
+    def test_clock_correction_and_null_revision_cannot_revive_expired_sample(self):
+        state = TemperatureState()
+        stamp = datetime.fromtimestamp(1000, UTC)
+        state.accept(Reading(stamp, 5, "value"), 1000, 50)
+        self.assertEqual(state.status(3000, 51), "stale")
+        state.accept(Reading(stamp, None, "null"), 1000, 52)
+        state.accept(Reading(stamp, 4.9, "value"), 1000, 53)
+        self.assertEqual(state.status(1000, 53), "stale")
+
+    def test_null_revision_observes_age_even_without_an_intervening_view(self):
+        state = TemperatureState()
+        stamp = datetime.fromtimestamp(1000, UTC)
+        state.accept(Reading(stamp, 5, "value"), 1000, 50)
+        state.accept(Reading(stamp, None, "null"), 3000, 51)
+        state.accept(Reading(stamp, 4.9, "value"), 1000, 52)
+        self.assertEqual(state.status(1000, 52), "stale")
+
+    def test_withdrawn_sample_can_expire_but_newer_reading_can_recover(self):
+        state = TemperatureState()
+        stamp = datetime.fromtimestamp(1000, UTC)
+        state.accept(Reading(stamp, 5, "value"), 1000, 50)
+        state.accept(Reading(stamp, None, "null"), 1001, 51)
+        self.assertEqual(state.status(3000, 52), "missing")
+        state.accept(Reading(stamp, 4.9, "value"), 1002, 53)
+        self.assertEqual(state.status(1002, 53), "stale")
+        newer = datetime.fromtimestamp(1600, UTC)
+        state.accept(Reading(newer, 5.1, "value"), 1600, 54)
+        self.assertEqual(state.status(1600, 54), "current")
+
+    def test_withdrawal_preserves_retained_age_after_clock_correction(self):
+        state = TemperatureState()
+        stamp = datetime.fromtimestamp(1000, UTC)
+        state.accept(Reading(stamp, 5, "value"), 1000, 50)
+        state.accept(Reading(stamp, None, "null"), 2200, 51)
+        state.accept(Reading(stamp, 4.9, "value"), 1000, 52)
+        self.assertEqual(state.status(1000, 52), "retained")
+
     def test_parser_values_identity_and_full_timestamp(self):
         row = {"station": 1474, "time": "2026-11-13T12:00:00", "t": 0}
         self.assertEqual(parse_temperature([row], 1474).value, 0)

@@ -83,11 +83,14 @@ class TemperatureState:
         self.latest_time: datetime | None = None
         self.latest_result = "not_checked"
         self._limits = None
+        self._retained_through: datetime | None = None
+        self._expired_through: datetime | None = None
 
     def fail(self, reason):
         self.latest_result = reason
 
     def accept(self, reading, now, monotonic):
+        self.status(now, monotonic)
         stamp = reading.time
         if stamp is None:
             self.fail(reading.result)
@@ -120,6 +123,13 @@ class TemperatureState:
             self.sample = None
 
     def status(self, now, monotonic):
+        # Withdrawal must not erase age already observed for this timestamp.
+        if self._limits is not None:
+            current, expires, current_mono, expires_mono, _ = self._limits
+            if now >= current or monotonic >= current_mono:
+                self._retained_through = self.latest_time
+            if now >= expires or monotonic >= expires_mono:
+                self._expired_through = self.latest_time
         if self.sample is None:
             if self.latest_result == "not_checked":
                 return "waiting"
@@ -128,10 +138,20 @@ class TemperatureState:
             return "error"
         sample = self.sample
         sample.expired |= (
-            now >= sample.expires_at or monotonic >= sample.expiry_deadline
+            now >= sample.expires_at
+            or monotonic >= sample.expiry_deadline
+            or (
+                self._expired_through is not None
+                and sample.time <= self._expired_through
+            )
         )
         sample.retained_by_age |= (
-            now >= sample.current_at or monotonic >= sample.current_deadline
+            now >= sample.current_at
+            or monotonic >= sample.current_deadline
+            or (
+                self._retained_through is not None
+                and sample.time <= self._retained_through
+            )
         )
         if sample.expired:
             return "stale"
