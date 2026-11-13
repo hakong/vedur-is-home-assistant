@@ -75,6 +75,12 @@ observations and inferences. Decide which gaps block a useful first increment.
 
 **Outcome:** a usable catalogue of products and their contracts.
 
+Bounded work package completed November 13: [product catalogue and temperature
+contract](research/PRODUCTS.md), with a reproducible 40-location temperature
+inventory. Product families have explicit dispositions; temperature is the only
+deepened field contract. Timezone/interval alignment remain open before coding;
+forecast, precipitation and other field contracts are explicitly deferred.
+
 Investigate endpoint purposes, station identities/aliases, physical versus virtual
 locations, operators, capabilities and differing coverage. Explore field types,
 units, sentinels, quality flags, coded values, response errors, history boundaries
@@ -230,6 +236,7 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: scope milestone 1, not implement the whole integration.
+Next step: milestone 3's source comparison and dynamic-location feasibility,
+using the product catalogue and closing the temperature timestamp evidence gap.
 Source strategy, HA presentation, the first demonstration and release
 are explicit user review points; discoveries may justify revisiting earlier decisions.
