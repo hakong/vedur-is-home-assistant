@@ -6,6 +6,9 @@ in [REVIEW.md](REVIEW.md); no new observation polling or production changes were
 needed. Station metadata and weather data originate from the Icelandic
 Meteorological Office; this analysis is independent and unofficial.
 
+The [API quirks register](API_QUIRKS.md) collects known anomalies, semantic traps,
+unresolved contracts and collection limitations with their consequences.
+
 ## Product catalogue
 
 Paths below are relative to each API root. **Candidate** means worth considering,
