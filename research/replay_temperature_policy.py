@@ -30,8 +30,10 @@ def deliver(policy, payload, station, now):
     )
 
 
-def replay(snapshot, archive):
-    policies = {station: TemperaturePolicy() for station in STATIONS}
+def replay(
+    snapshot, archive, *, policy_factory=TemperaturePolicy, deliver_reading=deliver
+):
+    policies = {station: policy_factory() for station in STATIONS}
     counts = {station: Counter() for station in STATIONS}
     reasons = {station: Counter() for station in STATIONS}
     with sqlite3.connect(f"{snapshot.resolve().as_uri()}?mode=ro", uri=True) as db:
@@ -70,7 +72,7 @@ def replay(snapshot, archive):
                 result = (
                     policy.receive(row["finished"], problem=problem)
                     if problem
-                    else deliver(policy, payload, station, row["finished"])
+                    else deliver_reading(policy, payload, station, row["finished"])
                 )
                 counts[station][result.status] += 1
                 if result.status == "retained":

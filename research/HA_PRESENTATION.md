@@ -1,8 +1,9 @@
 # First HA increment: temperature with honest age
 
 Milestone 4, November 13, 2026. Decisions made under the user's delegated
-accuracy/retention preferences. **Design and offline validation only:** the HA
-scaffold still has no weather/sensor implementation. Production is unchanged.
+accuracy/retention preferences. This is the original design and offline study.
+[Milestone 5](TEMPERATURE_PILOT.md) implements the temperature pilot and records
+its deviations, including a two-minute future-time tolerance. Production is unchanged.
 
 ## Scope and source decision
 
@@ -123,8 +124,10 @@ user's chosen retention policy. Do not claim Core Silver-rule compliance for it.
   preliminary. Broader quality checks require further field evidence.
 - Require a full parseable observation datetime; interpret offset-free `time`
   as UTC under the [recorded provider convention](SOURCE_STRATEGY.md#timezone-evidence-and-remaining-contract-questions).
-  Reject future observation times, missing/invalid times and duplicate station
-  rows. Do not infer time from fetch time or use hourly future-labelled records.
+  The original sketch rejected future observation times; milestone 5 instead
+  allows up to two minutes of explicitly flagged skew without extra lifetime.
+  Reject missing/invalid times and duplicate station rows. Do not infer source
+  time from fetch time or use hourly future-labelled records in this product.
 - Do not restore observation values across restart/reload in this first pilot.
   Start empty and fetch. Station identity/metadata may persist; weather values
   do not. Changing a station must not inherit the old station's sample.

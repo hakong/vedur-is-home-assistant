@@ -1,8 +1,8 @@
 # Vedur: observation-first rebuild
 
-This research branch starts a careful rebuild of `vedur_is`. It contains only
-Home Assistant scaffolding and independent API research tools. It does not yet
-provide weather entities and is not a replacement for the production integration.
+This research branch is a careful rebuild of `vedur_is`. It contains API research
+tools and a small, isolated temperature-sensor pilot for station 1474. It does not
+yet provide weather entities and is not a replacement for the production integration.
 
 This is an independent, unofficial project. It is not created, maintained,
 approved, or endorsed by the Icelandic Meteorological Office (IMO), and is not

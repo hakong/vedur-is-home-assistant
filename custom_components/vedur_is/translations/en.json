@@ -1,7 +1,15 @@
 {
   "title": "Icelandic Met Office Weather",
   "config": {
-    "step": {"user": {"title": "Research scaffold", "description": "This development branch does not provide weather entities yet. Use only in an isolated test instance."}},
-    "abort": {"single_instance_allowed": "The research scaffold is already configured."}
-  }
+    "step": {"user": {"title": "Temperature pilot", "description": "Add measured temperature, observation time and data status for station 1474 (Garðabær Urriðaholt). This experimental rebuild is for an isolated test instance only, not a production upgrade."}},
+    "abort": {"single_instance_allowed": "The research integration is already configured."},
+    "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later."}
+  },
+  "entity": {"sensor": {
+    "temperature": {"name": "Temperature"},
+    "observation_time": {"name": "Temperature observation time"},
+    "data_status": {"name": "Temperature data status", "state": {
+      "current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting"
+    }}
+  }}
 }

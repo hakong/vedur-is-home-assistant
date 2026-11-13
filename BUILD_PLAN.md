@@ -152,8 +152,8 @@ Bounded design completed November 13: [HA temperature presentation](research/HA_
 Select official ten-minute temperature for a fixed-1474 pilot, with explicit
 current/retained/missing/stale/error states, a 30-minute measurement-age ceiling,
 independent expiry and a bounded retry policy. Offline policy tests and archived
-poll replay validate the design; no HA entities or runtime timers exist yet.
-The limit is not a universal station policy. Next is the isolated milestone-5 demo.
+poll replay validate the design. The limit is not a universal station policy.
+Milestone 5 implements this slice, with a documented two-minute skew tolerance.
 
 Explore observation sensors versus forecast/weather entities, including how to
 represent a current condition when no observed condition exists. Consider station
@@ -177,6 +177,12 @@ within the delegated direction; surface material user-facing tradeoffs for revie
 ## 5. Build and demonstrate a small end-to-end increment
 
 **Outcome:** the smallest useful feature within the agreed direction works correctly in HA.
+
+Bounded demonstration completed November 13: [temperature pilot](research/TEMPERATURE_PILOT.md).
+Three real HA sensors, isolated Podman HA 2026.11.0, archived parser/model replay,
+raw-HTTP-to-HA fault tests, lifecycle/expiry checks and a live browser demonstration.
+Only 1474 is admitted; no production deployment. The report records remaining
+limits and distinguishes actual captures from synthetic test cases.
 
 A fixed-station temperature sensor is one possible starting point, not a required
 architecture. Choose a narrow slice that tests the important design assumptions.
@@ -274,7 +280,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 5's isolated temperature demonstration, following
-[the bounded presentation design](research/HA_PRESENTATION.md). Validate actual
-HA behaviour, not just the policy sketch. Keep work bounded and report each milestone;
-production deployment and release remain explicit approval points.
+Next step: review the pilot's implemented cache/lifecycle boundary, then start
+milestone 6 with a bounded humidity/dew-point evidence and field-contract study.
+Do not expand fields until their meanings, units, invalid values and freshness
+behaviour have defensible tests. Production deployment and release remain explicit
+approval points.

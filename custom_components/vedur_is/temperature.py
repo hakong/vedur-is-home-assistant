@@ -1,0 +1,150 @@
+"""Processed ten-minute temperature contract; no HA or transport dependencies."""
+
+import math
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+CURRENT_SECONDS = 1200
+EXPIRE_SECONDS = 1800
+FUTURE_TOLERANCE_SECONDS = 120
+
+
+class InvalidResponse(ValueError):
+    """The response cannot safely identify a measurement."""
+
+
+def numeric(value):
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+@dataclass(frozen=True)
+class Reading:
+    time: datetime | None
+    value: float | None
+    result: str
+
+
+def parse_temperature(payload, station_id):
+    """Keep absence separate from invalid data; station identity is mandatory."""
+    if not isinstance(payload, list) or any(
+        not isinstance(row, dict) or type(row.get("station")) is not int
+        for row in payload
+    ):
+        raise InvalidResponse("invalid_response")
+    rows = [row for row in payload if row["station"] == station_id]
+    if not rows:
+        return Reading(None, None, "omitted")
+    if len(rows) != 1:
+        raise InvalidResponse("duplicate_station")
+    row = rows[0]
+    raw_time = row.get("time")
+    try:
+        # fromisoformat also accepts date-only strings: not valid observations.
+        if not isinstance(raw_time, str) or len(raw_time) < 19 or raw_time[10] != "T":
+            raise ValueError
+        stamp = datetime.fromisoformat(raw_time)
+        stamp = stamp.replace(tzinfo=UTC) if stamp.tzinfo is None else stamp
+        stamp = stamp.astimezone(UTC)
+    except (ValueError, OverflowError):
+        return Reading(None, None, "invalid_time")
+    if "t" not in row:
+        return Reading(stamp, None, "missing_field")
+    value = row["t"]
+    if value is None:
+        return Reading(stamp, None, "null")
+    if not numeric(value) or value < -273.15:
+        return Reading(stamp, None, "invalid_value")
+    return Reading(stamp, value, "value")
+
+
+@dataclass
+class Sample:
+    time: datetime
+    value: float
+    current_at: float
+    expires_at: float
+    current_deadline: float
+    expiry_deadline: float
+    timestamp_ahead_seconds: float
+    retained_by_age: bool = False
+    expired: bool = False
+
+
+class TemperatureState:
+    """Retain a single measurement, never borrow the timestamp of a newer row."""
+
+    def __init__(self):
+        self.sample: Sample | None = None
+        self.latest_time: datetime | None = None
+        self.latest_result = "not_checked"
+        self._limits = None
+
+    def fail(self, reason):
+        self.latest_result = reason
+
+    def accept(self, reading, now, monotonic):
+        stamp = reading.time
+        if stamp is None:
+            self.fail(reading.result)
+            return
+        ahead = stamp.timestamp() - now
+        if ahead > FUTURE_TOLERANCE_SECONDS:
+            self.fail("future_time")
+            return
+        if self.latest_time is not None and stamp < self.latest_time:
+            self.fail("out_of_order")
+            return
+        if stamp != self.latest_time:
+            # A slightly future timestamp is preserved, but buys no extra lifetime.
+            base = min(now, stamp.timestamp())
+            self._limits = (
+                base + CURRENT_SECONDS,
+                base + EXPIRE_SECONDS,
+                monotonic + CURRENT_SECONDS - (now - base),
+                monotonic + EXPIRE_SECONDS - (now - base),
+                max(0, ahead),
+            )
+            self.latest_time = stamp
+        self.latest_result = reading.result
+        if reading.result == "value":
+            if self.sample is not None and stamp == self.sample.time:
+                self.sample.value = reading.value
+            else:
+                self.sample = Sample(stamp, reading.value, *self._limits)
+        elif reading.result == "null" and self.sample and stamp == self.sample.time:
+            self.sample = None
+
+    def status(self, now, monotonic):
+        if self.sample is None:
+            if self.latest_result == "not_checked":
+                return "waiting"
+            if self.latest_result in {"null", "missing_field", "omitted"}:
+                return "missing"
+            return "error"
+        sample = self.sample
+        sample.expired |= (
+            now >= sample.expires_at or monotonic >= sample.expiry_deadline
+        )
+        sample.retained_by_age |= (
+            now >= sample.current_at or monotonic >= sample.current_deadline
+        )
+        if sample.expired:
+            return "stale"
+        if sample.retained_by_age or self.latest_result != "value":
+            return "retained"
+        return "current"
+
+    def next_transition(self, now, monotonic):
+        status = self.status(now, monotonic)
+        if self.sample is None or status == "stale":
+            return None
+        sample = self.sample
+        waits = [sample.expires_at - now, sample.expiry_deadline - monotonic]
+        if not sample.retained_by_age:
+            waits += [sample.current_at - now, sample.current_deadline - monotonic]
+        return max(0, min(waits))

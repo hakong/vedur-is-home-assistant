@@ -1,0 +1,451 @@
+"""Runtime contract tests. Run inside pinned HA, not against production."""
+
+import asyncio
+import tempfile
+import unittest
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest.mock import patch
+
+try:
+    from aiohttp import ClientSession, web
+    from homeassistant import bootstrap, loader
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.vedur_is.api import retry_seconds
+    from custom_components.vedur_is.temperature import (
+        InvalidResponse,
+        Reading,
+        TemperatureState,
+        parse_temperature,
+    )
+except ModuleNotFoundError as err:
+    if err.name not in {"homeassistant", "aiohttp"}:
+        raise
+    HA_AVAILABLE = False
+else:
+    HA_AVAILABLE = True
+
+ROOT = Path(__file__).resolve().parents[1]
+STATION = {
+    "station": 1474,
+    "name": "Urridaholt",
+    "type": "sj",
+    "lat": 64.0711669922,
+    "lon": -21.9106693268,
+    "ele": 37,
+    "owner": "IMO",
+}
+
+
+@unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
+class ContractTests(unittest.TestCase):
+    def test_skew_boundary_preserves_time_without_extra_lifetime(self):
+        for ahead in (1, 2, 60, 120):
+            state = TemperatureState()
+            stamp = datetime.fromtimestamp(1000 + ahead, UTC)
+            state.accept(Reading(stamp, 5, "value"), 1000, 50)
+            self.assertEqual(state.sample.time, stamp)
+            self.assertEqual(state.sample.expires_at, 2800)
+            self.assertEqual(state.sample.timestamp_ahead_seconds, ahead)
+            state.accept(Reading(stamp, 6, "value"), 1500, 550)
+            self.assertEqual(state.sample.expires_at, 2800)
+            self.assertEqual(state.status(2800, 1850), "stale")
+        for ahead in (120.001, 600, 2400):
+            state = TemperatureState()
+            state.accept(
+                Reading(datetime.fromtimestamp(1000 + ahead, UTC), 5, "value"), 1000, 50
+            )
+            self.assertEqual(state.status(1000, 50), "error")
+            self.assertEqual(state.latest_result, "future_time")
+
+    def test_clock_jumps_cannot_rejuvenate_measurement(self):
+        state = TemperatureState()
+        reading = Reading(datetime.fromtimestamp(1000, UTC), 5, "value")
+        state.accept(reading, 1000, 50)
+        self.assertEqual(state.status(900, 1850), "stale")
+        state.accept(reading, 1000, 1900)
+        self.assertEqual(state.status(1000, 1900), "stale")
+        state = TemperatureState()
+        state.accept(reading, 1000, 50)
+        self.assertEqual(state.status(3000, 51), "stale")
+        self.assertEqual(state.status(1000, 52), "stale")
+
+    def test_parser_values_identity_and_full_timestamp(self):
+        row = {"station": 1474, "time": "2026-11-13T12:00:00", "t": 0}
+        self.assertEqual(parse_temperature([row], 1474).value, 0)
+        self.assertEqual(parse_temperature([row], 1474).time.tzinfo, UTC)
+        for value in (None, "", "5", True, float("inf"), -9999):
+            reading = parse_temperature([dict(row, t=value)], 1474)
+            self.assertEqual(
+                reading.result, "null" if value is None else "invalid_value"
+            )
+        for stamp in (None, "2026-11-13", "bad"):
+            self.assertEqual(
+                parse_temperature([dict(row, time=stamp)], 1474).result, "invalid_time"
+            )
+        for payload in ([row, row], [{"station": True}], {"status": 500}):
+            with self.assertRaises(InvalidResponse):
+                parse_temperature(payload, 1474)
+
+    def test_retry_after(self):
+        self.assertEqual(retry_seconds("1200", 0), 1200)
+        self.assertEqual(retry_seconds("Thu, 01 Jan 1970 00:20:00 GMT", 0), 1200)
+        for value in (None, "bad", "-10", "9" * 400):
+            self.assertEqual(retry_seconds(value, 0), 0)
+
+
+@unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
+class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        Path(self.temp.name, "custom_components").symlink_to(
+            ROOT / "custom_components", target_is_directory=True
+        )
+        self.hass = HomeAssistant(self.temp.name)
+        loader.async_setup(self.hass)
+        self.hass.config.time_zone = "Atlantic/Reykjavik"
+        self.requests = []
+        self.metadata_requests = 0
+        self.metadata_status = 200
+        self.response = [
+            {"station": 1474, "time": datetime.now(UTC).isoformat(), "t": 5.125}
+        ]
+        self.http_status = 200
+        self.headers = {}
+        self.raw_body = None
+        self.block = None
+        app = web.Application()
+        app.router.add_get("/stations/1474", self.metadata)
+        app.router.add_get("/observations/aws/10min/latest", self.observation)
+        self.runner = web.AppRunner(app)
+        await self.runner.setup()
+        site = web.TCPSite(self.runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        self.patch_url = patch(
+            "custom_components.vedur_is.api.BASE_URL", f"http://127.0.0.1:{port}"
+        )
+        self.patch_url.start()
+        await bootstrap.async_from_config_dict(
+            {"homeassistant": {"name": "Isolated test", "country": "IS"}}, self.hass
+        )
+        # No multicast interface in --network=none. Keep real HTTP, bypass only
+        # HA's mDNS-aware resolver/session factory for the loopback fixture server.
+        self.session = ClientSession()
+        self.session_patches = [
+            patch(path, return_value=self.session)
+            for path in (
+                "custom_components.vedur_is.async_get_clientsession",
+                "custom_components.vedur_is.config_flow.async_get_clientsession",
+            )
+        ]
+        for item in self.session_patches:
+            item.start()
+
+    async def asyncTearDown(self):
+        if self.block:
+            self.block.set()
+        await self.hass.async_stop(force=True)
+        await self.runner.cleanup()
+        for item in self.session_patches:
+            item.stop()
+        await self.session.close()
+        self.patch_url.stop()
+        self.temp.cleanup()
+
+    async def metadata(self, request):
+        self.metadata_requests += 1
+        return web.json_response(
+            STATION, status=self.metadata_status, headers=self.headers
+        )
+
+    async def observation(self, request):
+        self.requests.append(dict(request.query))
+        if self.block:
+            await self.block.wait()
+        if self.raw_body is not None:
+            return web.Response(body=self.raw_body)
+        return web.json_response(
+            self.response, status=self.http_status, headers=self.headers
+        )
+
+    async def setup_pilot(self):
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        self.assertEqual(flow["type"], "form")
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        self.entry = result["result"]
+        await self.hass.async_block_till_done()
+        self.coordinator = self.entry.runtime_data
+        self.coordinator.jitter = lambda: 0
+        self.ids = {
+            entity.unique_id.rsplit("official_aws_10min_", 1)[1]: entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(self.hass), self.entry.entry_id
+            )
+        }
+        self.assertEqual(
+            set(self.ids), {"temperature", "observation_time", "data_status"}
+        )
+
+    def sensor(self, kind="temperature"):
+        return self.hass.states.get(self.ids[kind])
+
+    async def fetch(self):
+        self.coordinator.gate.next_allowed = 0
+        await self.coordinator.async_refresh()
+        await self.hass.async_block_till_done()
+
+    async def test_raw_http_to_three_sensors_units_and_identity(self):
+        await self.setup_pilot()
+        self.assertEqual(self.sensor().state, "5.125")
+        self.assertEqual(self.sensor().attributes["device_class"], "temperature")
+        self.assertEqual(self.sensor().attributes["unit_of_measurement"], "°C")
+        self.assertNotIn("state_class", self.sensor().attributes)
+        self.assertEqual(self.sensor("data_status").state, "current")
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(
+            self.requests[0], {"station_id": "1474", "parameters": "basic"}
+        )
+        reg = er.async_get(self.hass)
+        reg.async_update_entity_options(
+            self.ids["temperature"], "sensor", {"unit_of_measurement": "°F"}
+        )
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.sensor().attributes["unit_of_measurement"], "°F")
+        self.assertAlmostEqual(float(self.sensor().state), 41.225)
+        before = dict(self.ids)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(
+            len(self.requests), 1, "Reload must respect the previous request gate"
+        )
+        self.assertEqual(self.sensor().state, "unavailable")
+        self.assertEqual(self.sensor("observation_time").state, "unknown")
+        self.coordinator = self.entry.runtime_data
+        await self.fetch()
+        registered = {
+            entity.unique_id.rsplit("official_aws_10min_", 1)[1]: entity.entity_id
+            for entity in er.async_entries_for_config_entry(reg, self.entry.entry_id)
+        }
+        self.assertEqual(registered, before)
+        self.assertEqual(self.sensor().attributes["unit_of_measurement"], "°F")
+
+    async def test_failure_retains_then_expires_without_poll_and_recovers(self):
+        await self.setup_pilot()
+        original_time = self.sensor("observation_time").state
+        self.http_status = 503
+        self.headers = {"Retry-After": "3600"}
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "5.125")
+        self.assertEqual(self.sensor("data_status").state, "retained")
+        self.assertFalse(
+            self.coordinator.gate.next_allowed < self.hass.loop.time() + 3590
+        )
+        self.coordinator.state.sample.expiry_deadline = self.hass.loop.time() + 0.02
+        self.coordinator._publish()
+        await asyncio.sleep(0.05)
+        self.assertEqual(self.sensor().state, "unavailable")
+        self.assertEqual(self.sensor("data_status").state, "stale")
+        self.assertEqual(self.sensor("observation_time").state, original_time)
+        await self.coordinator.async_refresh()
+        self.assertEqual(len(self.requests), 2)
+        self.http_status = 200
+        self.response[0] = {
+            "station": 1474,
+            "time": datetime.now(UTC).isoformat(),
+            "t": 0,
+        }
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "0")
+        self.assertEqual(self.sensor("data_status").state, "current")
+
+    async def test_startup_error_missing_and_same_time_revision(self):
+        self.response = {"status": 500, "detail": "Synthetic provider failure"}
+        await self.setup_pilot()
+        self.assertEqual(self.sensor().state, "unavailable")
+        self.assertEqual(
+            self.sensor("data_status").attributes["latest_result"], "provider_error"
+        )
+        stamp = datetime.now(UTC).isoformat()
+        self.response = [{"station": 1474, "time": stamp, "t": None}]
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "unknown")
+        self.response[0]["t"] = -1.25
+        await self.fetch()
+        expiry = self.sensor().attributes["expires_at"]
+        self.assertEqual(self.sensor().state, "-1.25")
+        self.response[0]["t"] = -1.5
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "-1.5")
+        self.assertEqual(self.sensor().attributes["expires_at"], expiry)
+        self.response[0]["t"] = None
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "unknown")
+        self.assertEqual(self.sensor("observation_time").state, "unknown")
+
+    async def test_captured_late_field_through_http_and_ha(self):
+        from tests.test_audit import CASES, raw
+
+        self.response = []
+        # Captured values/time; station remapped only to route the fixed pilot.
+        now = [CASES["partial_ten_minute"]["finished"]]
+        await self.setup_pilot()
+        self.coordinator.now = lambda: now[0]
+        self.response = [dict(raw("partial_ten_minute"), station=1474)]
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "unknown")
+        self.response = [dict(raw("completed_ten_minute"), station=1474)]
+        now[0] = CASES["completed_ten_minute"]["finished"]
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "10.1")
+        self.assertEqual(self.sensor("data_status").state, "current")
+
+    async def test_single_flight_expiry_during_hang_and_unload(self):
+        await self.setup_pilot()
+        self.coordinator.state.sample.expiry_deadline = self.hass.loop.time() + 0.02
+        self.coordinator._publish()
+        self.block = asyncio.Event()
+        self.coordinator.gate.next_allowed = 0
+        tasks = [
+            asyncio.create_task(self.coordinator.async_refresh()) for _ in range(3)
+        ]
+        await asyncio.sleep(0.06)
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(self.sensor().state, "unavailable")
+        await self.hass.config_entries.async_unload(self.entry.entry_id)
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self.assertTrue(self.coordinator._stopped)
+        self.assertFalse(self.coordinator.listeners)
+        self.assertTrue(self.coordinator._poll.cancelled())
+        self.assertTrue(self.coordinator._task.cancelled())
+
+    async def test_invalid_json_bounds_and_backoff_reset(self):
+        await self.setup_pilot()
+        for attempt, delay in enumerate((300, 600, 900, 900), 1):
+            self.http_status = 503
+            await self.fetch()
+            self.assertEqual(self.coordinator.gate.failures, attempt)
+            self.assertAlmostEqual(
+                self.coordinator.gate.next_allowed - self.hass.loop.time(),
+                delay,
+                delta=2,
+            )
+        self.http_status = 200
+        self.response = []
+        await self.fetch()
+        self.assertEqual(self.coordinator.gate.failures, 0)
+        self.assertEqual(
+            self.sensor("data_status").attributes["latest_result"], "omitted"
+        )
+        self.response = "x" * 1000
+        with patch("custom_components.vedur_is.api.MAX_BODY", 100):
+            await self.fetch()
+        self.assertEqual(
+            self.sensor("data_status").attributes["latest_result"], "response_too_large"
+        )
+        self.raw_body = b'{"station":'
+        await self.fetch()
+        self.assertEqual(
+            self.sensor("data_status").attributes["latest_result"], "invalid_json"
+        )
+
+    async def test_timeout_is_not_missing_or_zero(self):
+        await self.setup_pilot()
+        self.block = asyncio.Event()
+        with patch("custom_components.vedur_is.api.REQUEST_TIMEOUT", 0.02):
+            await self.fetch()
+        self.assertEqual(self.sensor().state, "5.125")
+        self.assertEqual(self.sensor("data_status").state, "retained")
+        self.assertEqual(
+            self.sensor("data_status").attributes["latest_result"], "timeout"
+        )
+
+    async def test_restart_with_failed_api_does_not_restore_temperature(self):
+        await self.setup_pilot()
+        original_ids = dict(self.ids)
+        await self.hass.async_start()
+        await self.hass.async_stop()
+        self.assertTrue(self.coordinator._stopped)
+        self.assertTrue(self.coordinator._poll.cancelled())
+        self.http_status = 503
+        self.hass = HomeAssistant(self.temp.name)
+        loader.async_setup(self.hass)
+        await bootstrap.async_from_config_dict(
+            {"homeassistant": {"name": "Restart test", "country": "IS"}}, self.hass
+        )
+        await self.hass.async_block_till_done()
+        entries = self.hass.config_entries.async_entries("vedur_is")
+        self.assertEqual(len(entries), 1)
+        registry_ids = {
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(self.hass), entries[0].entry_id
+            )
+        }
+        self.assertEqual(registry_ids, set(original_ids.values()))
+        self.assertEqual(self.sensor().state, "unavailable")
+        self.assertEqual(self.sensor("observation_time").state, "unknown")
+        self.assertEqual(self.sensor("data_status").state, "error")
+
+    async def test_metadata_failure_honours_retry_without_creating_entry(self):
+        self.metadata_status = 503
+        self.headers = {"Retry-After": "3600"}
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        for _ in range(2):
+            result = await self.hass.config_entries.flow.async_configure(
+                flow["flow_id"], {}
+            )
+            self.assertEqual(result["errors"], {"base": "cannot_connect"})
+        self.assertEqual(self.metadata_requests, 1)
+        self.assertEqual(self.hass.config_entries.async_entries("vedur_is"), [])
+
+    async def test_newer_missing_out_of_order_future_and_small_skew(self):
+        await self.setup_pilot()
+        now = datetime.now(UTC).timestamp()
+        original = self.sensor("observation_time").state
+        self.response = [
+            {
+                "station": 1474,
+                "time": datetime.fromtimestamp(now + 1, UTC).isoformat(),
+                "t": None,
+            }
+        ]
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "5.125")
+        self.assertEqual(self.sensor("observation_time").state, original)
+        self.assertEqual(self.sensor("data_status").state, "retained")
+        self.response = [
+            {
+                "station": 1474,
+                "time": datetime.fromtimestamp(now - 600, UTC).isoformat(),
+                "t": 99,
+            }
+        ]
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "5.125")
+        self.assertEqual(
+            self.sensor("data_status").attributes["latest_result"], "out_of_order"
+        )
+        self.response[0]["time"] = datetime.fromtimestamp(now + 1800, UTC).isoformat()
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "5.125")
+        self.assertEqual(
+            self.sensor("data_status").attributes["latest_result"], "future_time"
+        )
+        self.response[0] = {
+            "station": 1474,
+            "time": datetime.fromtimestamp(now + 60, UTC).isoformat(),
+            "t": 7,
+        }
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "7")
+        self.assertGreater(self.sensor().attributes["timestamp_ahead_seconds"], 55)

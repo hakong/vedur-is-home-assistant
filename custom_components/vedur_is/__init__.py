@@ -1,17 +1,46 @@
-"""Scaffolding only: no data collection or entities are enabled yet."""
+"""Isolated fixed-station pilot; never reinterpret legacy production entries."""
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from .api import OfficialApi
+from .const import DOMAIN
+from .coordinator import RequestGate, TemperatureCoordinator
+
+PLATFORMS = [Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Accept only explicit research entries; never reinterpret production data."""
-    if entry.data != {"research_scaffold": True}:
+    if entry.data == {"research_scaffold": True}:
+        return True
+    if (
+        entry.data.get("research_pilot") != 1
+        or entry.data.get("station", {}).get("station") != 1474
+        or set(entry.data) != {"research_pilot", "station"}
+    ):
         raise ConfigEntryError("This research branch cannot load production entries")
+    gate = hass.data.setdefault(DOMAIN, {}).setdefault("request_gate", RequestGate())
+    entry.runtime_data = coordinator = TemperatureCoordinator(
+        hass, entry, OfficialApi(async_get_clientsession(hass)), gate
+    )
+    try:
+        await coordinator.start()
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except BaseException:
+        await coordinator.stop()
+        raise
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """The scaffold has no background tasks or platforms to unload."""
-    return True
+    """Remove listeners, expiry timers and pending network work."""
+    if entry.data == {"research_scaffold": True}:
+        return True
+    if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        await entry.runtime_data.stop()
+        return True
+    return False

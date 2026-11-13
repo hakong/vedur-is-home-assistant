@@ -121,6 +121,11 @@ these questions. Tests can supply controlled faults, but must be labelled synthe
 
 ## Next bounded work package
 
+Latest handoff, November 13: [milestone 5's temperature pilot](TEMPERATURE_PILOT.md)
+is implemented and tested in isolated HA. It supersedes the earlier pending
+design/approval text below. Next: independent cache/lifecycle review, then a bounded
+humidity/dew-point contract study. Production and collector remain unchanged.
+
 Update November 13: [product classification](PRODUCTS.md) and
 [source comparison/location feasibility](SOURCE_STRATEGY.md) complete the bounded
 milestone-2 and milestone-3 studies. [Milestone 4's presentation design](HA_PRESENTATION.md)
