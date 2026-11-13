@@ -200,6 +200,11 @@ false freshness. Review the demonstration before expanding scope.
 
 **Outcome:** a useful, bounded observation feature set across representative stations.
 
+Work package 6A completed November 13: [humidity/dew-point evidence and contract](research/MOISTURE_CONTRACT.md),
+36-station archived inventory and a regression fix for expiry surviving null
+revisions and clock corrections. No new sensors yet. Next: implement these two
+fields only at 1474, with separate freshness and raw-to-HA validation.
+
 Assess temperature, humidity, dew point, wind, gust, direction and pressure in
 manageable groups; add only fields whose contracts are understood. Investigate
 partial records, sparse stations, source failures, suspect values and changing
@@ -282,8 +287,7 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: review the pilot's implemented cache/lifecycle boundary, then start
-milestone 6 with a bounded humidity/dew-point evidence and field-contract study.
-Do not expand fields until their meanings, units, invalid values and freshness
-behaviour have defensible tests. Production deployment and release remain explicit
-approval points.
+Next step: milestone 6B, implement the validated humidity/dew-point contract at
+1474 with independent field state and timestamps, shared polling and raw-to-HA
+regressions. Do not broaden station coverage or add wind/pressure in the same
+increment. Production deployment and release remain explicit approval points.

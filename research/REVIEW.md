@@ -121,30 +121,17 @@ these questions. Tests can supply controlled faults, but must be labelled synthe
 
 ## Next bounded work package
 
-Latest handoff, November 13: [milestone 5's temperature pilot](TEMPERATURE_PILOT.md)
-is implemented and tested in isolated HA. It supersedes the earlier pending
-design/approval text below. Next: independent cache/lifecycle review, then a bounded
-humidity/dew-point contract study. Production and collector remain unchanged.
+Latest handoff, November 13: [milestone 6A](MOISTURE_CONTRACT.md) completes the
+humidity/dew-point contract study and fixes expiry being forgotten after a null
+revision plus clock correction. The complete suite passes 135 tests in HA 2026.11.0.
+No new sensors yet. Production, the running pilot and collector remain unchanged.
 
-Update November 13: [product classification](PRODUCTS.md) and
-[source comparison/location feasibility](SOURCE_STRATEGY.md) complete the bounded
-milestone-2 and milestone-3 studies. [Milestone 4's presentation design](HA_PRESENTATION.md)
-now selects the first source and retention policy under the user's delegated
-direction. Continue with its isolated HA demonstration; the considerations below
-remain evidence cautions, not approval blockers. The source study adds UTC evidence; exact
-averaging boundaries remain unresolved.
-
-Complete the source comparison and temperature data contract, then propose the
-HA states for healthy, missing, stale and failed-fetch cases. The official
-processed ten-minute product is my current leading candidate: it has documented
-temperature semantics, relatively prompt delivery and batch retrieval. Compare
-the lost coverage against Gottvedur/XML before deciding. Do not yet choose a
-universal expiry, infer a station's normal cadence from its longest gaps, or
-commit to keeping old values through partial responses.
-
-The first proposed HA demonstration is one explicitly selected station's
-temperature, with measurement age and source visible. That is a recommendation
-for review, not a decision to rebuild the whole integration around one endpoint.
+Next: implement humidity/dew point only at 1474 with independent measurement
+times, freshness and quality diagnostics, shared requests and raw-to-HA tests.
+The [temperature pilot](TEMPERATURE_PILOT.md), [source strategy](SOURCE_STRATEGY.md)
+and [presentation contract](HA_PRESENTATION.md) provide the current baseline.
+Do not generalise pilot expiry to slower stations or fill fields from other APIs.
+Exact averaging boundaries and broader station admission remain unresolved.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),
