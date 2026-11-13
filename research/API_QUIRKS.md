@@ -150,8 +150,10 @@ questions and untested endpoints deliberately have no fabricated example.
   the final reading never arrived upstream.
 - **Retrospective joins:** rain comparisons can combine revisions captured at
   different times. Agreement does not prove simultaneous real-time availability.
-- **Naive timestamps:** the reports assume UTC for offset-free times. The checked
-  contracts do not explicitly settle timezone/precise period alignment yet.
+- **Naive timestamps:** the reports assume UTC for offset-free times. The later
+  [source study](SOURCE_STRATEGY.md#timezone-evidence-and-remaining-contract-questions)
+  adds IMO's UTC observation convention, but not a field-specific schema timezone
+  declaration or precise averaging-period alignment.
 - **Coverage:** no year-round evidence, full condition-code vocabulary, complete
   alert lifecycle, conditional-GET behaviour, general historical retention/range
   contract, or exhaustive undocumented-endpoint discovery has been established.

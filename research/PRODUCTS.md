@@ -150,9 +150,11 @@ The audit records its snapshot/cutoff and checks raw body hashes. Inventory test
 verify missing versus unsampled, revision counts, outcome accounting, old/future
 values and identity preservation. They test reporting, not yet HA behaviour.
 
-Next is milestone 3: compare source strategies and dynamic-location feasibility,
-close the temperature timestamp question, and present a bounded recommendation
-for user review. HA state/expiry design remains milestone 4, before feature coding.
+Update November 13: [milestone 3](SOURCE_STRATEGY.md) now compares sources and
+dynamic locations, with a recommendation awaiting user review. It adds provider
+UTC evidence and recommends a documented interpretation of observation `time`,
+without claiming that exact averaging boundaries are settled. HA state/expiry
+design remains milestone 4, before feature coding.
 
 [schema]: https://api.vedur.is/weather/openapi.json
 [cap]: https://api.vedur.is/cap/openapi.json

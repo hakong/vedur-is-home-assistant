@@ -1,0 +1,49 @@
+location,latitude,longitude,product,rank,station_id,station_name,distance_km,station_elevation_m,series_temperature_evidence,catalogue_request
+Urridaholt example,64.072,-21.91,official_10min,1,1474,Garðabær Urriðaholt,0.098,37.0,numeric_seen,106
+Urridaholt example,64.072,-21.91,official_10min,2,31475,Garðabær - Kauptún,0.919,42.0,numeric_seen,106
+Urridaholt example,64.072,-21.91,gott_latest,1,1474,Garðabær Urriðaholt,0.098,,numeric_seen,187354
+Urridaholt example,64.072,-21.91,gott_latest,2,31475,Garðabær - Kauptún,0.919,,numeric_seen,187354
+Urridaholt example,64.072,-21.91,gott_chart_nextDays,1,1474,Garðabær Urriðaholt,0.098,,numeric_seen,187355
+Urridaholt example,64.072,-21.91,gott_chart_nextDays,2,31475,Garðabær - Kauptún,0.919,,numeric_seen,187355
+Akureyri example,65.683,-18.09,official_10min,1,3470,Akureyri lögreglustöð,0.549,24.0,numeric_seen,106
+Akureyri example,65.683,-18.09,official_10min,2,3471,Akureyri - Krossanesbraut,1.755,30.0,numeric_seen,106
+Akureyri example,65.683,-18.09,gott_latest,1,3471,Akureyri - Krossanesbraut,1.755,,numeric_seen,187354
+Akureyri example,65.683,-18.09,gott_latest,2,3474,Vaðlaheiði,8.3,,not_established,187354
+Akureyri example,65.683,-18.09,gott_chart_nextDays,1,3470,Akureyri,0.548,,numeric_seen,187355
+Akureyri example,65.683,-18.09,gott_chart_nextDays,2,3471,Akureyri - Krossanesbraut,1.755,,numeric_seen,187355
+Isafjordur example,66.074,-23.124,official_10min,1,2642,Ísafjörður - vindur,2.616,2.2000000477,not_established,106
+Isafjordur example,66.074,-23.124,official_10min,2,2644,Ísafjörður - Tungudalur,3.15,4.0,not_established,106
+Isafjordur example,66.074,-23.124,gott_latest,1,2644,Ísafjörður Tungudalur,3.15,,not_established,187354
+Isafjordur example,66.074,-23.124,gott_latest,2,2640,Seljalandsdalur,3.374,,not_established,187354
+Isafjordur example,66.074,-23.124,gott_chart_nextDays,1,2644,Ísafjörður Tungudalur,3.15,,not_established,187355
+Isafjordur example,66.074,-23.124,gott_chart_nextDays,2,2640,Seljalandsdalur,3.374,,not_established,187355
+Stadarskali example,65.145,-21.087,official_10min,1,2197,Reykir í Hrútafirði,12.162,9.8000001907,not_established,106
+Stadarskali example,65.145,-21.087,official_10min,2,32190,Laxárdalsheiði,13.158,200.0,not_established,106
+Stadarskali example,65.145,-21.087,gott_latest,1,2197,Reykir í Hrútafirði,12.162,,not_established,187354
+Stadarskali example,65.145,-21.087,gott_latest,2,32190,Laxárdalsheiði,13.158,,not_established,187354
+Stadarskali example,65.145,-21.087,gott_chart_nextDays,1,9021,Borðeyri,7.09,,not_established,187355
+Stadarskali example,65.145,-21.087,gott_chart_nextDays,2,2197,Reykir í Hrútafirði,12.162,,not_established,187355
+Borgarnes example,64.548,-21.917,official_10min,1,1777,Hvanneyri,6.969,11.0,not_established,106
+Borgarnes example,64.548,-21.917,official_10min,2,31674,Hafnarfjall,8.326,25.0,not_established,106
+Borgarnes example,64.548,-21.917,gott_latest,1,1777,Hvanneyri,6.969,,not_established,187354
+Borgarnes example,64.548,-21.917,gott_latest,2,31674,Hafnarfjall,8.327,,not_established,187354
+Borgarnes example,64.548,-21.917,gott_chart_nextDays,1,9020,Borgarnes,0.447,,numeric_seen,187355
+Borgarnes example,64.548,-21.917,gott_chart_nextDays,2,1777,Hvanneyri,6.969,,not_established,187355
+Highland example,64.7,-18.2,official_10min,1,6775,Hágöngur syðri,18.239,789.0,not_established,106
+Highland example,64.7,-18.2,official_10min,2,6760,Þúfuver,23.049,620.0,not_established,106
+Highland example,64.7,-18.2,gott_latest,1,6760,Þúfuver,23.05,,not_established,187354
+Highland example,64.7,-18.2,gott_latest,2,6975,Sandbúðir,27.774,,numeric_seen,187354
+Highland example,64.7,-18.2,gott_chart_nextDays,1,9007,Nýjidalur,7.178,,not_established,187355
+Highland example,64.7,-18.2,gott_chart_nextDays,2,6760,Þúfuver,23.05,,not_established,187355
+Airport example,63.99,-22.62,official_10min,1,51351,BIKF braut 19,0.732,42.0,not_established,106
+Airport example,63.99,-22.62,official_10min,2,1350,Keflavíkurflugvöllur,1.235,50.9000015259,not_established,106
+Airport example,63.99,-22.62,gott_latest,1,1350,Keflavíkurflugvöllur,1.235,,not_established,187354
+Airport example,63.99,-22.62,gott_latest,2,1453,Garðskagaviti,10.743,,numeric_seen,187354
+Airport example,63.99,-22.62,gott_chart_nextDays,1,1350,Keflavíkurflugvöllur,1.235,,not_established,187355
+Airport example,63.99,-22.62,gott_chart_nextDays,2,9016,Ásbrú,2.863,,not_established,187355
+Offshore example,66.3,-25.5,official_10min,1,2630,Suðureyri,91.441,2.0,not_established,106
+Offshore example,66.3,-25.5,official_10min,2,7635,Flateyri - Eyrarfjall vestur,93.457,662.0,not_established,106
+Offshore example,66.3,-25.5,gott_latest,1,2630,Suðureyri,91.443,,not_established,187354
+Offshore example,66.3,-25.5,gott_latest,2,2631,Flateyri,93.608,,numeric_seen,187354
+Offshore example,66.3,-25.5,gott_chart_nextDays,1,2630,Suðureyri,91.443,,not_established,187355
+Offshore example,66.3,-25.5,gott_chart_nextDays,2,2631,Flateyri,93.608,,numeric_seen,187355

@@ -179,6 +179,11 @@ class TemperatureTimeline:
             ),
             "first_numeric_seen_age_minutes": distribution(self.arrivals),
             "poll_temperature_age_minutes": distribution(self.ages),
+            # Sensitivity scenarios, not approved sensor expiry policies or uptime.
+            "numeric_polls_within_age_minutes": {
+                str(limit): sum(0 <= age <= limit for age in self.ages)
+                for limit in (15, 30, 60, 90)
+            },
             "numeric_first_seen_bracket_minutes": distribution(
                 self.visibility_brackets
             ),

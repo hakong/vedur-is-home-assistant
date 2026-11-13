@@ -98,6 +98,12 @@ permanent lack of support. Do not claim undocumented API discovery is exhaustive
 
 **Outcome:** an evidence-based recommendation on whether mixing can be avoided.
 
+Bounded study completed November 13: [source strategy and location feasibility](research/SOURCE_STRATEGY.md),
+with reproducible age-sensitivity and eight-public-location comparisons. The
+recommendation is separate product sources without field filling, beginning with
+official ten-minute temperature. **Awaiting user review**, not an architecture
+decision. The report records UTC evidence and unresolved interval boundaries.
+
 Compare official JSON, Gottvedur and XML approaches, including single-source
 designs and separate sources for separate products. Distinguish using one API for
 observations and another for forecasts from merging their fields into one apparent
@@ -236,7 +242,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 3's source comparison and dynamic-location feasibility,
-using the product catalogue and closing the temperature timestamp evidence gap.
-Source strategy, HA presentation, the first demonstration and release
+Next step: review milestone 3's source recommendation with the user, then prepare
+milestone 4's HA temperature presentation, freshness/retention and request policy.
+Do not start feature coding before that presentation review. Source strategy,
+HA presentation, the first demonstration and release
 are explicit user review points; discoveries may justify revisiting earlier decisions.

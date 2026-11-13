@@ -121,9 +121,12 @@ these questions. Tests can supply controlled faults, but must be labelled synthe
 
 ## Next bounded work package
 
-Update November 13: [product classification](PRODUCTS.md) and the temperature
-inventory complete the bounded milestone-2 package. Continue with milestone 3;
-the considerations below still apply, but no HA/source policy is approved yet.
+Update November 13: [product classification](PRODUCTS.md) and
+[source comparison/location feasibility](SOURCE_STRATEGY.md) complete the bounded
+milestone-2 and milestone-3 studies. Review the source recommendation with the user
+before milestone 4's HA presentation design. The considerations below still apply,
+but no HA/source policy is approved yet. The source study adds UTC evidence; exact
+averaging boundaries remain unresolved.
 
 Complete the source comparison and temperature data contract, then propose the
 HA states for healthy, missing, stale and failed-fetch cases. The official

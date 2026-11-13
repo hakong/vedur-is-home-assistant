@@ -141,6 +141,13 @@ class CapturedEvidenceTests(unittest.TestCase):
 
 
 class SyntheticAuditTests(unittest.TestCase):
+    def test_age_sensitivity_counts_repeats_but_excludes_future_measurements(self):
+        timeline = TemperatureTimeline(ages=[-1, 0, 15, 15, 15.01, 30, 60, 90, 1000])
+        self.assertEqual(
+            timeline.result()["numeric_polls_within_age_minutes"],
+            {"15": 3, "30": 5, "60": 6, "90": 7},
+        )
+
     def test_invalid_xml_flag_overrides_even_a_numeric_temperature(self):
         body = (
             '<observations><station id="1474" valid="0">'

@@ -1,0 +1,10 @@
+[
+  {"name": "Urridaholt example", "latitude": 64.072, "longitude": -21.91},
+  {"name": "Akureyri example", "latitude": 65.683, "longitude": -18.09},
+  {"name": "Isafjordur example", "latitude": 66.074, "longitude": -23.124},
+  {"name": "Stadarskali example", "latitude": 65.145, "longitude": -21.087},
+  {"name": "Borgarnes example", "latitude": 64.548, "longitude": -21.917},
+  {"name": "Highland example", "latitude": 64.7, "longitude": -18.2},
+  {"name": "Airport example", "latitude": 63.99, "longitude": -22.62},
+  {"name": "Offshore example", "latitude": 66.3, "longitude": -25.5}
+]
