@@ -121,17 +121,20 @@ these questions. Tests can supply controlled faults, but must be labelled synthe
 
 ## Next bounded work package
 
-Latest handoff, November 14: [milestone 6B](MOISTURE_PILOT.md) adds measured humidity
-and dew point at 1474 with independent sample/time/status and quality diagnostics,
-sharing the existing observation request. Captured excerpts and synthetic faults
-are exercised through real HTTP and HA. The complete suite passes 165 tests in
-HA 2026.11.0; live pilot values matched the 10:50 UTC source record. The independent
-[CAP pilot](CAP_PILOT.md) remains running. Production and the collector are untouched.
+Latest handoff, November 14: [milestone 6C](WIND_CONTRACT.md) replays 3,022 polls
+for 36 stations and establishes the wind contract. Captured direction zero is
+labelled Calm even with positive mean wind, up to 14.2 m/s. The next implementation
+must preserve speeds but guard ambiguous direction, not assume zero means north.
+The [6B humidity/dew-point pilot](MOISTURE_PILOT.md) and independent [CAP pilot](CAP_PILOT.md)
+remain running unchanged. No wind sensors yet; production and collector untouched.
+Full regression suite: 177 tests passed in pinned HA 2026.11.0, external network
+disabled. The wind tests validate evidence/analysis, not unimplemented sensors.
 
-Next: 6C, study wind speed, gust and direction from saved data and provider
-definitions. Establish periods, units, missingness and calm/variable-direction
-semantics before coding those sensors. Do not add pressure or new stations in
-that same work package. Geographic alert filtering remains deferred.
+Next: 6D, implement wind speed, gust and guarded direction only at 1474, with
+separate timestamps/status, m/s defaults, accurate period metadata and source
+diagnostics. Replay captured conflicts through HTTP into HA, plus synthetic
+missingness, quality, expiry and unit tests. No pressure or new stations in that
+work package. Geographic alert filtering remains deferred.
 The [temperature pilot](TEMPERATURE_PILOT.md), [source strategy](SOURCE_STRATEGY.md)
 and [presentation contract](HA_PRESENTATION.md) provide the current baseline.
 Do not generalise pilot expiry to slower stations or fill fields from other APIs.

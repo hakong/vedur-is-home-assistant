@@ -208,6 +208,10 @@ fields only at 1474, with separate freshness and raw-to-HA validation.
 November 14: [work package 6B](research/MOISTURE_PILOT.md) implements that contract
 with independent field state and a shared request. No new stations or sources.
 
+November 14: [work package 6C](research/WIND_CONTRACT.md) establishes wind periods
+and documents zero-direction/Calm conflicts using captured responses. Wind remains
+unimplemented; 6D should preserve numeric speeds while guarding ambiguous bearings.
+
 Assess temperature, humidity, dew point, wind, gust, direction and pressure in
 manageable groups; add only fields whose contracts are understood. Investigate
 partial records, sparse stations, source failures, suspect values and changing
@@ -296,8 +300,9 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 6C, study wind speed, gust and direction contracts using the
-saved observations and provider definitions. Establish averaging/gust periods,
-units, missingness, quality flags and calm/variable direction semantics before
-adding entities. Keep pressure and broader station admission separate. Production
-deployment and release remain explicit approval points.
+Next step: milestone 6D, implement the wind contract at 1474 with separate field
+state/timestamps, m/s defaults and explicit raw-direction diagnostics. Replay the
+captured calm/direction conflicts through real HTTP and HA; do not turn zero
+bearing into north or a Calm label into zero speed. Keep periods visible, sharing
+the current request. Pressure, new stations and source filling remain out of scope.
+Production deployment and release remain explicit approval points.

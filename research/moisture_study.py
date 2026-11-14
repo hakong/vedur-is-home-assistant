@@ -41,19 +41,20 @@ def quality_flags(row):
     return flags
 
 
-def excerpt(request, row):
+def excerpt(request, row, fields=FIELDS):
     return {
         "request_id": request["id"],
         "url": request["url"],
         "received_utc": datetime.fromtimestamp(request["finished"], UTC).isoformat(),
         "body_sha256": request["blob_sha256"],
-        "row": {key: row[key] for key in ("station", "time", *FIELDS) if key in row},
+        "row": {key: row[key] for key in ("station", "time", *fields) if key in row},
     }
 
 
 class FieldStudy:
-    def __init__(self, key):
+    def __init__(self, key, fields=FIELDS):
         self.key = key
+        self.fields = fields
         self.counts = Counter()
         self.transitions = Counter()
         self.values = []
@@ -80,7 +81,7 @@ class FieldStudy:
                 event = "numeric_revision"
             if event:
                 self.transitions[event] += 1
-        current = excerpt(request, row)
+        current = excerpt(request, row, self.fields)
         self.previous[stamp] = current
         if result == "numeric":
             self.values.append(row[self.key])
