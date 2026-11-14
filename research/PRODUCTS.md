@@ -33,7 +33,7 @@ operations; `profiles/endpoints.json` records actual requests and outcomes.
 | Gottvedur `/api/observations/latest/` | Candidate: comparison | Individual latest observations. Numeric coverage is useful but can include very old data; HTTP 200 can carry a provider error. Field periods are not established by names. |
 | Gottvedur `/api/observations/observationStations/` | Investigate | POST batch product. Individual/batch rain disagreement prevents assuming the products are equivalent. Not admitted as a fallback. |
 | Gottvedur `/api/observations/detailsByHour/` | Investigate later: rain | Detailed readings needed for interval comparisons. Current/previous-hour sampling misses some late final readings. |
-| Gottvedur `/api/forecasts/highChart/` | Candidate later: forecast | `today` and `nextDays` series, model/run metadata and variable steps. Verify each field's period independently. |
+| Gottvedur `/api/forecasts/highChart/` | Candidate later: forecast | `today` and `nextDays` series, model labels and variable steps. **No run timestamp** in the audited bodies; see [7A](FORECAST_CONTRACT.md). Verify each field's period independently. |
 | Gottvedur `/api/forecasts/forecastStations/` | Investigate later: forecast | POST batch `hourlyForecasts`/`nextDaysForecasts`; do not infer equivalence from similar labels. |
 | XML `type=obs` | Candidate: comparison | Hourly/three-hourly product with explicit station validity; documented upstream blending of staffed and automatic observations. |
 | XML `type=forec` | Candidate later: forecast | Forecast points, text conditions and variable spacing. Not measured current conditions. |

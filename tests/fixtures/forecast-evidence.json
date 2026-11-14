@@ -1,0 +1,495 @@
+{
+  "examples": {
+    "overlap": {
+      "request_id": 47,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474",
+      "received_utc": "2026-11-01T23:00:11.239877+00:00",
+      "body_sha256": "26ef838a433770208a9adabdedca3a0884de5ca6af057d33d760586e73447811",
+      "requested_station_id": 1474,
+      "envelope_keys": [
+        "nextDays",
+        "today"
+      ],
+      "series_lengths": {
+        "today": 21,
+        "nextDays": 94
+      },
+      "rows": {
+        "today": [
+          {
+            "model": "ig",
+            "time": "2026-11-02T00:00:00",
+            "icon": "LightRain",
+            "temperature": 9,
+            "windSpeed": 6,
+            "windDirection": 192,
+            "precipitation": 0,
+            "humidity": 98,
+            "pressure": 1025,
+            "dewPoint": 8
+          }
+        ],
+        "nextDays": [
+          {
+            "model": "ig",
+            "time": "2026-11-02T00:00:00",
+            "icon": "LightRain",
+            "temperature": 9,
+            "windSpeed": 6,
+            "windDirection": 192,
+            "precipitation": 0,
+            "humidity": 98,
+            "pressure": 1025,
+            "dewPoint": 8
+          }
+        ]
+      }
+    },
+    "model_boundary": {
+      "request_id": 47,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474",
+      "received_utc": "2026-11-01T23:00:11.239877+00:00",
+      "body_sha256": "26ef838a433770208a9adabdedca3a0884de5ca6af057d33d760586e73447811",
+      "requested_station_id": 1474,
+      "envelope_keys": [
+        "nextDays",
+        "today"
+      ],
+      "series_lengths": {
+        "today": 21,
+        "nextDays": 94
+      },
+      "rows": {
+        "nextDays": [
+          {
+            "model": "ig",
+            "time": "2026-11-04T18:00:00",
+            "icon": "PartlyCloudyNight",
+            "temperature": 4,
+            "windSpeed": 3,
+            "windDirection": 146,
+            "precipitation": 0,
+            "humidity": 88,
+            "pressure": 1027,
+            "dewPoint": 3
+          },
+          {
+            "model": "ecm-is",
+            "time": "2026-11-04T21:00:00",
+            "icon": "CloudyNight",
+            "temperature": 5,
+            "windSpeed": 3,
+            "windDirection": 119,
+            "precipitation": 0,
+            "humidity": null,
+            "pressure": 1028,
+            "dewPoint": 3
+          }
+        ]
+      }
+    },
+    "nonhourly": {
+      "request_id": 47,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474",
+      "received_utc": "2026-11-01T23:00:11.239877+00:00",
+      "body_sha256": "26ef838a433770208a9adabdedca3a0884de5ca6af057d33d760586e73447811",
+      "requested_station_id": 1474,
+      "envelope_keys": [
+        "nextDays",
+        "today"
+      ],
+      "series_lengths": {
+        "today": 21,
+        "nextDays": 94
+      },
+      "rows": {
+        "nextDays": [
+          {
+            "model": "ig",
+            "time": "2026-11-04T18:00:00",
+            "icon": "PartlyCloudyNight",
+            "temperature": 4,
+            "windSpeed": 3,
+            "windDirection": 146,
+            "precipitation": 0,
+            "humidity": 88,
+            "pressure": 1027,
+            "dewPoint": 3
+          },
+          {
+            "model": "ecm-is",
+            "time": "2026-11-04T21:00:00",
+            "icon": "CloudyNight",
+            "temperature": 5,
+            "windSpeed": 3,
+            "windDirection": 119,
+            "precipitation": 0,
+            "humidity": null,
+            "pressure": 1028,
+            "dewPoint": 3
+          }
+        ]
+      }
+    },
+    "rain_icon_zero_amount": {
+      "request_id": 47,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474",
+      "received_utc": "2026-11-01T23:00:11.239877+00:00",
+      "body_sha256": "26ef838a433770208a9adabdedca3a0884de5ca6af057d33d760586e73447811",
+      "requested_station_id": 1474,
+      "envelope_keys": [
+        "nextDays",
+        "today"
+      ],
+      "series_lengths": {
+        "today": 21,
+        "nextDays": 94
+      },
+      "rows": {
+        "point": [
+          {
+            "model": "ig",
+            "time": "2026-11-02T00:00:00",
+            "icon": "LightRain",
+            "temperature": 9,
+            "windSpeed": 6,
+            "windDirection": 192,
+            "precipitation": 0,
+            "humidity": 98,
+            "pressure": 1025,
+            "dewPoint": 8
+          }
+        ]
+      }
+    },
+    "missing_humidity": {
+      "request_id": 47,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474",
+      "received_utc": "2026-11-01T23:00:11.239877+00:00",
+      "body_sha256": "26ef838a433770208a9adabdedca3a0884de5ca6af057d33d760586e73447811",
+      "requested_station_id": 1474,
+      "envelope_keys": [
+        "nextDays",
+        "today"
+      ],
+      "series_lengths": {
+        "today": 21,
+        "nextDays": 94
+      },
+      "rows": {
+        "point": [
+          {
+            "model": "ecm-is",
+            "time": "2026-11-04T21:00:00",
+            "icon": "CloudyNight",
+            "temperature": 5,
+            "windSpeed": 3,
+            "windDirection": 119,
+            "precipitation": 0,
+            "humidity": null,
+            "pressure": 1028,
+            "dewPoint": 3
+          }
+        ]
+      }
+    },
+    "empty": {
+      "request_id": 49,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=3470",
+      "received_utc": "2026-11-01T23:00:15.763170+00:00",
+      "body_sha256": "befc302aea251132f0ba52f2043b7c4187de6aed9002f0aad3610deea59ee77d",
+      "requested_station_id": 3470,
+      "envelope_keys": [
+        "nextDays",
+        "today"
+      ],
+      "series_lengths": {
+        "today": 0,
+        "nextDays": 0
+      },
+      "rows": {}
+    },
+    "same_model_revision": [
+      {
+        "request_id": 47,
+        "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474",
+        "received_utc": "2026-11-01T23:00:11.239877+00:00",
+        "body_sha256": "26ef838a433770208a9adabdedca3a0884de5ca6af057d33d760586e73447811",
+        "row": {
+          "model": "ig",
+          "time": "2026-11-02T00:00:00",
+          "icon": "LightRain",
+          "temperature": 9,
+          "windSpeed": 6,
+          "windDirection": 192,
+          "precipitation": 0,
+          "humidity": 98,
+          "pressure": 1025,
+          "dewPoint": 8
+        }
+      },
+      {
+        "request_id": 244,
+        "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474",
+        "received_utc": "2026-11-01T23:15:01.611019+00:00",
+        "body_sha256": "8d732dad735573af4272c05e2b50eac3f8ab1fe26706d4117b1923f072681713",
+        "row": {
+          "model": "ig",
+          "time": "2026-11-02T00:00:00",
+          "icon": "Overcast",
+          "temperature": 9,
+          "windSpeed": 6,
+          "windDirection": 191,
+          "precipitation": 0,
+          "humidity": 99,
+          "pressure": 1026,
+          "dewPoint": 9
+        }
+      }
+    ],
+    "clear_night": {
+      "request_id": 4300,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474",
+      "received_utc": "2026-11-02T05:15:05.855688+00:00",
+      "body_sha256": "36e6283cd22c669d50c830a7bdd0c01047287e5e01963716108bda1a80c4b503",
+      "requested_station_id": 1474,
+      "envelope_keys": [
+        "nextDays",
+        "today"
+      ],
+      "series_lengths": {
+        "today": 21,
+        "nextDays": 98
+      },
+      "rows": {
+        "point": [
+          {
+            "model": "ig",
+            "time": "2026-11-03T23:00:00",
+            "icon": "ClearSkyNight",
+            "temperature": 5,
+            "windSpeed": 3,
+            "windDirection": 185,
+            "precipitation": 0,
+            "humidity": 88,
+            "pressure": 1025,
+            "dewPoint": 3
+          }
+        ]
+      }
+    },
+    "suspect_windDirection": {
+      "request_id": 23765,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=6222",
+      "received_utc": "2026-11-03T07:30:15.115266+00:00",
+      "body_sha256": "cdaa4f9632376199f5f66678549db93f38066c3465f35970215d79a2a6c88753",
+      "requested_station_id": 6222,
+      "envelope_keys": [
+        "nextDays",
+        "today"
+      ],
+      "series_lengths": {
+        "today": 21,
+        "nextDays": 98
+      },
+      "rows": {
+        "point": [
+          {
+            "model": "ecm-is",
+            "time": "2026-11-06T15:00:00",
+            "icon": "Overcast",
+            "temperature": 8,
+            "windSpeed": 0,
+            "windDirection": -99,
+            "precipitation": 0.1,
+            "humidity": null,
+            "pressure": 1021,
+            "dewPoint": 6
+          }
+        ]
+      }
+    },
+    "xml_forec_en": {
+      "request_id": 8,
+      "url": "https://xmlweather.vedur.is/?op_w=xml&type=forec&lang=en&view=xml&ids=1470%3B1474%3B3471%3B3470%3B1868%3B6222%3B6472%3B2631%3B2693%3B4380%3B6459%3B6430%3B6975%3B3229%3B5960%3B3292%3B1679%3B31475%3B31109%3B31640%3B31392%3B34326%3B35116%3B1453%3B5993%3B2862%3B51350%3B51351%3B26400%3B4921%3B1%3B293%3B178%3B931%3B5316%3B4271%3B9012%3B9081%3B9020%3B9017",
+      "received_utc": "2026-11-01T22:58:42.197591+00:00",
+      "body_sha256": "4008a128df14f6e89693e599c0d6cb0d04ccaf0da4d8fb4abad4208dbd94577a",
+      "excerpt": {
+        "attributes": {
+          "id": "1474",
+          "valid": "1"
+        },
+        "atime": "2026-11-01 18:00:00",
+        "rows": [
+          {
+            "ftime": "2026-11-02 00:00:00",
+            "F": "6",
+            "D": "SSW",
+            "T": "9",
+            "W": "Light rain"
+          },
+          {
+            "ftime": "2026-11-02 01:00:00",
+            "F": "7",
+            "D": "S",
+            "T": "9",
+            "W": "Light rain"
+          }
+        ]
+      }
+    },
+    "xml_forec_is": {
+      "request_id": 9,
+      "url": "https://xmlweather.vedur.is/?op_w=xml&type=forec&lang=is&view=xml&ids=1470%3B1474%3B3471%3B3470%3B1868%3B6222%3B6472%3B2631%3B2693%3B4380%3B6459%3B6430%3B6975%3B3229%3B5960%3B3292%3B1679%3B31475%3B31109%3B31640%3B31392%3B34326%3B35116%3B1453%3B5993%3B2862%3B51350%3B51351%3B26400%3B4921%3B1%3B293%3B178%3B931%3B5316%3B4271%3B9012%3B9081%3B9020%3B9017",
+      "received_utc": "2026-11-01T22:58:44.492877+00:00",
+      "body_sha256": "27ad689f6bcaa7b3fb76c8092786f12f814506c7a673a578462d6cae98c2ab61",
+      "excerpt": {
+        "attributes": {
+          "id": "1474",
+          "valid": "1"
+        },
+        "atime": "2026-11-01 18:00:00",
+        "rows": [
+          {
+            "ftime": "2026-11-02 00:00:00",
+            "F": "6",
+            "D": "SSV",
+            "T": "9",
+            "W": "Lítils háttar rigning"
+          },
+          {
+            "ftime": "2026-11-02 01:00:00",
+            "F": "7",
+            "D": "S",
+            "T": "9",
+            "W": "Lítils háttar rigning"
+          }
+        ]
+      }
+    },
+    "gott_forecastStations": {
+      "request_id": 103,
+      "url": "https://www.gottvedur.is/api/forecasts/forecastStations/",
+      "received_utc": "2026-11-01T23:02:20.559632+00:00",
+      "body_sha256": "ebb477c98dd409c7609037b73a02f15db0a02a54451a4b14ce701695a688fcae",
+      "excerpt": {
+        "stationName": "Garðabær Urriðaholt",
+        "stationDisplayName": "Garðabær",
+        "stationId": 1474,
+        "isVirtual": false,
+        "hourlyForecasts": [
+          {
+            "temperature": 9,
+            "windSpeed": 7,
+            "windDirection": 189,
+            "icon": "LightRain",
+            "time": "2026-11-01T23:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 9,
+            "windSpeed": 6,
+            "windDirection": 192,
+            "icon": "LightRain",
+            "time": "2026-11-02T00:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 9,
+            "windSpeed": 6,
+            "windDirection": 185,
+            "icon": "Overcast",
+            "time": "2026-11-02T03:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 9,
+            "windSpeed": 7,
+            "windDirection": 191,
+            "icon": "Overcast",
+            "time": "2026-11-02T06:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 9,
+            "windSpeed": 7,
+            "windDirection": 186,
+            "icon": "Overcast",
+            "time": "2026-11-02T09:00:00",
+            "station": 1474,
+            "alerts": []
+          }
+        ],
+        "nextDaysForecasts": [
+          {
+            "temperature": 9,
+            "windSpeed": 7,
+            "windDirection": 189,
+            "icon": "LightRain",
+            "time": "2026-11-01T23:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 10,
+            "windSpeed": 8,
+            "windDirection": 174,
+            "icon": "Overcast",
+            "time": "2026-11-02T12:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 8,
+            "windSpeed": 5,
+            "windDirection": 245,
+            "icon": "Cloudy",
+            "time": "2026-11-03T12:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 6,
+            "windSpeed": 2,
+            "windDirection": 170,
+            "icon": "Overcast",
+            "time": "2026-11-04T12:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 10,
+            "windSpeed": 10,
+            "windDirection": 168,
+            "icon": "Rain",
+            "time": "2026-11-05T12:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 5,
+            "windSpeed": 3,
+            "windDirection": 151,
+            "icon": "PartlyCloudy",
+            "time": "2026-11-06T12:00:00",
+            "station": 1474,
+            "alerts": []
+          },
+          {
+            "temperature": 8,
+            "windSpeed": 11,
+            "windDirection": 205,
+            "icon": "Rain",
+            "time": "2026-11-07T12:00:00",
+            "station": 1474,
+            "alerts": []
+          }
+        ]
+      }
+    }
+  }
+}

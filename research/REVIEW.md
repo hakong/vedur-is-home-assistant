@@ -132,12 +132,21 @@ The isolated HA pilot runs all four stations alongside CAP. Production and
 collector untouched; local commits only. 205 tests pass in pinned HA 2026.11.0,
 external network disabled. Existing framework/research resource warnings remain.
 
-Next: milestone 7, investigate one forecast source's run/valid-time, intervals and
-condition semantics before building it. Keep precipitation independent. The
-bounded-station decision explicitly defers slower/unreviewed stations and
-long-term statistics; revisit criteria are in the completion report. Geographic
-alert filtering and dynamic locations remain milestone 8 work. Do not treat
-milestone completion as production readiness or introduce hidden field filling.
+Subsequent handoff November 14: [7A forecast study complete](FORECAST_CONTRACT.md).
+Rechecked all 40,320 individual chart polls for 40 locations. No chart run time,
+no probability field; overlapping arrays, 1/3/6-hour points, null later-model
+humidity, -99 bearings and same-model/time revisions are captured and tested.
+Recommend Gottvedur as a separate forecast product, without XML/observation
+field filling. Public page inspection found a separate daily-summary structure,
+not a validated daily API; do not assume full-day boundaries from its names.
+Runtime, pilot and production remain unchanged. No collector expansion.
+221 tests passed in offline pinned HA 2026.11.0; changed Python passes Ruff.
+
+Next: 7B strict point parser/cache with actual-row and adversarial tests. Decide
+honest freshness/irregular-spacing/current-state presentation before HA weather
+entities. Keep precipitation as 7C; probability and model age remain unknown,
+not inferred. The bounded observation scope still defers slower/unreviewed
+stations and statistics. Locations/geographic alerts remain milestone 8.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),

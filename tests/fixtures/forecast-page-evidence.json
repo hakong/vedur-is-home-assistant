@@ -1,0 +1,71 @@
+{
+  "url": "https://www.gottvedur.is/en/vedur/spar/1474/",
+  "checked_date": "2026-11-14",
+  "html_sha256": "4e6a2e1ed313ce535338bb7ce0d9d57262c1ec0873055f55745866df4dfb204e",
+  "note": "Public page JSON excerpt, not a collected/versioned API contract. forecastDate groups a display day; forecastTime belongs to each forecast point, not model issuance.",
+  "station_keys": [
+    "dailyForecasts",
+    "hasObservations",
+    "isVirtual",
+    "stationCoordinates",
+    "stationDisplayName",
+    "stationId",
+    "stationName"
+  ],
+  "daily_keys": [
+    "alerts",
+    "alertsByTime",
+    "forecastDate",
+    "highestTemperature",
+    "hourlyForecasts",
+    "iconsByTime",
+    "lowestTemperature",
+    "precipitation",
+    "sunrise",
+    "sunset",
+    "windDirection",
+    "windSpeed"
+  ],
+  "station_id": 1474,
+  "sample_day": {
+    "forecastDate": "2026-11-14T00:00:00",
+    "highestTemperature": -5,
+    "lowestTemperature": -5,
+    "precipitation": 0
+  },
+  "sample_hour": {
+    "forecastTime": "2026-11-15T00:00:00",
+    "forecastDate": "2026-11-14T00:00:00",
+    "icon": "PartlyCloudyNight",
+    "temperature": -5,
+    "windSpeed": 2,
+    "windDirection": 100,
+    "precipitation": 0,
+    "humidity": 67,
+    "alerts": []
+  },
+  "sample_day_point_count": 1,
+  "chart_point": {
+    "model": "ig",
+    "time": "2026-11-15T00:00:00",
+    "icon": "PartlyCloudyNight",
+    "temperature": -5,
+    "windSpeed": 2,
+    "windDirection": 100,
+    "precipitation": 0,
+    "humidity": 67,
+    "pressure": 1007,
+    "dewPoint": -11
+  },
+  "display_units": {
+    "precipitation": "Precipitation [mm/hr]",
+    "wind": "Wind [m/s]",
+    "dewPoint": "Dew point [°C]",
+    "pressure": "Pressure [hPa]",
+    "humidity": "Humidity [%]"
+  },
+  "precipitation_unit_labels": {
+    "mm/hr": "mm/hr",
+    "mm/3hr": "mm/3hr"
+  }
+}
