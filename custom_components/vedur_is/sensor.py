@@ -7,6 +7,7 @@ from homeassistant.const import (
     DEGREE,
     PERCENTAGE,
     EntityCategory,
+    UnitOfPressure,
     UnitOfSpeed,
     UnitOfTemperature,
 )
@@ -26,6 +27,12 @@ VALUE_TYPES = {
     "wind_speed": (SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND, 1),
     "wind_gust": (SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND, 1),
     "wind_direction": (SensorDeviceClass.WIND_DIRECTION, DEGREE, 0),
+    "sea_level_pressure": (
+        SensorDeviceClass.ATMOSPHERIC_PRESSURE,
+        UnitOfPressure.HPA,
+        1,
+    ),
+    "station_pressure": (SensorDeviceClass.ATMOSPHERIC_PRESSURE, UnitOfPressure.HPA, 1),
 }
 PERIODS = {
     "temperature": {"averaging_period_seconds": 60},
@@ -34,6 +41,14 @@ PERIODS = {
     "wind_speed": {"averaging_period_seconds": 600},
     "wind_direction": {"averaging_period_seconds": 600},
     "wind_gust": {"averaging_period_seconds": 3, "maximum_period_seconds": 600},
+    "sea_level_pressure": {
+        "averaging_period_seconds": None,
+        "pressure_reference": "sea_level",
+    },
+    "station_pressure": {
+        "averaging_period_seconds": 60,
+        "pressure_reference": "station_level",
+    },
 }
 STATUSES = [
     "current",

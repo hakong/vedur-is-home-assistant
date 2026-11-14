@@ -1,0 +1,167 @@
+{
+  "cutoff_utc": "2026-11-12T10:47:55.556572+00:00",
+  "polls": 3022,
+  "station_ids": [
+    1,
+    178,
+    293,
+    931,
+    1453,
+    1470,
+    1474,
+    1679,
+    1868,
+    2631,
+    2693,
+    2862,
+    3229,
+    3292,
+    3470,
+    3471,
+    4271,
+    4380,
+    4921,
+    5316,
+    5960,
+    5993,
+    6222,
+    6430,
+    6459,
+    6472,
+    6975,
+    26400,
+    31109,
+    31392,
+    31475,
+    31640,
+    34326,
+    35116,
+    51350,
+    51351
+  ],
+  "failures": {
+    "transport_error": 1
+  },
+  "quality_flag_poll_counts": {},
+  "parameter_definitions": [
+    {
+      "request_id": 108,
+      "url": "https://api.vedur.is/weather/parameters?url=%2Fobservations%2Faws%2F10min%2Flatest&locale=en",
+      "body_sha256": "700f2a8149b26bfee5c5098b237b2d5db92bd5f801d0611e636be1893ccc6379",
+      "fields": {
+        "p": "Atmospheric pressure (at sea level), hPa",
+        "ps": "Atmospheric pressure (1-min average at station level), hPa"
+      }
+    },
+    {
+      "request_id": 109,
+      "url": "https://api.vedur.is/weather/parameters?url=%2Fobservations%2Faws%2F10min%2Flatest&locale=is",
+      "body_sha256": "a91657dcff75feb7b7b8ce72e1a45a3ba3df91ef1e98fe4d286c9139641723d4",
+      "fields": {
+        "p": "Loftþrýstingur (við sjávarmál), hPa",
+        "ps": "Loftþrýstingur (1 mín. meðalgildi í stöðvarhæð), hPa"
+      }
+    },
+    {
+      "request_id": 110,
+      "url": "https://api.vedur.is/weather/parameters?url=%2Fobservations%2Faws%2Fhour%2Flatest&locale=en",
+      "body_sha256": "f1b0fd06228e372d51fb9afaf3f1a4b86572f7169033180662384cb71524cfe3",
+      "fields": {
+        "p": "Atmospheric pressure (1-min average at sea level on the hour), hPa",
+        "ps": "Atmospheric pressure (1-min average at station level on the hour), hPa"
+      }
+    },
+    {
+      "request_id": 111,
+      "url": "https://api.vedur.is/weather/parameters?url=%2Fobservations%2Faws%2Fhour%2Flatest&locale=is",
+      "body_sha256": "79fcda4190b3199f26d7b85c3e28151a0a6a98ddc37ee0c149a03512b2c65b6c",
+      "fields": {
+        "p": "Loftþrýstingur (1 mín. meðalgildi við sjávarmál á heila tímanum), hPa",
+        "ps": "Loftþrýstingur (1 mín. meðalgildi í stöðvarhæð á heila tímanum), hPa"
+      }
+    }
+  ],
+  "method": "Official ten-minute product only; received-poll counts include repeats, not uptime. Original selected fields; body hashes identify verified archived responses. No pressure reduction or substitution; p and ps are distinct products.",
+  "examples": {
+    "pilot_row": [
+      {
+        "request_id": 1,
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+        "received_utc": "2026-11-01T22:58:27.182575+00:00",
+        "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+        "row": {
+          "station": 1474,
+          "time": "2026-11-01T22:50:00",
+          "p": 1026.1,
+          "ps": 1021.3
+        }
+      }
+    ],
+    "p:null_to_numeric": [
+      {
+        "request_id": 1202,
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+        "received_utc": "2026-11-02T00:33:27.412638+00:00",
+        "body_sha256": "117c8f58373c6607e4df5f8e1a0c834f4a75d10244467ebf51eaf594db0487a7",
+        "row": {
+          "station": 3470,
+          "time": "2026-11-02T00:30:00",
+          "p": null,
+          "ps": null
+        }
+      },
+      {
+        "request_id": 1242,
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+        "received_utc": "2026-11-02T00:38:27.313824+00:00",
+        "body_sha256": "44a2e6aafe799b00c3e68ac6daca68571eea26091b95c9f1242e66e68d85ef8f",
+        "row": {
+          "station": 3470,
+          "time": "2026-11-02T00:30:00",
+          "p": 1023.55,
+          "ps": 1020.4
+        }
+      }
+    ],
+    "ps:null_to_numeric": [
+      {
+        "request_id": 1202,
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+        "received_utc": "2026-11-02T00:33:27.412638+00:00",
+        "body_sha256": "117c8f58373c6607e4df5f8e1a0c834f4a75d10244467ebf51eaf594db0487a7",
+        "row": {
+          "station": 3470,
+          "time": "2026-11-02T00:30:00",
+          "p": null,
+          "ps": null
+        }
+      },
+      {
+        "request_id": 1242,
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+        "received_utc": "2026-11-02T00:38:27.313824+00:00",
+        "body_sha256": "44a2e6aafe799b00c3e68ac6daca68571eea26091b95c9f1242e66e68d85ef8f",
+        "row": {
+          "station": 3470,
+          "time": "2026-11-02T00:30:00",
+          "p": 1023.55,
+          "ps": 1020.4
+        }
+      }
+    ],
+    "ps:without_p": [
+      {
+        "request_id": 26113,
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+        "received_utc": "2026-11-03T10:33:27.166077+00:00",
+        "body_sha256": "c78eac0f89a7344f2b341d43fc366c60d0c2d842cc61dbcc70ea17e5a68bdb64",
+        "row": {
+          "station": 5960,
+          "time": "2026-11-03T10:30:00",
+          "p": null,
+          "ps": 950.0
+        }
+      }
+    ]
+  }
+}

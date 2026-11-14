@@ -213,6 +213,9 @@ and documents zero-direction/Calm conflicts using captured responses.
 [6D](research/WIND_PILOT.md) implements speeds and guarded bearings at 1474,
 with raw-to-HA regression tests and live isolated validation.
 
+[6E](research/PRESSURE_CONTRACT.md) validates and implements sea-level and
+station-level pressure separately, without inferred averaging periods or reduction.
+
 Assess temperature, humidity, dew point, wind, gust, direction and pressure in
 manageable groups; add only fields whose contracts are understood. Investigate
 partial records, sparse stations, source failures, suspect values and changing

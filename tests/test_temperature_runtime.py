@@ -45,6 +45,27 @@ STATION = {
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
 class ContractTests(unittest.TestCase):
+    def test_pressure_types_and_physical_domain(self):
+        row = {"station": 1474, "time": "2026-11-14T10:00:00"}
+        for key, field in (("p", "sea_level_pressure"), ("ps", "station_pressure")):
+            for value in (None, True, "1000", float("nan"), float("inf"), 10**1000):
+                result = parse_observations([dict(row, **{key: value})], 1474)[field]
+                self.assertEqual(
+                    result.result, "null" if value is None else "invalid_value"
+                )
+            for value in (0, -1):
+                result = parse_observations([dict(row, **{key: value})], 1474)[field]
+                self.assertEqual(result.result, "quality_rejected")
+                self.assertEqual(result.raw_value, value)
+            for value in (850.23, 1000, 1100):
+                self.assertEqual(
+                    parse_observations([dict(row, **{key: value})], 1474)[field].value,
+                    value,
+                )
+            self.assertEqual(
+                parse_observations([row], 1474)[field].result, "missing_field"
+            )
+
     def test_wind_contract_boundaries_and_non_numeric_values(self):
         row = {
             "station": 1474,
@@ -257,6 +278,8 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
                 "fg": 3,
                 "d": 360,
                 "d_txt": "N",
+                "p": 1005.25,
+                "ps": 1000.4,
             }
         ]
         self.http_status = 200
@@ -362,6 +385,12 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
                 "wind_direction",
                 "wind_direction_observation_time",
                 "wind_direction_data_status",
+                "sea_level_pressure",
+                "sea_level_pressure_observation_time",
+                "sea_level_pressure_data_status",
+                "station_pressure",
+                "station_pressure_observation_time",
+                "station_pressure_data_status",
             },
         )
 
@@ -1128,3 +1157,89 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertAlmostEqual(float(self.sensor("wind_speed").state), 7.2)
         self.assertEqual(self.sensor("wind_direction").state, "360")
+
+    async def load_pressure_capture(self, name):
+        evidence = json.loads(
+            (ROOT / "tests/fixtures/pressure-evidence.json").read_text()
+        )
+        cases = evidence["examples"][name]
+        self.response = []
+        await self.setup_pilot()
+        self.test_now = datetime.fromisoformat(cases[0]["received_utc"]).timestamp()
+        self.coordinator.now = lambda: self.test_now
+        return cases
+
+    async def test_captured_pressure_raw_to_ha_reference_level_class_and_units(self):
+        (case,) = await self.load_pressure_capture("pilot_row")
+        self.response = [case["row"]]
+        await self.fetch()
+        for field, value, level, period in (
+            ("sea_level_pressure", 1026.1, "sea_level", None),
+            ("station_pressure", 1021.3, "station_level", 60),
+        ):
+            sensor = self.sensor(field)
+            self.assertEqual(float(sensor.state), value)
+            self.assertEqual(sensor.attributes["device_class"], "atmospheric_pressure")
+            self.assertEqual(sensor.attributes["unit_of_measurement"], "hPa")
+            self.assertEqual(sensor.attributes["pressure_reference"], level)
+            self.assertEqual(sensor.attributes["averaging_period_seconds"], period)
+            self.assertNotIn("state_class", sensor.attributes)
+        registry = er.async_get(self.hass)
+        registry.async_update_entity_options(
+            self.ids["sea_level_pressure"], "sensor", {"unit_of_measurement": "kPa"}
+        )
+        await self.hass.async_block_till_done()
+        self.assertAlmostEqual(float(self.sensor("sea_level_pressure").state), 102.61)
+        self.assertEqual(
+            self.sensor("station_pressure").attributes["unit_of_measurement"], "hPa"
+        )
+
+    async def test_captured_pressure_late_fields_at_same_timestamp(self):
+        cases = await self.load_pressure_capture("p:null_to_numeric")
+        for index, case in enumerate(cases):
+            # Remap original station 3470 only for the fixed-pilot HTTP harness.
+            self.response = [dict(case["row"], station=1474)]
+            self.test_now = datetime.fromisoformat(case["received_utc"]).timestamp()
+            await self.fetch()
+            for field, expected in (
+                ("sea_level_pressure", "1023.55"),
+                ("station_pressure", "1020.4"),
+            ):
+                self.assertEqual(
+                    self.sensor(field).state, expected if index else "unknown"
+                )
+
+    async def test_captured_station_pressure_does_not_fill_sea_level(self):
+        (case,) = await self.load_pressure_capture("ps:without_p")
+        self.response = [dict(case["row"], station=1474)]
+        await self.fetch()
+        self.assertEqual(self.sensor("sea_level_pressure").state, "unknown")
+        self.assertEqual(self.sensor("station_pressure").state, "950.0")
+
+    async def test_pressure_missing_retention_quality_rejection_and_independent_expiry(
+        self,
+    ):
+        await self.setup_pilot()
+        stamp = self.sensor("sea_level_pressure").attributes["observation_time"]
+        self.response[0].update(time=datetime.now(UTC).isoformat(), p=None, ps=1001)
+        await self.fetch()
+        self.assertEqual(self.sensor("sea_level_pressure").state, "1005.25")
+        self.assertEqual(
+            self.sensor("sea_level_pressure").attributes["observation_time"], stamp
+        )
+        self.assertEqual(
+            self.sensor("sea_level_pressure_data_status").state, "retained"
+        )
+        self.coordinator.states["sea_level_pressure"].sample.expiry_deadline = (
+            self.hass.loop.time() + 0.02
+        )
+        self.coordinator._publish()
+        await asyncio.sleep(0.06)
+        self.assertEqual(self.sensor("sea_level_pressure").state, "unavailable")
+        self.assertEqual(self.sensor("station_pressure").state, "1001")
+        self.response[0]["ps"] = 0
+        await self.fetch()
+        self.assertEqual(self.sensor("station_pressure").state, "unknown")
+        self.assertEqual(
+            self.sensor("station_pressure_data_status").attributes["rejected_value"], 0
+        )

@@ -43,6 +43,8 @@ FIELDS = {
     "wind_speed": "f",
     "wind_gust": "fg",
     "wind_direction": "d",
+    "sea_level_pressure": "p",
+    "station_pressure": "ps",
 }
 COMPASS_TEXT = frozenset(
     {
@@ -154,6 +156,10 @@ def _field(row, stamp, key):
         return Reading(stamp, None, "invalid_value")
     if key in {"f", "fg"} and value < 0:
         return Reading(stamp, None, "quality_rejected", value, ("negative_wind",))
+    if key in {"p", "ps"} and value <= 0:
+        return Reading(
+            stamp, None, "quality_rejected", value, ("non_positive_pressure",)
+        )
     flags = ()
     if key == "td" and numeric(row.get("t")) and -273.15 <= row["t"] < value:
         flags = ("dew_point_above_temperature",)
