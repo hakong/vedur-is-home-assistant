@@ -252,6 +252,12 @@ For CAP alerts, investigate message identity, updates/references, cancellations,
 expiry, geography, language and severity. Distinguish an empty successful check
 from failure to check. Standardisation helps but does not validate every lifecycle.
 
+November 14: [CAP pilot](research/CAP_PILOT.md) brought forward at the user's request.
+Countrywide active/upcoming counts use the official index and full CAP messages;
+captured and synthetic HTTP-to-HA tests cover lifecycle and failure handling.
+Location filtering and notifications remain deferred. This is independent of
+milestone 6's pending humidity/dew-point implementation.
+
 **Evidence and completion:** treat locations and alerts as independent work
 packages with their own recommendations and tests. Replay movement and alert
 lifecycles, identify synthetic-only coverage, and demonstrate understandable HA

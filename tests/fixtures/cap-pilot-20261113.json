@@ -1,0 +1,1549 @@
+{
+  "note": "Unmodified public JSON payloads; hashes refer to original HTTP bodies before JSON formatting. No private HA data.",
+  "index": {
+    "url": "https://api.vedur.is/cap/capbroker/active/category/Met",
+    "status": 200,
+    "received_utc": "2026-11-13T22:23:52.820739+00:00",
+    "sha256": "d51f2337dc8dbe45cc678bc2751cbfa776d84b2de755bb290cd41b4ea4229387",
+    "body": [
+      {
+        "identifier": "is-IMO-21550dd1-01e4-4e8c-bd78-35077f5bc54a",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T11:03:38-00:00"
+      },
+      {
+        "identifier": "is-IMO-ea34c901-752b-4405-9b8c-19aa99c592b2",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T11:00:15-00:00"
+      },
+      {
+        "identifier": "is-IMO-6054c3ff-a0c6-41aa-912f-275ce11bbbbd",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T10:50:19-00:00"
+      },
+      {
+        "identifier": "is-IMO-3a4489be-d48e-4e33-bfc9-27cd92f66e2c",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T10:40:05-00:00"
+      },
+      {
+        "identifier": "is-IMO-b964d878-26c7-4f5e-bef9-921084b26700",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T10:36:56-00:00"
+      },
+      {
+        "identifier": "is-IMO-38646e34-f6c0-4f78-b0d7-77acedf145ac",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T10:33:01-00:00"
+      },
+      {
+        "identifier": "is-IMO-9913daff-45b6-466f-ae2f-ead3da30f003",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T10:12:00-00:00"
+      },
+      {
+        "identifier": "is-IMO-ae627774-a86c-4aa6-a9d4-e6ff5f13ba0b",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T10:08:30-00:00"
+      },
+      {
+        "identifier": "is-IMO-aa3a35c7-0b9c-4b80-b8ed-97dc8b961e47",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T09:58:20-00:00"
+      },
+      {
+        "identifier": "is-IMO-8b26dfbd-5b8b-439c-a6ac-f5815c0058fa",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T09:22:20-00:00"
+      },
+      {
+        "identifier": "is-IMO-4d7bb07c-b663-46e2-aa9f-7a3c869dee1e",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T09:08:30-00:00"
+      },
+      {
+        "identifier": "is-IMO-cdc5676b-71a8-4ed4-adb1-796133e51176",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T09:07:36-00:00"
+      },
+      {
+        "identifier": "is-IMO-1384aae7-5933-4add-8855-eac7d44d34c9",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T09:05:03-00:00"
+      },
+      {
+        "identifier": "is-IMO-2e42430a-8029-440e-b49a-bfd109a4e5af",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-13T08:48:41-00:00"
+      }
+    ]
+  },
+  "messages": [
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-21550dd1-01e4-4e8c-bd78-35077f5bc54a/sent/2026-11-13T11%3A03%3A38-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:53.091822+00:00",
+      "sha256": "1282ff245ed1096c613f8d1226f4dec0948dd9c6a1e129f2bd0330dc7e056ebe",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-21550dd1-01e4-4e8c-bd78-35077f5bc54a",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Vestfirðir",
+                "geocode": {
+                  "value": "Vestfirðir",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "65.81,-24.11 66.06,-23.86 66.3,-23.27 66.56,-23.1 66.52,-22.87 66.47,-22.58 65.99,-22 65.7,-22 65.69,-22.54 65.65,-23.01 65.6,-23.39 65.59,-23.65 65.71,-24.01 65.81,-24.11"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðan 13-20 m/s og snjókoma eða skafrenningur. Lítið skyggni og líkur á versnandi færð, einkum á fjallvegum.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-13T23:00:00-00:00",
+              "headline": "Norðan hríð",
+              "language": "is-IS",
+              "onset": "2026-11-13T16:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=ve"
+            },
+            {
+              "area": {
+                "areaDesc": "Westfjords",
+                "geocode": {
+                  "value": "Westfjords",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "65.81,-24.11 66.06,-23.86 66.3,-23.27 66.56,-23.1 66.52,-22.87 66.47,-22.58 65.99,-22 65.7,-22 65.69,-22.54 65.65,-23.01 65.6,-23.39 65.59,-23.65 65.71,-24.01 65.81,-24.11"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "North 13-20 m/s and snow or blowing snow. Poor visibility and difficult driving conditions, especially on mountain roads.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-13T23:00:00-00:00",
+              "headline": "North snowstorm",
+              "language": "en-US",
+              "onset": "2026-11-13T16:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=ve"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T11:03:38-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-68b6b7a2-fa2e-47ab-83ca-a7acbbe390e3,2026-11-12T09:48:03-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-ea34c901-752b-4405-9b8c-19aa99c592b2/sent/2026-11-13T11%3A00%3A15-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:53.367096+00:00",
+      "sha256": "bc84aac5114802918139cd323f0754a682685001aeb42c7897baaa3e015f0db2",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-ea34c901-752b-4405-9b8c-19aa99c592b2",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Breiðafjörður",
+                "geocode": {
+                  "value": "Breiðafjörður",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "64.89,-22.81 64.82,-24.03 64.91,-24.06 65.14,-22.62 65.44,-22.46 65.37,-24.13 65.5,-24.58 65.81,-24.11 65.71,-24.01 65.59,-23.65 65.6,-23.39 65.65,-23.01 65.69,-22.54 65.7,-22 65.42,-21.57 64.92,-21.5 64.89,-22.81"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðan og norðvestan 13-20 m/s og snjókoma með slæmu skyggni og varasamri færð.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T00:00:00-00:00",
+              "headline": "Norðan hríð",
+              "language": "is-IS",
+              "onset": "2026-11-13T17:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=br"
+            },
+            {
+              "area": {
+                "areaDesc": "Breidafjordur - Westnorthwest Iceland",
+                "geocode": {
+                  "value": "Breidafjordur - Westnorthwest Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "64.89,-22.81 64.82,-24.03 64.91,-24.06 65.14,-22.62 65.44,-22.46 65.37,-24.13 65.5,-24.58 65.81,-24.11 65.71,-24.01 65.59,-23.65 65.6,-23.39 65.65,-23.01 65.69,-22.54 65.7,-22 65.42,-21.57 64.92,-21.5 64.89,-22.81"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "North and northwest 13-20 m/s and snowfall. Poor visibility and chances of difficult driving conditions.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T00:00:00-00:00",
+              "headline": "North snowstorm",
+              "language": "en-US",
+              "onset": "2026-11-13T17:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=br"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T11:00:15-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-4de7bd1d-429a-4ef1-88c7-5d5180ad5cd3,2026-11-13T00:00:24-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-6054c3ff-a0c6-41aa-912f-275ce11bbbbd/sent/2026-11-13T10%3A50%3A19-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:53.638657+00:00",
+      "sha256": "fa90534a1bcfb3b0f964009646d85b2981999365ec80bd89c6707ecf3ea6d4d3",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-6054c3ff-a0c6-41aa-912f-275ce11bbbbd",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Faxaflói",
+                "geocode": {
+                  "value": "Faxaflói",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "63.8,-22.8 64.13,-22.75 64.16,-22.05 64.72,-22.55 64.7,-23.89 64.82,-24.03 64.89,-22.81 64.92,-21.5 64.8,-20.61 64.64,-20.99 64.56,-20.97 64.39,-20.61 63.8,-22.8"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðvestan 13-20 m/s og snjókoma. Lítið skyggni og varasöm færð.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-13T23:30:00-00:00",
+              "headline": "Norðvestan hríð",
+              "language": "is-IS",
+              "onset": "2026-11-13T19:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=fa"
+            },
+            {
+              "area": {
+                "areaDesc": "Faxafloi - Southwest Iceland",
+                "geocode": {
+                  "value": "Faxafloi - Southwest Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "63.8,-22.8 64.13,-22.75 64.16,-22.05 64.72,-22.55 64.7,-23.89 64.82,-24.03 64.89,-22.81 64.92,-21.5 64.8,-20.61 64.64,-20.99 64.56,-20.97 64.39,-20.61 63.8,-22.8"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northwest 13-20 m/s and snowfall. Limited visibility and adverse driving conditions in places.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-13T23:30:00-00:00",
+              "headline": "Northwest snow storm",
+              "language": "en-US",
+              "onset": "2026-11-13T19:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=fa"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T10:50:19-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-1f9d9518-c3bd-4b30-9557-3859f32aff2d,2026-11-12T23:59:42-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-3a4489be-d48e-4e33-bfc9-27cd92f66e2c/sent/2026-11-13T10%3A40%3A05-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:53.911818+00:00",
+      "sha256": "a093956810a1e25c00a905d42e1a325d78d6d1f47e6d042594ecac17bb6ef88d",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-3a4489be-d48e-4e33-bfc9-27cd92f66e2c",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Miðhálendi",
+                "geocode": {
+                  "value": "Miðhálendi",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "63.55,-19.43 63.88,-19.56 64,-19.74 64.21,-19.72 64.37,-20.18 64.39,-20.61 64.56,-20.97 64.64,-20.99 64.8,-20.61 65,-20.2 65.09,-19.86 65.25,-18.6 65.42,-17.12 65.55,-16.82 65.53,-16.45 65.54,-15.65 64.79,-14.59 64.59,-14.77 64.4,-15.8 64.3,-16.71 64.26,-17.82 64.19,-18.04 63.54,-18.77 63.53,-19.1 63.55,-19.43"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðan 18-25 m/s og snjókoma eða skafrenningur með slæmu skyggni, einkum norðantil. Ekkert ferðaveður.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T08:00:00-00:00",
+              "headline": "Norðan stórhríð",
+              "language": "is-IS",
+              "onset": "2026-11-13T19:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=mi"
+            },
+            {
+              "area": {
+                "areaDesc": "Central highlands - Uninhabited part of Iceland",
+                "geocode": {
+                  "value": "Central highlands - Uninhabited part of Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "63.55,-19.43 63.88,-19.56 64,-19.74 64.21,-19.72 64.37,-20.18 64.39,-20.61 64.56,-20.97 64.64,-20.99 64.8,-20.61 65,-20.2 65.09,-19.86 65.25,-18.6 65.42,-17.12 65.55,-16.82 65.53,-16.45 65.54,-15.65 64.79,-14.59 64.59,-14.77 64.4,-15.8 64.3,-16.71 64.26,-17.82 64.19,-18.04 63.54,-18.77 63.53,-19.1 63.55,-19.43"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northerly 18-25 m/s and snow or blowing snow with poor visibility, most precipitation in the north part. Traveling not advised.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T08:00:00-00:00",
+              "headline": "Northerly blizzard",
+              "language": "en-US",
+              "onset": "2026-11-13T19:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=mi"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T10:40:05-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-c405b181-0c18-4116-8897-cb1920de4ad4,2026-11-12T21:32:45-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-b964d878-26c7-4f5e-bef9-921084b26700/sent/2026-11-13T10%3A36%3A56-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:54.183333+00:00",
+      "sha256": "4b53d0821c6c0f0350268de4cd8986fc0af06c30f63e4a57eab173237335ee17",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-b964d878-26c7-4f5e-bef9-921084b26700",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Suðausturland",
+                "geocode": {
+                  "value": "Suðausturland",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "64.47,-14.35 64.21,-14.95 64.17,-15.66 63.98,-16.24 63.76,-16.61 63.7,-17.61 63.41,-18.1 63.37,-18.74 63.38,-19.1 63.53,-19.1 63.54,-18.77 64.19,-18.04 64.26,-17.82 64.3,-16.71 64.4,-15.8 64.59,-14.77 64.47,-14.35"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðvestan 15-23 m/s og vindhviður, staðbundið yfir 35 m/s, hvassast undir Vatnajökli. Varasamt ferðaveður.",
+              "event": "Veðurviðvörun: Vindur",
+              "eventCode": {
+                "value": "Wind",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T16:00:00-00:00",
+              "headline": "Norðvestan hvassviðri eða stormur",
+              "language": "is-IS",
+              "onset": "2026-11-14T11:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Vindur",
+                "size": "17296",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=sa"
+            },
+            {
+              "area": {
+                "areaDesc": "Southeast Iceland",
+                "geocode": {
+                  "value": "Southeast Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "64.47,-14.35 64.21,-14.95 64.17,-15.66 63.98,-16.24 63.76,-16.61 63.7,-17.61 63.41,-18.1 63.37,-18.74 63.38,-19.1 63.53,-19.1 63.54,-18.77 64.19,-18.04 64.26,-17.82 64.3,-16.71 64.4,-15.8 64.59,-14.77 64.47,-14.35"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northwest 15-23 m/s with windgusts locally over 35 m/s, strongest near Vatnajökull glacier. Traveling may become hazardous.",
+              "event": "Weather Warning: Wind",
+              "eventCode": {
+                "value": "Wind",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T16:00:00-00:00",
+              "headline": "Northwest gale or severe gale",
+              "language": "en-US",
+              "onset": "2026-11-14T11:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Wind",
+                "size": "17296",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=sa"
+            }
+          ],
+          "msgType": "Alert",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T10:36:56-00:00",
+          "status": "Actual"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-38646e34-f6c0-4f78-b0d7-77acedf145ac/sent/2026-11-13T10%3A33%3A01-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:54.469659+00:00",
+      "sha256": "fb4611e4acc7e74cd6866b0229c5dc93b02a94cee6aa47b56597cb9b69323746",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-38646e34-f6c0-4f78-b0d7-77acedf145ac",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Suðausturland",
+                "geocode": {
+                  "value": "Suðausturland",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "64.47,-14.35 64.21,-14.95 64.17,-15.66 63.98,-16.24 63.76,-16.61 63.7,-17.61 63.41,-18.1 63.37,-18.74 63.38,-19.1 63.53,-19.1 63.54,-18.77 64.19,-18.04 64.26,-17.82 64.3,-16.71 64.4,-15.8 64.59,-14.77 64.47,-14.35"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðvestan 18-28 m/s, hvassast undir Vatnajökli þar sem vindhviður geta farið yfir 40 m/s. Líkur eru á foktjóni og er fólk hvatt til að huga að lausamunum. Ekkert ferðaveður.",
+              "event": "Veðurviðvörun: Vindur",
+              "eventCode": {
+                "value": "Wind",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T11:00:00-00:00",
+              "headline": "Norðvestan stormur eða rok",
+              "language": "is-IS",
+              "onset": "2026-11-14T02:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "90fb8eb064f4c467b88feb9709baf1295ef3737c",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Vindur",
+                "size": "17118",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=sa"
+            },
+            {
+              "area": {
+                "areaDesc": "Southeast Iceland",
+                "geocode": {
+                  "value": "Southeast Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "64.47,-14.35 64.21,-14.95 64.17,-15.66 63.98,-16.24 63.76,-16.61 63.7,-17.61 63.41,-18.1 63.37,-18.74 63.38,-19.1 63.53,-19.1 63.54,-18.77 64.19,-18.04 64.26,-17.82 64.3,-16.71 64.4,-15.8 64.59,-14.77 64.47,-14.35"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northwest 18-28 m/s, strongest undir Vatnajökull glacier where windgusts can go over 40 m/s. Local damage on infrastructure can occur and people are advised to secure loose objects. Traveling is not advised.",
+              "event": "Weather Warning: Wind",
+              "eventCode": {
+                "value": "Wind",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T11:00:00-00:00",
+              "headline": "Northwest severe gale or storm",
+              "language": "en-US",
+              "onset": "2026-11-14T02:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "90fb8eb064f4c467b88feb9709baf1295ef3737c",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Wind",
+                "size": "17118",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=sa"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T10:33:01-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-9d09afd1-59dd-4963-8bc2-97a1696ce347,2026-11-12T11:42:00-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-9913daff-45b6-466f-ae2f-ead3da30f003/sent/2026-11-13T10%3A12%3A00-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:54.741207+00:00",
+      "sha256": "367443ce933e05d0595055ec4142edb3d5afa91c1e3b06a0393ddc6c69cbaf7e",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-9913daff-45b6-466f-ae2f-ead3da30f003",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Austfirðir",
+                "geocode": {
+                  "value": "Austfirðir",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "65.49,-13.55 65.34,-13.62 65.11,-13.44 64.84,-13.72 64.47,-14.35 64.59,-14.77 64.79,-14.59 65.4,-14.02 65.49,-13.55"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðvestan 15-23 m/s og skafrenningur. Búast má við lélegu skyggni og erfiðri færð, einkum á fjallvegum.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T16:00:00-00:00",
+              "headline": "Norðvestan hvassviðri og skafrenningur",
+              "language": "is-IS",
+              "onset": "2026-11-14T11:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=af"
+            },
+            {
+              "area": {
+                "areaDesc": "Eastfjords",
+                "geocode": {
+                  "value": "Eastfjords",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "65.49,-13.55 65.34,-13.62 65.11,-13.44 64.84,-13.72 64.47,-14.35 64.59,-14.77 64.79,-14.59 65.4,-14.02 65.49,-13.55"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northwesterly 15-23 m/s with blowing snow. Poor visibility and difficult road conditions, especially on mountain roads.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T16:00:00-00:00",
+              "headline": "Northwest gale and blowing snow",
+              "language": "en-US",
+              "onset": "2026-11-14T11:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=af"
+            }
+          ],
+          "msgType": "Alert",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T10:12:00-00:00",
+          "status": "Actual"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-ae627774-a86c-4aa6-a9d4-e6ff5f13ba0b/sent/2026-11-13T10%3A08%3A30-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:55.012639+00:00",
+      "sha256": "ffcab0edf1497ee157c0d7d0b7263c17699b9ea40f0c68fb8c54929fd8589c5f",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-ae627774-a86c-4aa6-a9d4-e6ff5f13ba0b",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Austfirðir",
+                "geocode": {
+                  "value": "Austfirðir",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "65.49,-13.55 65.34,-13.62 65.11,-13.44 64.84,-13.72 64.47,-14.35 64.59,-14.77 64.79,-14.59 65.4,-14.02 65.49,-13.55"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðvestan 20-25 m/s og talsverð snjókoma og skafrenningur með slæmu skyggni og versnandi færð. Ekkert ferðaveður. Einnig er líkur á foktjóni og er fólk hvatt til tryggja lausamuni.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T11:00:00-00:00",
+              "headline": "Norðvestan stórhríð",
+              "language": "is-IS",
+              "onset": "2026-11-14T02:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "202c853174c7aab20c93090982ca09c2ab6ced4a",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "18733",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=af"
+            },
+            {
+              "area": {
+                "areaDesc": "Eastfjords",
+                "geocode": {
+                  "value": "Eastfjords",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "65.49,-13.55 65.34,-13.62 65.11,-13.44 64.84,-13.72 64.47,-14.35 64.59,-14.77 64.79,-14.59 65.4,-14.02 65.49,-13.55"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northwesterly 20-25 m/s and considerable snow and blowing snow with poor visibility and deteriorating road conditions. Traveling is not advised. Damages can also occur due to strong winds and people are advised to secure loose objects.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T11:00:00-00:00",
+              "headline": "Northwest severe snow storm",
+              "language": "en-US",
+              "onset": "2026-11-14T02:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "202c853174c7aab20c93090982ca09c2ab6ced4a",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "18733",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=af"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T10:08:30-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-f57f13a3-1531-4149-8f2a-32cc9187c90e,2026-11-12T21:31:34-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-aa3a35c7-0b9c-4b80-b8ed-97dc8b961e47/sent/2026-11-13T09%3A58%3A20-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:55.284645+00:00",
+      "sha256": "3b242ab85a1e2db4ccec57133184f2b609888aa6c945a9ac82a847f865ce9945",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-aa3a35c7-0b9c-4b80-b8ed-97dc8b961e47",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Austurland að Glettingi",
+                "geocode": {
+                  "value": "Austurland að Glettingi",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "66.4,-14.45 66.13,-14.97 66.07,-14.66 65.95,-14.56 65.79,-14.72 65.81,-14.29 65.49,-13.55 65.4,-14.02 64.79,-14.59 65.54,-15.66 65.83,-15.74 66.21,-15.17 66.41,-14.69 66.4,-14.45"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðan 20-25 m/s og talsverð snjókoma og skafrenningur með slæmu skyggni og versnandi færð. Ekkert ferðaveður. Einnig er líkur á foktjóni og er fólk hvatt til tryggja lausamuni.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T09:00:00-00:00",
+              "headline": "Norðvestan og norðan stórhríð",
+              "language": "is-IS",
+              "onset": "2026-11-14T00:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "202c853174c7aab20c93090982ca09c2ab6ced4a",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "18733",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=ag"
+            },
+            {
+              "area": {
+                "areaDesc": "East Iceland",
+                "geocode": {
+                  "value": "East Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "66.4,-14.45 66.13,-14.97 66.07,-14.66 65.95,-14.56 65.79,-14.72 65.81,-14.29 65.49,-13.55 65.4,-14.02 64.79,-14.59 65.54,-15.66 65.83,-15.74 66.21,-15.17 66.41,-14.69 66.4,-14.45"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northerly 20-25 m/s and considerable snow and blowing snow with poor visibility and deteriorating road conditions. Traveling is not advised. Damages can also occur due to strong winds and people are advised to secure loose objects.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T09:00:00-00:00",
+              "headline": "Northwest and north blizzard",
+              "language": "en-US",
+              "onset": "2026-11-14T00:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "202c853174c7aab20c93090982ca09c2ab6ced4a",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "18733",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=ag"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T09:58:20-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-91be637f-4547-4edb-b5a3-a72b16035976,2026-11-13T09:19:40-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-8b26dfbd-5b8b-439c-a6ac-f5815c0058fa/sent/2026-11-13T09%3A22%3A20-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:55.558330+00:00",
+      "sha256": "a9e379ab1795bcaf67510333122cdefa3be47df2baae34e6f80c3b47000aaae0",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-8b26dfbd-5b8b-439c-a6ac-f5815c0058fa",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Austurland að Glettingi",
+                "geocode": {
+                  "value": "Austurland að Glettingi",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "66.4,-14.45 66.13,-14.97 66.07,-14.66 65.95,-14.56 65.79,-14.72 65.81,-14.29 65.49,-13.55 65.4,-14.02 64.79,-14.59 65.54,-15.66 65.83,-15.74 66.21,-15.17 66.41,-14.69 66.4,-14.45"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðvestan 13-20 m/s og snjókoma eða skafrenningur með slæmu skyggni og versnandi færð.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T13:00:00-00:00",
+              "headline": "Norðvestan hríð",
+              "language": "is-IS",
+              "onset": "2026-11-14T09:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=ag"
+            },
+            {
+              "area": {
+                "areaDesc": "East Iceland",
+                "geocode": {
+                  "value": "East Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "66.4,-14.45 66.13,-14.97 66.07,-14.66 65.95,-14.56 65.79,-14.72 65.81,-14.29 65.49,-13.55 65.4,-14.02 64.79,-14.59 65.54,-15.66 65.83,-15.74 66.21,-15.17 66.41,-14.69 66.4,-14.45"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northwesterly 13-20 m/s and snow or blowing snow with poor visibility and difficult road conditions.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T13:00:00-00:00",
+              "headline": "Northwest snowstorm",
+              "language": "en-US",
+              "onset": "2026-11-14T09:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=ag"
+            }
+          ],
+          "msgType": "Alert",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T09:22:20-00:00",
+          "status": "Actual"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-4d7bb07c-b663-46e2-aa9f-7a3c869dee1e/sent/2026-11-13T09%3A08%3A30-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:55.830393+00:00",
+      "sha256": "bcc73fb316798661fe17d544cefd1a1e661d7f44aa6937c56fabf98914a85250",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-4d7bb07c-b663-46e2-aa9f-7a3c869dee1e",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Norðurland eystra",
+                "geocode": {
+                  "value": "Norðurland eystra",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "66.24,-18.81 66.23,-18.69 66.24,-18.29 66.1,-17.51 66.25,-17.1 66.18,-16.86 66.26,-16.49 66.55,-16.61 66.57,-15.97 66.34,-15.51 66.41,-14.69 66.21,-15.17 65.83,-15.74 65.54,-15.66 65.53,-16.45 65.55,-16.82 65.42,-17.12 65.25,-18.6 65.59,-18.8 65.83,-18.81 66.24,-18.81"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Hægt minnkandi norðvestanátt og dregur úr ofankomu. Líkur á slæmu skyggni og erfiðri færð.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T07:00:00-00:00",
+              "headline": "Norðvestan hríð",
+              "language": "is-IS",
+              "onset": "2026-11-14T04:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=na"
+            },
+            {
+              "area": {
+                "areaDesc": "Northeast Iceland",
+                "geocode": {
+                  "value": "Northeast Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "66.24,-18.81 66.23,-18.69 66.24,-18.29 66.1,-17.51 66.25,-17.1 66.18,-16.86 66.26,-16.49 66.55,-16.61 66.57,-15.97 66.34,-15.51 66.41,-14.69 66.21,-15.17 65.83,-15.74 65.54,-15.66 65.53,-16.45 65.55,-16.82 65.42,-17.12 65.25,-18.6 65.59,-18.8 65.83,-18.81 66.24,-18.81"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Slowly decreasing northerly wind and snowfall. Poor visibility and difficult driving conditions.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T07:00:00-00:00",
+              "headline": "Northwest snowstorm",
+              "language": "en-US",
+              "onset": "2026-11-14T04:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=na"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T09:08:30-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-40d76914-fd25-4ffb-a50e-22dc05ce2ac9,2026-11-12T21:40:05-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-cdc5676b-71a8-4ed4-adb1-796133e51176/sent/2026-11-13T09%3A07%3A36-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:56.101737+00:00",
+      "sha256": "509dfa063bbce303bd8541ca92964cc1a21aae761c0c9fbd349f42e167b54a09",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-cdc5676b-71a8-4ed4-adb1-796133e51176",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Strandir og norðurland vestra",
+                "geocode": {
+                  "value": "Strandir og norðurland vestra",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "66.51,-22.43 66.04,-21.24 65.6,-21.25 65.51,-21.04 65.77,-20.65 66.12,-20.47 66.22,-19.04 66.24,-18.81 65.83,-18.81 65.59,-18.8 65.25,-18.6 65.09,-19.86 65,-20.2 64.8,-20.61 64.92,-21.5 65.42,-21.57 65.7,-22 65.99,-22 66.47,-22.58 66.51,-22.43"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Hægt minnkandi norðanátt og dregur úr ofankomu. Líkur á slæmu skyggni og erfiðri færð.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T04:00:00-00:00",
+              "headline": "Norðan hríð",
+              "language": "is-IS",
+              "onset": "2026-11-14T01:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=nv"
+            },
+            {
+              "area": {
+                "areaDesc": "Northwest Iceland",
+                "geocode": {
+                  "value": "Northwest Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "66.51,-22.43 66.04,-21.24 65.6,-21.25 65.51,-21.04 65.77,-20.65 66.12,-20.47 66.22,-19.04 66.24,-18.81 65.83,-18.81 65.59,-18.8 65.25,-18.6 65.09,-19.86 65,-20.2 64.8,-20.61 64.92,-21.5 65.42,-21.57 65.7,-22 65.99,-22 66.47,-22.58 66.51,-22.43"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Slowly decreasing northerly wind and snowfall. Poor visibility and difficult driving conditions.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T04:00:00-00:00",
+              "headline": "North snowstorm",
+              "language": "en-US",
+              "onset": "2026-11-14T01:00:00-00:00",
+              "parameter": {
+                "value": "Yellow",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "19010",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Moderate",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=nv"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T09:07:36-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-74d7dea0-12c5-4632-9b26-d42651b0c25b,2026-11-13T08:50:10-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-1384aae7-5933-4add-8855-eac7d44d34c9/sent/2026-11-13T09%3A05%3A03-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:56.374278+00:00",
+      "sha256": "264e92578c81803d747b346d2cad20e2908cdab4dbac91b9fdec5bd19122c3be",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-1384aae7-5933-4add-8855-eac7d44d34c9",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Norðurland eystra",
+                "geocode": {
+                  "value": "Norðurland eystra",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "66.24,-18.81 66.23,-18.69 66.24,-18.29 66.1,-17.51 66.25,-17.1 66.18,-16.86 66.26,-16.49 66.55,-16.61 66.57,-15.97 66.34,-15.51 66.41,-14.69 66.21,-15.17 65.83,-15.74 65.54,-15.66 65.53,-16.45 65.55,-16.82 65.42,-17.12 65.25,-18.6 65.59,-18.8 65.83,-18.81 66.24,-18.81"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðan 20-25 m/s og talsverð snjókoma og skafrenningur með slæmu skyggni og versnandi færð. Ekkert ferðaveður.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T04:00:00-00:00",
+              "headline": "Norðan stórhríð",
+              "language": "is-IS",
+              "onset": "2026-11-13T19:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "202c853174c7aab20c93090982ca09c2ab6ced4a",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "18733",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=na"
+            },
+            {
+              "area": {
+                "areaDesc": "Northeast Iceland",
+                "geocode": {
+                  "value": "Northeast Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "66.24,-18.81 66.23,-18.69 66.24,-18.29 66.1,-17.51 66.25,-17.1 66.18,-16.86 66.26,-16.49 66.55,-16.61 66.57,-15.97 66.34,-15.51 66.41,-14.69 66.21,-15.17 65.83,-15.74 65.54,-15.66 65.53,-16.45 65.55,-16.82 65.42,-17.12 65.25,-18.6 65.59,-18.8 65.83,-18.81 66.24,-18.81"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northerly 20-25 m/s and considerable snow and blowing snow with poor visibility and deteriorating road conditions. Traveling is not advised.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T04:00:00-00:00",
+              "headline": "Northerly blizzard",
+              "language": "en-US",
+              "onset": "2026-11-13T19:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "202c853174c7aab20c93090982ca09c2ab6ced4a",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "18733",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=na"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T09:05:03-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-e9eddd68-f80f-4d2f-b68d-61fb86bc0f2c,2026-11-12T21:21:56-00:00"
+        }
+      }
+    },
+    {
+      "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-2e42430a-8029-440e-b49a-bfd109a4e5af/sent/2026-11-13T08%3A48%3A41-00%3A00/json",
+      "status": 200,
+      "received_utc": "2026-11-13T22:23:56.646453+00:00",
+      "sha256": "384e3a62481f3a5104892db88a99c2087f3e994361f13b5f4b01451eda6adc1e",
+      "body": {
+        "alert": {
+          "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+          "identifier": "is-IMO-2e42430a-8029-440e-b49a-bfd109a4e5af",
+          "info": [
+            {
+              "area": {
+                "areaDesc": "Strandir og norðurland vestra",
+                "geocode": {
+                  "value": "Strandir og norðurland vestra",
+                  "valueName": "Spásvæði"
+                },
+                "polygon": "66.51,-22.43 66.04,-21.24 65.6,-21.25 65.51,-21.04 65.77,-20.65 66.12,-20.47 66.22,-19.04 66.24,-18.81 65.83,-18.81 65.59,-18.8 65.25,-18.6 65.09,-19.86 65,-20.2 64.8,-20.61 64.92,-21.5 65.42,-21.57 65.7,-22 65.99,-22 66.47,-22.58 66.51,-22.43"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Norðan 18-23 m/s og talsverð snjókoma og skafrenningur með slæmu skyggni og versnandi færð. Ekkert ferðaveður.",
+              "event": "Veðurviðvörun: Hríð",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T01:00:00-00:00",
+              "headline": "Norðan stórhríð",
+              "language": "is-IS",
+              "onset": "2026-11-13T17:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "202c853174c7aab20c93090982ca09c2ab6ced4a",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snjó Stormur",
+                "size": "18733",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://www.vedur.is/#spasvaedi=nv"
+            },
+            {
+              "area": {
+                "areaDesc": "Northwest Iceland",
+                "geocode": {
+                  "value": "Northwest Iceland",
+                  "valueName": "Forecast Region"
+                },
+                "polygon": "66.51,-22.43 66.04,-21.24 65.6,-21.25 65.51,-21.04 65.77,-20.65 66.12,-20.47 66.22,-19.04 66.24,-18.81 65.83,-18.81 65.59,-18.8 65.25,-18.6 65.09,-19.86 65,-20.2 64.8,-20.61 64.92,-21.5 65.42,-21.57 65.7,-22 65.99,-22 66.47,-22.58 66.51,-22.43"
+              },
+              "category": "Met",
+              "certainty": "Likely",
+              "contact": "forecaster@vedur.is",
+              "description": "Northerly 18-23 m/s and considerable snow and blowing snow with poor visibility and deteriorating road conditions. Traveling is not advised.",
+              "event": "Weather Warning: Snow Storm",
+              "eventCode": {
+                "value": "Snow storm",
+                "valueName": "alertType"
+              },
+              "expires": "2026-11-14T01:00:00-00:00",
+              "headline": "Northerly blizzard",
+              "language": "en-US",
+              "onset": "2026-11-13T17:00:00-00:00",
+              "parameter": {
+                "value": "Orange",
+                "valueName": "Color"
+              },
+              "resource": {
+                "digest": "202c853174c7aab20c93090982ca09c2ab6ced4a",
+                "mimeType": "image/png",
+                "resourceDesc": "Icon: Snow Storm",
+                "size": "18733",
+                "uri": "https://cdn.vedur.is/cap/v1/icons/orange_wind_snow.png"
+              },
+              "responseType": "AllClear",
+              "senderName": "IMO - Meteorologist on duty",
+              "severity": "Severe",
+              "urgency": "Future",
+              "web": "http://en.vedur.is/#forec_area=nv"
+            }
+          ],
+          "msgType": "Update",
+          "scope": "Public",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-13T08:48:41-00:00",
+          "status": "Actual",
+          "references": "IMO-Icelandic_Met_Office,is-IMO-8f7e4456-cf66-4239-839c-2bbaf0bdfd32,2026-11-12T21:17:15-00:00"
+        }
+      }
+    }
+  ],
+  "predecessor": {
+    "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-68b6b7a2-fa2e-47ab-83ca-a7acbbe390e3/sent/2026-11-12T09%3A48%3A03-00%3A00/json",
+    "status": 200,
+    "received_utc": "2026-11-13T22:23:56.668653+00:00",
+    "sha256": "48e608cf5a54bae1a4413b0b4765d37502b09773c8b1abb2997e72ab4e18a960",
+    "body": {
+      "alert": {
+        "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+        "identifier": "is-IMO-68b6b7a2-fa2e-47ab-83ca-a7acbbe390e3",
+        "info": [
+          {
+            "area": {
+              "areaDesc": "Vestfirðir",
+              "geocode": {
+                "value": "Vestfirðir",
+                "valueName": "Spásvæði"
+              },
+              "polygon": "65.81,-24.11 66.06,-23.86 66.3,-23.27 66.56,-23.1 66.52,-22.87 66.47,-22.58 65.99,-22 65.7,-22 65.69,-22.54 65.65,-23.01 65.6,-23.39 65.59,-23.65 65.71,-24.01 65.81,-24.11"
+            },
+            "category": "Met",
+            "certainty": "Likely",
+            "contact": "forecaster@vedur.is",
+            "description": "Norðan 15-23 m/s og snjókoma eða skafreningur. Lítið skyggni og erfið færð, einkum á fjallvegum. Ökumenn kanni vel veðurspá og færð áður en lagt er af stað.",
+            "event": "Veðurviðvörun: Hríð",
+            "eventCode": {
+              "value": "Snow storm",
+              "valueName": "alertType"
+            },
+            "expires": "2026-11-13T23:30:00-00:00",
+            "headline": "Norðaustanhríð",
+            "language": "is-IS",
+            "onset": "2026-11-13T14:00:00-00:00",
+            "parameter": {
+              "value": "Yellow",
+              "valueName": "Color"
+            },
+            "resource": {
+              "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+              "mimeType": "image/png",
+              "resourceDesc": "Icon: Snjó Stormur",
+              "size": "19010",
+              "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+            },
+            "responseType": "AllClear",
+            "senderName": "IMO - Meteorologist on duty",
+            "severity": "Moderate",
+            "urgency": "Future",
+            "web": "http://www.vedur.is/#spasvaedi=ve"
+          },
+          {
+            "area": {
+              "areaDesc": "Westfjords",
+              "geocode": {
+                "value": "Westfjords",
+                "valueName": "Forecast Region"
+              },
+              "polygon": "65.81,-24.11 66.06,-23.86 66.3,-23.27 66.56,-23.1 66.52,-22.87 66.47,-22.58 65.99,-22 65.7,-22 65.69,-22.54 65.65,-23.01 65.6,-23.39 65.59,-23.65 65.71,-24.01 65.81,-24.11"
+            },
+            "category": "Met",
+            "certainty": "Likely",
+            "contact": "forecaster@vedur.is",
+            "description": "North 15-23 m/s and blowing snow. Poor visibility and difficult driving conditions, mainly on mountain roads. Travellers check carefully weather forecasts and road conditions before embarking on a journey.",
+            "event": "Weather Warning: Snow Storm",
+            "eventCode": {
+              "value": "Snow storm",
+              "valueName": "alertType"
+            },
+            "expires": "2026-11-13T23:30:00-00:00",
+            "headline": "Northeast snowstorm",
+            "language": "en-US",
+            "onset": "2026-11-13T14:00:00-00:00",
+            "parameter": {
+              "value": "Yellow",
+              "valueName": "Color"
+            },
+            "resource": {
+              "digest": "eba317ed1a2f6f99d2a52473bba8a83264f68bbf",
+              "mimeType": "image/png",
+              "resourceDesc": "Icon: Snow Storm",
+              "size": "19010",
+              "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png"
+            },
+            "responseType": "AllClear",
+            "senderName": "IMO - Meteorologist on duty",
+            "severity": "Moderate",
+            "urgency": "Future",
+            "web": "http://en.vedur.is/#forec_area=ve"
+          }
+        ],
+        "msgType": "Alert",
+        "scope": "Public",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-12T09:48:03-00:00",
+        "status": "Actual"
+      }
+    }
+  }
+}

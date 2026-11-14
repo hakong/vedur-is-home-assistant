@@ -1,0 +1,522 @@
+"""Real HTTP -> CAP parser/cache -> actual HA entities. No production access."""
+
+import asyncio
+import json
+import tempfile
+import unittest
+from copy import deepcopy
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest.mock import patch
+
+try:
+    from aiohttp import ClientSession, web
+    from homeassistant import bootstrap, loader
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.vedur_is.cap import InvalidCap, identity, parse_message
+    from custom_components.vedur_is.cap_coordinator import CapCoordinator
+except ModuleNotFoundError as err:
+    if err.name not in {"homeassistant", "aiohttp"}:
+        raise
+    HA_AVAILABLE = False
+else:
+    HA_AVAILABLE = True
+
+ROOT = Path(__file__).resolve().parents[1]
+CAPTURE = json.loads((ROOT / "tests/fixtures/cap-pilot-20261113.json").read_text())
+CAPTURE_TIME = datetime.fromisoformat(CAPTURE["index"]["received_utc"]).timestamp()
+
+
+def ref(payload):
+    return {key: payload["alert"][key] for key in ("sender", "identifier", "sent")}
+
+
+def synthetic(kind="Alert", *, ident="synthetic", references=None):
+    payload = deepcopy(CAPTURE["messages"][0]["body"])
+    row = payload["alert"]
+    row.update(identifier=ident, msgType=kind, sent="2026-11-13T12:00:00+00:00")
+    row.pop("references", None)
+    if references:
+        row["references"] = " ".join(
+            ",".join(item[key] for key in ("sender", "identifier", "sent"))
+            for item in references
+        )
+    return payload
+
+
+@unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
+class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        Path(self.temp.name, "custom_components").symlink_to(
+            ROOT / "custom_components", target_is_directory=True
+        )
+        self.hass = HomeAssistant(self.temp.name)
+        loader.async_setup(self.hass)
+        self.wall, self.mono = CAPTURE_TIME, 1000
+        self.index = deepcopy(CAPTURE["index"]["body"])
+        self.bodies = {
+            item["body"]["alert"]["identifier"]: deepcopy(item["body"])
+            for item in [*CAPTURE["messages"], CAPTURE["predecessor"]]
+        }
+        self.index_status = 200
+        self.detail_status = 200
+        self.headers = {}
+        self.requests = []
+        self.block = None
+        self.bad_json = False
+        app = web.Application()
+        app.router.add_get("/capbroker/active/category/Met", self.serve_index)
+        app.router.add_get(
+            "/capbroker/sender/{sender}/identifier/{identifier}/sent/{sent}/json",
+            self.serve_message,
+        )
+        self.runner = web.AppRunner(app)
+        await self.runner.setup()
+        site = web.TCPSite(self.runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        await bootstrap.async_from_config_dict(
+            {"homeassistant": {"name": "Isolated CAP test", "country": "IS"}}, self.hass
+        )
+        self.session = ClientSession()
+
+        def coordinator(*args):
+            result = CapCoordinator(*args)
+            result.now = lambda: self.wall
+            result.monotonic = lambda: self.mono
+            result.jitter = lambda: 0
+            return result
+
+        self.patches = [
+            patch(
+                "custom_components.vedur_is.cap_api.BASE_URL",
+                f"http://127.0.0.1:{port}",
+            ),
+            patch(
+                "custom_components.vedur_is.async_get_clientsession",
+                return_value=self.session,
+            ),
+            patch("custom_components.vedur_is.CapCoordinator", side_effect=coordinator),
+        ]
+        for item in self.patches:
+            item.start()
+
+    async def asyncTearDown(self):
+        if self.block:
+            self.block.set()
+        await self.hass.async_stop(force=True)
+        await self.runner.cleanup()
+        for item in self.patches:
+            item.stop()
+        await self.session.close()
+        self.temp.cleanup()
+
+    async def serve_index(self, request):
+        self.requests.append("index")
+        if self.block:
+            await self.block.wait()
+        if self.bad_json:
+            return web.Response(body=b"<html>gateway failure</html>")
+        if self.index_status == 204:
+            return web.Response(status=204)
+        return web.json_response(
+            self.index, status=self.index_status, headers=self.headers
+        )
+
+    async def serve_message(self, request):
+        ident = request.match_info["identifier"]
+        self.requests.append(ident)
+        return web.json_response(
+            self.bodies[ident], status=self.detail_status, headers=self.headers
+        )
+
+    async def setup_cap(self, language="en"):
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        self.assertEqual(flow["type"], "menu")
+        flow = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "alerts"}
+        )
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"language": language}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        self.entry = result["result"]
+        await self.hass.async_block_till_done()
+        self.coordinator = self.entry.runtime_data
+        self.ids = {
+            item.unique_id.removeprefix("cap_iceland_"): item.entity_id
+            for item in er.async_entries_for_config_entry(
+                er.async_get(self.hass), self.entry.entry_id
+            )
+        }
+        self.assertEqual(
+            set(self.ids), {"active", "upcoming", "feed_status", "last_success"}
+        )
+
+    def state(self, kind):
+        return self.hass.states.get(self.ids[kind])
+
+    async def fetch(self):
+        self.coordinator.gate.next_allowed = 0
+        await self.coordinator.async_refresh()
+        await self.hass.async_block_till_done()
+
+    def install(self, *payloads):
+        self.index = [ref(payload) for payload in payloads]
+        for payload in payloads:
+            self.bodies[payload["alert"]["identifier"]] = payload
+
+    async def test_live_capture_to_ha_counts_and_original_fields(self):
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "6")
+        self.assertEqual(self.state("upcoming").state, "8")
+        self.assertEqual(self.state("feed_status").state, "current")
+        self.assertEqual(len(self.requests), 15)
+        details = self.state("active").attributes["alerts"]
+        first = next(
+            item
+            for item in details
+            if item["identifier"]
+            == CAPTURE["messages"][0]["body"]["alert"]["identifier"]
+        )
+        source = CAPTURE["messages"][0]["body"]["alert"]["info"][1]
+        self.assertEqual(first["description"], source["description"])
+        self.assertEqual(first["responseType"], "AllClear", "Not a cancellation")
+        self.assertEqual(first["areas"][0]["areaDesc"], "Westfjords")
+        self.assertEqual(first["severity"], "Moderate")
+        self.assertNotIn("state_class", self.state("active").attributes)
+        await self.fetch()
+        self.assertEqual(len(self.requests), 16, "Full messages should be cached")
+
+    async def test_real_update_supersedes_predecessor_even_if_index_contains_both(self):
+        previous = CAPTURE["predecessor"]["body"]
+        current = CAPTURE["messages"][0]["body"]
+        self.install(previous)
+        await self.setup_cap()
+        self.install(previous, current)
+        await self.fetch()
+        shown = self.state("active").attributes["alerts"]
+        self.assertEqual(
+            [item["identifier"] for item in shown], [current["alert"]["identifier"]]
+        )
+        self.install(previous)
+        await self.fetch()
+        self.assertEqual(
+            self.state("active").state, "0", "Old identity must not revive"
+        )
+
+    async def test_synthetic_cancel_and_test_cancel_do_not_conflate(self):
+        original = synthetic()
+        cancel = synthetic("Cancel", ident="cancel", references=[ref(original)])
+        cancel["alert"].pop("info")
+        self.install(original)
+        await self.setup_cap()
+        exercise = deepcopy(cancel)
+        exercise["alert"].update(status="Test", identifier="test-cancel")
+        self.install(original, exercise)
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "1")
+        self.install(original, cancel)
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "0")
+        self.install(original)
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "0")
+
+    async def test_empty_success_is_zero_but_null_partial_or_error_is_unavailable(self):
+        await self.setup_cap()
+        self.index = []
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "0")
+        for payload in (None, {"status": 503}, [{"identifier": "broken"}]):
+            self.index = payload
+            await self.fetch()
+            self.assertEqual(self.state("active").state, "unavailable")
+            self.assertEqual(self.state("feed_status").state, "error")
+        self.index_status = 204
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "0")
+
+    async def test_partial_detail_failure_never_publishes_partial_snapshot(self):
+        await self.setup_cap()
+        successful = self.state("last_success").state
+        extra = synthetic(ident="new-alert")
+        self.install(extra)
+        self.detail_status = 503
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.assertEqual(self.state("last_success").state, successful)
+        self.assertEqual(len(self.coordinator.messages), 14)
+        self.detail_status = 200
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "1")
+
+    async def test_onset_expiry_and_clock_correction_without_http(self):
+        payload = synthetic()
+        for info in payload["alert"]["info"]:
+            info["onset"] = datetime.fromtimestamp(self.wall + 10, UTC).isoformat()
+            info["expires"] = datetime.fromtimestamp(self.wall + 20, UTC).isoformat()
+        self.install(payload)
+        await self.setup_cap()
+        self.assertEqual(self.state("upcoming").state, "1")
+        requests = len(self.requests)
+        self.wall += 10
+        self.coordinator._tick()
+        self.assertEqual(self.state("active").state, "1")
+        self.assertEqual(self.state("upcoming").state, "0")
+        self.wall += 10
+        self.coordinator._tick()
+        self.assertEqual(self.state("active").state, "0")
+        self.wall -= 15
+        self.coordinator._tick()
+        self.assertEqual(self.state("active").state, "0")
+        self.assertEqual(len(self.requests), requests)
+
+    async def test_cache_age_and_backoff_are_not_reset_by_entity_updates(self):
+        await self.setup_cap()
+        self.index_status, self.headers = 429, {"Retry-After": "3600"}
+        await self.fetch()
+        self.assertGreaterEqual(self.coordinator.gate.next_allowed, self.mono + 3600)
+        count = len(self.requests)
+        for _ in range(3):
+            await self.coordinator.async_refresh()
+        self.assertEqual(len(self.requests), count)
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.index_status, self.headers = 200, {}
+        await self.fetch()
+        self.mono += 900
+        self.coordinator.gate.next_allowed = self.mono + 300
+        self.coordinator._tick()
+        self.assertEqual(self.state("feed_status").state, "stale")
+        self.assertEqual(self.state("active").state, "unavailable")
+
+    async def test_language_and_duplicate_entry(self):
+        await self.setup_cap("is")
+        self.assertEqual(self.state("active").state, "6")
+        self.assertTrue(
+            all(
+                item["language"] == "is-IS"
+                for item in self.state("active").attributes["alerts"]
+            )
+        )
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "alerts"}
+        )
+        self.assertEqual(result["type"], "abort")
+
+    async def test_reload_preserves_ids_gate_and_clears_display_until_verified(self):
+        await self.setup_cap()
+        old = self.coordinator
+        ids = dict(self.ids)
+        count = len(self.requests)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertTrue(old._stopped)
+        self.assertTrue(old._timer.cancelled())
+        self.assertFalse(old.listeners)
+        self.assertEqual(len(self.requests), count)
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.coordinator = self.entry.runtime_data
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "6")
+        self.assertEqual(
+            len(self.requests), count + 1, "Cached immutable messages survive reload"
+        )
+        reloaded_ids = {
+            item.unique_id.removeprefix("cap_iceland_"): item.entity_id
+            for item in er.async_entries_for_config_entry(
+                er.async_get(self.hass), self.entry.entry_id
+            )
+        }
+        self.assertEqual(ids, reloaded_ids)
+
+    async def test_concurrent_refresh_and_unload_cancel_inflight(self):
+        await self.setup_cap()
+        self.block = asyncio.Event()
+        self.coordinator.gate.next_allowed = 0
+        tasks = [
+            asyncio.create_task(self.coordinator.async_refresh()) for _ in range(3)
+        ]
+        for _ in range(100):
+            if self.requests.count("index") == 2:
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual(self.requests.count("index"), 2)
+        await self.hass.config_entries.async_unload(self.entry.entry_id)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        self.assertTrue(
+            all(isinstance(result, asyncio.CancelledError) for result in results)
+        )
+        self.assertTrue(self.coordinator._timer.cancelled())
+
+    async def test_invalid_full_message_and_html_fail_closed(self):
+        broken = synthetic()
+        broken["alert"]["info"][0].pop("expires")
+        self.install(broken)
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.bad_json = True
+        await self.fetch()
+        self.assertEqual(
+            self.state("feed_status").attributes["last_error"], "invalid_json"
+        )
+
+    async def test_startup_failure_is_unavailable_then_recovers(self):
+        self.index_status = 503
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.assertEqual(self.state("last_success").state, "unknown")
+        self.index_status = 200
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "6")
+
+    async def test_malformed_message_types_fail_closed_and_honour_retry_after(self):
+        payload = synthetic()
+        payload["alert"]["status"] = ["Actual"]
+        self.install(payload)
+        self.headers = {"Retry-After": "3600"}
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.assertEqual(
+            self.state("feed_status").attributes["last_error"], "invalid_status"
+        )
+        self.assertGreaterEqual(self.coordinator.gate.next_allowed, self.mono + 3600)
+
+    async def test_future_sent_and_duplicate_index(self):
+        payload = synthetic()
+        payload["alert"]["sent"] = datetime.fromtimestamp(
+            self.wall + 3600, UTC
+        ).isoformat()
+        for info in payload["alert"]["info"]:
+            info["expires"] = datetime.fromtimestamp(self.wall + 7200, UTC).isoformat()
+        self.install(payload)
+        await self.setup_cap()
+        self.assertEqual(
+            self.state("feed_status").attributes["last_error"], "future_sent_time"
+        )
+        payload = synthetic(ident="valid")
+        self.install(payload, payload)
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "1")
+        self.assertEqual(self.requests.count("valid"), 1)
+
+    async def test_clock_timers_run_while_snapshot_request_is_hung(self):
+        payload = synthetic()
+        for info in payload["alert"]["info"]:
+            info["onset"] = datetime.fromtimestamp(self.wall - 1, UTC).isoformat()
+            info["expires"] = datetime.fromtimestamp(self.wall + 0.2, UTC).isoformat()
+        self.install(payload)
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "1")
+        start = self.hass.loop.time()
+        self.coordinator.now = lambda: self.wall + self.hass.loop.time() - start
+        self.coordinator._publish()
+        self.block = asyncio.Event()
+        self.coordinator.gate.next_allowed = 0
+        task = asyncio.create_task(self.coordinator.async_refresh())
+        await asyncio.sleep(0.3)
+        self.assertFalse(task.done())
+        self.assertEqual(self.state("active").state, "0")
+        self.coordinator.monotonic = self.hass.loop.time
+        self.coordinator._deadline = self.hass.loop.time() + 0.05
+        self.coordinator._publish()
+        await asyncio.sleep(0.1)
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.assertEqual(self.state("feed_status").state, "stale")
+        self.block.set()
+        await task
+
+    async def test_http_timeout_does_not_publish_zero(self):
+        from aiohttp import ClientTimeout
+
+        await self.setup_cap()
+        self.block = asyncio.Event()
+        with patch(
+            "custom_components.vedur_is.cap_api.aiohttp.ClientTimeout",
+            return_value=ClientTimeout(total=0.02),
+        ):
+            await self.fetch()
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.assertEqual(self.state("feed_status").attributes["last_error"], "timeout")
+
+    async def test_detail_cache_revalidation_and_index_withdrawal(self):
+        await self.setup_cap()
+        self.coordinator.api.cache = type(self.coordinator.api.cache)(
+            (key, (0, value[1])) for key, value in self.coordinator.api.cache.items()
+        )
+        count = len(self.requests)
+        await self.fetch()
+        self.assertEqual(len(self.requests), count + 15)
+        self.index = []
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "0")
+        self.assertEqual(self.state("upcoming").state, "0")
+        self.assertEqual(self.coordinator.messages, ())
+
+    async def test_restart_does_not_restore_alert_count_when_api_fails(self):
+        await self.setup_cap()
+        original_ids = dict(self.ids)
+        await self.hass.async_stop(force=True)
+        self.hass = HomeAssistant(self.temp.name)
+        loader.async_setup(self.hass)
+        self.index_status = 503
+        await bootstrap.async_from_config_dict(
+            {"homeassistant": {"name": "Isolated CAP test", "country": "IS"}}, self.hass
+        )
+        await self.hass.async_block_till_done()
+        entries = self.hass.config_entries.async_entries("vedur_is")
+        self.assertEqual(len(entries), 1)
+        registry_ids = {
+            item.entity_id
+            for item in er.async_entries_for_config_entry(
+                er.async_get(self.hass), entries[0].entry_id
+            )
+        }
+        self.assertEqual(registry_ids, set(original_ids.values()))
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.assertEqual(self.state("last_success").state, "unknown")
+
+
+@unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
+class CapContractTests(unittest.TestCase):
+    def test_identity_and_invalid_dates_fail_closed(self):
+        good = synthetic()
+        for field, value in (
+            ("sent", "2026-11-13T12:00:00"),
+            ("status", "unexpected"),
+            ("msgType", "unexpected"),
+            ("msgType", []),
+            ("status", {}),
+            ("scope", ["Public"]),
+        ):
+            payload = deepcopy(good)
+            payload["alert"][field] = value
+            with self.assertRaises(InvalidCap):
+                parse_message(payload, identity(good["alert"]))
+        with self.assertRaises(InvalidCap):
+            parse_message(good, identity(synthetic(ident="different")["alert"]))
+
+    def test_nonpublic_nonactual_and_other_categories_do_not_become_warnings(self):
+        for status in ("Test", "Exercise", "Draft", "System"):
+            payload = synthetic()
+            payload["alert"]["status"] = status
+            self.assertFalse(
+                parse_message(payload, identity(payload["alert"])).public_actual
+            )
+        payload = synthetic()
+        payload["alert"]["scope"] = "Private"
+        self.assertFalse(
+            parse_message(payload, identity(payload["alert"])).public_actual
+        )
+        payload = synthetic()
+        for info in payload["alert"]["info"]:
+            info["category"] = "Geo"
+        self.assertEqual(parse_message(payload, identity(payload["alert"])).infos, ())

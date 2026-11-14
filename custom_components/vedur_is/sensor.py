@@ -16,6 +16,16 @@ STATUSES = ["current", "retained", "missing", "stale", "error", "waiting"]
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("cap_pilot") == 1:
+        from .cap_sensor import CapSensor
+
+        async_add_entities(
+            [
+                CapSensor(entry, kind)
+                for kind in ("active", "upcoming", "feed_status", "last_success")
+            ]
+        )
+        return
     async_add_entities(
         [
             TemperatureSensor(entry, kind)

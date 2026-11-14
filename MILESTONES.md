@@ -1,6 +1,6 @@
 # Rebuild milestones
 
-Updated: 2026-11-13. Numbers follow [BUILD_PLAN.md](BUILD_PLAN.md).
+Updated: 2026-11-14. Numbers follow [BUILD_PLAN.md](BUILD_PLAN.md).
 Done means the documented, bounded scope is complete, not production readiness.
 
 | # | Description | Status | Result / next work |
@@ -12,7 +12,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
 | 6 | Expand validated basic observations | In progress: 6A done | [Humidity/dew-point evidence and contract; cache fix](research/MOISTURE_CONTRACT.md). Next: implement these two fields at 1474 |
 | 7 | Validate forecasts and precipitation separately | Not started | Establish conditions, units and interval semantics before implementation |
-| 8 | Add dynamic locations and CAP alerts | Not started | Validate selection, movement and alert lifecycles as separate increments |
+| 8 | Add dynamic locations and CAP alerts | Done: CAP pilot; locations deferred | [Countrywide alerts, captured-response lifecycle tests and live isolated HA validation](research/CAP_PILOT.md); no location filtering or notifications yet |
 | 9 | Validate release scope and migration | Not started | Compatibility, sustained pilot, migration and rollback; explicit deployment/release approval |
 
 Production remains unchanged. Update this table with each completed work package;

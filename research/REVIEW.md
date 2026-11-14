@@ -121,10 +121,16 @@ these questions. Tests can supply controlled faults, but must be labelled synthe
 
 ## Next bounded work package
 
-Latest handoff, November 13: [milestone 6A](MOISTURE_CONTRACT.md) completes the
-humidity/dew-point contract study and fixes expiry being forgotten after a null
-revision plus clock correction. The complete suite passes 135 tests in HA 2026.11.0.
-No new sensors yet. Production, the running pilot and collector remain unchanged.
+Latest handoff, November 14: the user brought forward the [CAP pilot](CAP_PILOT.md).
+Countrywide active/upcoming counts and feed diagnostics now run alongside the
+temperature pilot in isolated HA 2026.11.0. The complete suite passes 155 tests,
+including captured CAP messages replayed over HTTP into real HA entities and
+synthetic lifecycle/failure tests. Live API and browser checks passed. Production
+and the collector remain unchanged; geographic alert filtering is deferred.
+
+[Milestone 6A](MOISTURE_CONTRACT.md) previously completed the humidity/dew-point
+contract study and fixed expiry being forgotten after a null revision plus clock
+correction. Those two measurement fields are still not implemented.
 
 Next: implement humidity/dew point only at 1474 with independent measurement
 times, freshness and quality diagnostics, shared requests and raw-to-HA tests.

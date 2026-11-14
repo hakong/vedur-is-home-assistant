@@ -1,5 +1,6 @@
 """Minimal setup flow for an isolated research HA instance."""
 
+import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -13,7 +14,30 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
-        if self._async_current_entries():
+        return self.async_show_menu(
+            step_id="user", menu_options=["temperature", "alerts"]
+        )
+
+    async def async_step_alerts(self, user_input=None):
+        await self.async_set_unique_id("cap_pilot_iceland")
+        self._abort_if_unique_id_configured()
+        if user_input is not None:
+            return self.async_create_entry(
+                title="Iceland weather alerts",
+                data={"cap_pilot": 1, "language": user_input["language"]},
+            )
+        return self.async_show_form(
+            step_id="alerts",
+            data_schema=vol.Schema(
+                {vol.Required("language", default="en"): vol.In(["en", "is"])}
+            ),
+        )
+
+    async def async_step_temperature(self, user_input=None):
+        if any(
+            entry.data.get("research_pilot") or entry.data.get("research_scaffold")
+            for entry in self._async_current_entries()
+        ):
             return self.async_abort(reason="single_instance_allowed")
         await self.async_set_unique_id("temperature_pilot_1474")
         self._abort_if_unique_id_configured()
@@ -44,4 +68,4 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     title=f"Temperature pilot: {station['name']}",
                     data={"research_pilot": 1, "station": station},
                 )
-        return self.async_show_form(step_id="user", errors=errors)
+        return self.async_show_form(step_id="temperature", errors=errors)

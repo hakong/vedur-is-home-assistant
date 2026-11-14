@@ -1,11 +1,19 @@
 {
   "title": "Icelandic Met Office Weather",
   "config": {
-    "step": {"user": {"title": "Temperature pilot", "description": "Add measured temperature, observation time and data status for station 1474 (Garðabær Urriðaholt). This experimental rebuild is for an isolated test instance only, not a production upgrade."}},
+    "step": {
+      "user": {"title": "Research pilots", "menu_options": {"temperature": "Station 1474 temperature", "alerts": "Iceland weather alerts (CAP)"}},
+      "temperature": {"title": "Temperature pilot", "description": "Add measured temperature, observation time and data status for station 1474 (Garðabær Urriðaholt). This experimental rebuild is for an isolated test instance only, not a production upgrade."},
+      "alerts": {"title": "Iceland weather alerts", "description": "Countrywide meteorological alerts, not filtered to Home or a person's location. Active and upcoming warnings are separate. An unavailable count means the feed could not be verified, not that there are no warnings. This unofficial pilot does not replace official safety information.", "data": {"language": "Warning language"}}
+    },
     "abort": {"single_instance_allowed": "The research integration is already configured."},
     "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later."}
   },
   "entity": {"sensor": {
+    "cap_active": {"name": "Active alerts"},
+    "cap_upcoming": {"name": "Upcoming alerts"},
+    "cap_last_success": {"name": "Last successful CAP check"},
+    "cap_feed_status": {"name": "CAP feed status", "state": {"current": "Current", "waiting": "Waiting", "error": "Error", "stale": "Stale"}},
     "temperature": {"name": "Temperature"},
     "observation_time": {"name": "Temperature observation time"},
     "data_status": {"name": "Temperature data status", "state": {

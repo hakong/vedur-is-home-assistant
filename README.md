@@ -1,7 +1,8 @@
 # Vedur: observation-first rebuild
 
 This research branch is a careful rebuild of `vedur_is`. It contains API research
-tools and a small, isolated temperature-sensor pilot for station 1474. It does not
+tools, an isolated temperature-sensor pilot for station 1474 and an optional
+[countrywide CAP weather-alert pilot](research/CAP_PILOT.md). It does not
 yet provide weather entities and is not a replacement for the production integration.
 
 This is an independent, unofficial project. It is not created, maintained,

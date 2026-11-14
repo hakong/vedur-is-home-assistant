@@ -212,6 +212,10 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
         )
+        self.assertEqual(flow["type"], "menu")
+        flow = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "temperature"}
+        )
         self.assertEqual(flow["type"], "form")
         result = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {}
@@ -436,6 +440,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.headers = {"Retry-After": "3600"}
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
+        )
+        flow = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "temperature"}
         )
         for _ in range(2):
             result = await self.hass.config_entries.flow.async_configure(
