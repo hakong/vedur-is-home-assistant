@@ -67,6 +67,8 @@ class CapCoordinator:
         await self.async_refresh()
 
     async def _ha_stopping(self, _event):
+        # HA removes a one-shot listener before dispatching its callback.
+        self._stop_listener = None
         await self.stop()
 
     def _publish(self):

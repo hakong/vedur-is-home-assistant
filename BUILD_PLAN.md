@@ -202,8 +202,7 @@ false freshness. Review the demonstration before expanding scope.
 
 Work package 6A completed November 13: [humidity/dew-point evidence and contract](research/MOISTURE_CONTRACT.md),
 36-station archived inventory and a regression fix for expiry surviving null
-revisions and clock corrections. No new sensors yet. Next: implement these two
-fields only at 1474, with separate freshness and raw-to-HA validation.
+revisions and clock corrections. This study preceded the implementation below.
 
 November 14: [work package 6B](research/MOISTURE_PILOT.md) implements that contract
 with independent field state and a shared request. No new stations or sources.
@@ -215,6 +214,12 @@ with raw-to-HA regression tests and live isolated validation.
 
 [6E](research/PRESSURE_CONTRACT.md) validates and implements sea-level and
 station-level pressure separately, without inferred averaging periods or reduction.
+
+[6F completes the bounded milestone](research/BASIC_OBSERVATIONS.md): eight fields
+at four reviewed stations across three providers, original-row HTTP-to-HA tests,
+full archived model replay and isolated live checks. Slower/unreviewed stations,
+visibility/cloud cover and long-term statistics are explicitly deferred with
+revisit criteria, not implicitly supported.
 
 Assess temperature, humidity, dew point, wind, gust, direction and pressure in
 manageable groups; add only fields whose contracts are understood. Investigate
@@ -267,7 +272,7 @@ November 14: [CAP pilot](research/CAP_PILOT.md) brought forward at the user's re
 Countrywide active/upcoming counts use the official index and full CAP messages;
 captured and synthetic HTTP-to-HA tests cover lifecycle and failure handling.
 Location filtering and notifications remain deferred. This is independent of
-milestone 6's pending humidity/dew-point implementation.
+milestone 6's basic-observation work.
 
 **Evidence and completion:** treat locations and alerts as independent work
 packages with their own recommendations and tests. Replay movement and alert
@@ -304,9 +309,6 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 6D, implement the wind contract at 1474 with separate field
-state/timestamps, m/s defaults and explicit raw-direction diagnostics. Replay the
-captured calm/direction conflicts through real HTTP and HA; do not turn zero
-bearing into north or a Calm label into zero speed. Keep periods visible, sharing
-the current request. Pressure, new stations and source filling remain out of scope.
+Next step: milestone 7, review one forecast product's meaning, time/intervals and
+condition provenance before implementing it. Keep precipitation as a separate task.
 Production deployment and release remain explicit approval points.

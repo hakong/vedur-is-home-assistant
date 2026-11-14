@@ -27,6 +27,7 @@ class TemperatureCoordinator:
     def __init__(self, hass, entry, api, gate):
         self.hass = hass
         self.entry = entry
+        self.station_id = entry.data["station"]["station"]
         self.api = api
         self.gate = gate
         self.states = {field: MeasurementState() for field in FIELDS}
@@ -63,6 +64,8 @@ class TemperatureCoordinator:
         await self.async_refresh()
 
     async def _ha_stopping(self, _event):
+        # HA removes a one-shot listener before dispatching its callback.
+        self._shutdown_listener = None
         await self.stop()
 
     @callback
@@ -99,7 +102,7 @@ class TemperatureCoordinator:
     def _poll_due(self):
         if not self._stopped:
             self.entry.async_create_background_task(
-                self.hass, self.async_refresh(), "Vedur temperature poll"
+                self.hass, self.async_refresh(), "Vedur observation poll"
             )
 
     async def async_refresh(self):
@@ -113,7 +116,7 @@ class TemperatureCoordinator:
             self._schedule_poll()
             return
         self._task = self.entry.async_create_background_task(
-            self.hass, self._fetch(), "Vedur temperature request"
+            self.hass, self._fetch(), "Vedur observation request"
         )
         await asyncio.shield(self._task)
 
@@ -121,7 +124,7 @@ class TemperatureCoordinator:
         self.last_attempt = datetime.fromtimestamp(self.now(), UTC)
         retry = 0
         try:
-            readings = await self.api.observations(1474)
+            readings = await self.api.observations(self.station_id)
         except ApiError as err:
             for state in self.states.values():
                 state.fail(err.reason)

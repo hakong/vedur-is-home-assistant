@@ -12,6 +12,7 @@ try:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
+    from homeassistant.data_entry_flow import InvalidData
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.vedur_is.api import retry_seconds
@@ -266,6 +267,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.hass.config.time_zone = "Atlantic/Reykjavik"
         self.requests = []
         self.metadata_requests = 0
+        self.station_rows = {1474: STATION}
+        self.station_responses = {}
+        self.station_http_statuses = {}
         self.metadata_status = 200
         self.response = [
             {
@@ -287,7 +291,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.raw_body = None
         self.block = None
         app = web.Application()
-        app.router.add_get("/stations/1474", self.metadata)
+        app.router.add_get("/stations/{station_id}", self.metadata)
         app.router.add_get("/observations/aws/10min/latest", self.observation)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
@@ -328,7 +332,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def metadata(self, request):
         self.metadata_requests += 1
         return web.json_response(
-            STATION, status=self.metadata_status, headers=self.headers
+            self.station_rows[int(request.match_info["station_id"])],
+            status=self.metadata_status,
+            headers=self.headers,
         )
 
     async def observation(self, request):
@@ -337,8 +343,13 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             await self.block.wait()
         if self.raw_body is not None:
             return web.Response(body=self.raw_body)
+        station = int(request.query["station_id"])
         return web.json_response(
-            self.response, status=self.http_status, headers=self.headers
+            self.response
+            if station == 1474
+            else self.station_responses.get(station, []),
+            status=self.station_http_statuses.get(station, self.http_status),
+            headers=self.headers,
         )
 
     async def setup_pilot(self):
@@ -573,7 +584,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sensor("dew_point").state, "1")
         original_ids = dict(self.ids)
         await self.hass.async_start()
-        await self.hass.async_stop()
+        with self.assertNoLogs("homeassistant.core", level="ERROR"):
+            await self.hass.async_stop()
+        self.assertIsNone(self.coordinator._shutdown_listener)
         self.assertTrue(self.coordinator._stopped)
         self.assertTrue(self.coordinator._poll.cancelled())
         self.http_status = 503
@@ -601,6 +614,8 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             "wind_speed",
             "wind_gust",
             "wind_direction",
+            "sea_level_pressure",
+            "station_pressure",
         ):
             self.assertEqual(self.sensor(field).state, "unavailable")
             self.assertEqual(self.sensor(field + "_observation_time").state, "unknown")
@@ -1242,4 +1257,226 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sensor("station_pressure").state, "unknown")
         self.assertEqual(
             self.sensor("station_pressure_data_status").attributes["rejected_value"], 0
+        )
+
+    async def station_flow(self, station):
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        form = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "temperature"}
+        )
+        return await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {"station_id": str(station)}
+        )
+
+    async def setup_station_captures(self):
+        evidence = json.loads(
+            (ROOT / "tests/fixtures/basic-observations.json").read_text()
+        )
+        self.station_rows = {
+            row["station"]: row for row in evidence["metadata"]["rows"]
+        }
+        self.response = []
+        await self.setup_pilot()
+        self.station_entries = {1474: self.entry}
+        for station in (31475, 3470, 3229):
+            result = await self.station_flow(station)
+            self.assertEqual(result["type"], "create_entry")
+            await self.hass.async_block_till_done()
+            self.station_entries[station] = result["result"]
+        self.station_ids = {
+            station: {
+                e.unique_id.rsplit("official_aws_10min_", 1)[1]: e.entity_id
+                for e in er.async_entries_for_config_entry(
+                    er.async_get(self.hass), entry.entry_id
+                )
+            }
+            for station, entry in self.station_entries.items()
+        }
+        self.capture_now = 0
+        for entry in self.station_entries.values():
+            entry.runtime_data.now = lambda: self.capture_now
+        return evidence
+
+    async def deliver_station_capture(self, case):
+        station = case["row"]["station"]
+        self.capture_now = datetime.fromisoformat(case["received_utc"]).timestamp()
+        if station == 1474:
+            self.response = [case["row"]]
+        else:
+            self.station_responses[station] = [case["row"]]
+        coordinator = self.station_entries[station].runtime_data
+        coordinator.gate.next_allowed = 0
+        await coordinator.async_refresh()
+        await self.hass.async_block_till_done()
+
+    def station_sensor(self, station, field):
+        if field == "temperature_data_status":
+            field = "data_status"
+        return self.hass.states.get(self.station_ids[station][field])
+
+    async def test_four_real_station_rows_providers_and_fields_without_remapping(self):
+        from custom_components.vedur_is.temperature import FIELDS
+
+        evidence = await self.setup_station_captures()
+        self.assertEqual(self.metadata_requests, 4)
+        self.assertEqual(len(self.requests), 4)
+        for case in evidence["examples"]:
+            if case["request_id"] != 1:
+                continue
+            await self.deliver_station_capture(case)
+            station, row = case["row"]["station"], case["row"]
+            for field, key in FIELDS.items():
+                sensor = self.station_sensor(station, field)
+                if row[key] is None:
+                    self.assertEqual(sensor.state, "unknown")
+                else:
+                    self.assertEqual(float(sensor.state), row[key])
+                    self.assertEqual(
+                        sensor.attributes["observation_time"], row["time"] + "+00:00"
+                    )
+                self.assertEqual(sensor.attributes["station_id"], station)
+                self.assertEqual(
+                    sensor.attributes["station_owner"],
+                    self.station_rows[station]["owner"],
+                )
+        self.assertEqual(
+            len({eid for ids in self.station_ids.values() for eid in ids.values()}), 96
+        )
+        self.assertEqual(
+            self.station_sensor(31475, "sea_level_pressure").state, "unknown"
+        )
+        self.assertEqual(self.station_sensor(3229, "wind_gust").state, "unknown")
+        self.assertEqual(len(self.requests), 8)
+
+    async def test_real_station_late_fields_and_quality_do_not_affect_neighbours(self):
+        evidence = await self.setup_station_captures()
+        for case in evidence["examples"]:
+            if case["request_id"] == 1:
+                await self.deliver_station_capture(case)
+        for request_id, expected in ((1202, "9.5"), (1242, "10.1")):
+            case = next(
+                c
+                for c in evidence["examples"]
+                if c["request_id"] == request_id and c["row"]["station"] == 3470
+            )
+            await self.deliver_station_capture(case)
+            # The initial sample is now stale, so a null cannot display 9.5.
+            self.assertEqual(
+                self.station_sensor(3470, "temperature").state,
+                "unavailable" if request_id == 1202 else expected,
+            )
+        quality = next(
+            c
+            for c in evidence["examples"]
+            if c["request_id"] == 71966 and c["row"]["station"] == 31475
+        )
+        await self.deliver_station_capture(quality)
+        self.assertEqual(self.station_sensor(31475, "humidity").state, "unknown")
+        self.assertEqual(
+            self.station_sensor(31475, "humidity_data_status").attributes[
+                "rejected_value"
+            ],
+            101,
+        )
+        self.assertEqual(self.station_sensor(31475, "temperature").state, "6.88")
+        # Separate coordinators never acquire the other station's values.
+        self.assertEqual(
+            self.station_entries[1474].runtime_data.states["temperature"].sample.value,
+            8.9,
+        )
+
+    async def test_station_flow_bounds_duplicates_cache_and_removal(self):
+        await self.setup_station_captures()
+        requests, metadata = len(self.requests), self.metadata_requests
+        duplicate = await self.station_flow(31475)
+        self.assertEqual(duplicate["type"], "abort")
+        self.assertEqual(duplicate["reason"], "already_configured")
+        with self.assertRaises(InvalidData):
+            await self.station_flow(2862)
+        self.assertEqual(self.metadata_requests, metadata)
+        self.assertEqual(len(self.requests), requests)
+        entry = self.station_entries[31475]
+        coordinator = entry.runtime_data
+        await self.hass.config_entries.async_remove(entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertTrue(coordinator._stopped)
+        self.assertFalse(
+            er.async_entries_for_config_entry(er.async_get(self.hass), entry.entry_id)
+        )
+        self.assertEqual(
+            len(
+                er.async_entries_for_config_entry(
+                    er.async_get(self.hass), self.entry.entry_id
+                )
+            ),
+            24,
+        )
+        result = await self.station_flow(31475)
+        self.assertEqual(result["type"], "create_entry")
+        await self.hass.async_block_till_done()
+        self.assertEqual(
+            self.metadata_requests, metadata, "Reuse only that station's metadata cache"
+        )
+        self.assertEqual(
+            len(self.requests),
+            requests,
+            "Remove/re-add must retain that station's request gate",
+        )
+
+    async def test_station_failure_and_reload_are_isolated(self):
+        evidence = await self.setup_station_captures()
+        for case in evidence["examples"]:
+            if case["request_id"] == 1:
+                await self.deliver_station_capture(case)
+        entry = self.station_entries[31475]
+        other = self.station_entries[3470].runtime_data
+        other_gate = other.gate.next_allowed
+        self.station_http_statuses[31475] = 503
+        entry.runtime_data.gate.next_allowed = 0
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(
+            self.station_sensor(31475, "temperature_data_status").state, "retained"
+        )
+        self.assertEqual(
+            self.station_sensor(3470, "temperature_data_status").state, "current"
+        )
+        self.assertEqual(other.gate.next_allowed, other_gate)
+        requests = len(self.requests)
+        ids = dict(self.station_ids[31475])
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(len(self.requests), requests)
+        registered = {
+            e.unique_id.rsplit("official_aws_10min_", 1)[1]: e.entity_id
+            for e in er.async_entries_for_config_entry(
+                er.async_get(self.hass), entry.entry_id
+            )
+        }
+        self.assertEqual(ids, registered)
+        self.assertEqual(self.station_sensor(31475, "temperature").state, "unavailable")
+        self.assertEqual(self.station_sensor(3470, "temperature").state, "9.5")
+
+    async def test_metadata_retry_keeps_selected_station_not_default(self):
+        evidence = json.loads(
+            (ROOT / "tests/fixtures/basic-observations.json").read_text()
+        )
+        self.station_rows = {
+            row["station"]: row for row in evidence["metadata"]["rows"]
+        }
+        self.metadata_status = 503
+        form = await self.station_flow(31475)
+        self.assertEqual(form["errors"], {"base": "cannot_connect"})
+        self.assertEqual(form["data_schema"]({})["station_id"], "31475")
+        self.metadata_status = 200
+        self.hass.data["vedur_is"]["metadata"][31475]["retry_at"] = 0
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        await self.hass.async_block_till_done()
+        self.assertEqual(result["result"].data["station"]["station"], 31475)
+        self.assertEqual(
+            self.requests, [{"station_id": "31475", "parameters": "basic"}]
         )

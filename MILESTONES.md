@@ -10,7 +10,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 3 | Compare sources and dynamic-location feasibility | Done: study | [Separate products; no silent field filling](research/SOURCE_STRATEGY.md) |
 | 4 | Define HA entities, units and freshness behaviour | Done: temperature | [Temperature, observation time and status design](research/HA_PRESENTATION.md) |
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
-| 6 | Expand validated basic observations | In progress: 6E done | [Separate pressure fields](research/PRESSURE_CONTRACT.md) and [wind](research/WIND_PILOT.md) implemented; bounded representative station admission next |
+| 6 | Expand validated basic observations | Done: four-station pilot | [Eight fields, three providers, archived replay and 205 tests](research/BASIC_OBSERVATIONS.md); slower stations and statistics explicitly deferred |
 | 7 | Validate forecasts and precipitation separately | Not started | Establish conditions, units and interval semantics before implementation |
 | 8 | Add dynamic locations and CAP alerts | Done: CAP pilot; locations deferred | [Countrywide alerts, captured-response lifecycle tests and live isolated HA validation](research/CAP_PILOT.md); no location filtering or notifications yet |
 | 9 | Validate release scope and migration | Not started | Compatibility, sustained pilot, migration and rollback; explicit deployment/release approval |

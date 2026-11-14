@@ -11,6 +11,7 @@ from .cap_api import CapApi
 from .cap_coordinator import CapCoordinator
 from .const import DOMAIN
 from .coordinator import RequestGate, TemperatureCoordinator
+from .stations import PILOT_STATIONS
 
 PLATFORMS = [Platform.SENSOR]
 
@@ -39,11 +40,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return True
     if (
         entry.data.get("research_pilot") != 1
-        or entry.data.get("station", {}).get("station") != 1474
+        or not isinstance(entry.data.get("station"), dict)
+        or type(entry.data["station"].get("station")) is not int
+        or entry.data["station"]["station"] not in PILOT_STATIONS
         or set(entry.data) != {"research_pilot", "station"}
     ):
         raise ConfigEntryError("This research branch cannot load production entries")
-    gate = hass.data.setdefault(DOMAIN, {}).setdefault("request_gate", RequestGate())
+    gate = (
+        hass.data.setdefault(DOMAIN, {})
+        .setdefault("request_gates", {})
+        .setdefault(entry.data["station"]["station"], RequestGate())
+    )
     entry.runtime_data = coordinator = TemperatureCoordinator(
         hass, entry, OfficialApi(async_get_clientsession(hass)), gate
     )

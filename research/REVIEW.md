@@ -121,24 +121,23 @@ these questions. Tests can supply controlled faults, but must be labelled synthe
 
 ## Next bounded work package
 
-Latest handoff, November 14: [milestone 6C](WIND_CONTRACT.md) replays 3,022 polls
-for 36 stations and establishes the wind contract. Captured direction zero is
-labelled Calm even with positive mean wind, up to 14.2 m/s. The next implementation
-must preserve speeds but guard ambiguous direction, not assume zero means north.
-The [6B humidity/dew-point pilot](MOISTURE_PILOT.md) and independent [CAP pilot](CAP_PILOT.md)
-remain running unchanged. No wind sensors yet; production and collector untouched.
-Full regression suite: 177 tests passed in pinned HA 2026.11.0, external network
-disabled. The wind tests validate evidence/analysis, not unimplemented sensors.
+Latest handoff, November 14: [milestone 6 is complete for a bounded pilot](BASIC_OBSERVATIONS.md).
+Temperature, humidity, dew point, wind speed/gust/guarded bearing and two pressure
+reference levels run at 1474, 31475, 3470 and 3229. Captured rows now pass through
+HTTP into HA without station remapping; all 3,022 archived polls also replay
+through the actual model for these stations. Eight fields have independent age
+and provenance, no cross-source or cross-station filling. Pressure uses HA's
+atmospheric-pressure class; ambiguous bearings are unknown with diagnostics.
+The isolated HA pilot runs all four stations alongside CAP. Production and
+collector untouched; local commits only. 205 tests pass in pinned HA 2026.11.0,
+external network disabled. Existing framework/research resource warnings remain.
 
-Next: 6D, implement wind speed, gust and guarded direction only at 1474, with
-separate timestamps/status, m/s defaults, accurate period metadata and source
-diagnostics. Replay captured conflicts through HTTP into HA, plus synthetic
-missingness, quality, expiry and unit tests. No pressure or new stations in that
-work package. Geographic alert filtering remains deferred.
-The [temperature pilot](TEMPERATURE_PILOT.md), [source strategy](SOURCE_STRATEGY.md)
-and [presentation contract](HA_PRESENTATION.md) provide the current baseline.
-Do not generalise pilot expiry to slower stations or fill fields from other APIs.
-Exact averaging boundaries and broader station admission remain unresolved.
+Next: milestone 7, investigate one forecast source's run/valid-time, intervals and
+condition semantics before building it. Keep precipitation independent. The
+bounded-station decision explicitly defers slower/unreviewed stations and
+long-term statistics; revisit criteria are in the completion report. Geographic
+alert filtering and dynamic locations remain milestone 8 work. Do not treat
+milestone completion as production readiness or introduce hidden field filling.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),

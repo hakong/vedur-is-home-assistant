@@ -3,13 +3,15 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
+from .stations import PILOT_STATIONS
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Explicit opt-in to the single-station pilot, not general station support."""
+    """Explicit opt-in to reviewed stations, not general station support."""
 
     VERSION = 1
 
@@ -34,16 +36,30 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_temperature(self, user_input=None):
-        if any(
-            entry.data.get("research_pilot") or entry.data.get("research_scaffold")
-            for entry in self._async_current_entries()
-        ):
-            return self.async_abort(reason="single_instance_allowed")
-        await self.async_set_unique_id("temperature_pilot_1474")
-        self._abort_if_unique_id_configured()
         errors = {}
         if user_input is not None:
-            cache = self.hass.data.setdefault(DOMAIN, {}).setdefault("metadata", {})
+            selected = user_input.get("station_id", "1474")
+            if not isinstance(selected, str) or selected not in {
+                str(station) for station in PILOT_STATIONS
+            }:
+                return self.async_show_form(
+                    step_id="temperature",
+                    data_schema=self._station_schema(),
+                    errors={"station_id": "unsupported_station"},
+                )
+            station_id = int(selected)
+            # Keep the original pilot identity; new stations cannot collide with it.
+            await self.async_set_unique_id(
+                "temperature_pilot_1474"
+                if station_id == 1474
+                else f"observation_pilot_{station_id}"
+            )
+            self._abort_if_unique_id_configured()
+            cache = (
+                self.hass.data.setdefault(DOMAIN, {})
+                .setdefault("metadata", {})
+                .setdefault(station_id, {})
+            )
             now = self.hass.loop.time()
             try:
                 if now < cache.get("retry_at", 0):
@@ -53,7 +69,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 else:
                     station = await OfficialApi(
                         async_get_clientsession(self.hass)
-                    ).station(1474)
+                    ).station(station_id)
                     cache.update(
                         station=station, expires_at=self.hass.loop.time() + 86400
                     )
@@ -68,4 +84,25 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     title=f"Observation pilot: {station['name']}",
                     data={"research_pilot": 1, "station": station},
                 )
-        return self.async_show_form(step_id="temperature", errors=errors)
+        return self.async_show_form(
+            step_id="temperature",
+            data_schema=self._station_schema(
+                user_input.get("station_id", "1474") if user_input else "1474"
+            ),
+            errors=errors,
+        )
+
+    @staticmethod
+    def _station_schema(default="1474"):
+        return vol.Schema(
+            {
+                vol.Required("station_id", default=default): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            {"value": str(station), "label": label}
+                            for station, label in PILOT_STATIONS.items()
+                        ]
+                    )
+                ),
+            }
+        )

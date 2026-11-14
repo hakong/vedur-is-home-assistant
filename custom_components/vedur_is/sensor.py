@@ -99,13 +99,14 @@ class ObservationSensor(SensorEntity):
             else (kind if field == "temperature" else f"{field}_{kind}")
         )
         self._attr_translation_key = key
-        self._attr_unique_id = f"pilot_1474_{SOURCE}_{key}"
+        station_id = self._station["station"]
+        self._attr_unique_id = f"pilot_{station_id}_{SOURCE}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, "pilot_1474")},
+            identifiers={(DOMAIN, f"pilot_{station_id}")},
             name=self._station["name"],
-            model="Automatic weather station 1474",
+            model=f"Automatic weather station {station_id}",
             entry_type=DeviceEntryType.SERVICE,
-            configuration_url="https://www.vedur.is/vedur/athuganir/kort/#station=1474",
+            configuration_url=f"https://www.vedur.is/vedur/athuganir/kort/#station={station_id}",
         )
         if kind == "value":
             device_class, unit, precision = VALUE_TYPES[field]
@@ -159,7 +160,8 @@ class ObservationSensor(SensorEntity):
         sample = self.measurement.sample
         if self.kind == "value":
             return {
-                "station_id": 1474,
+                "station_id": self._station["station"],
+                "station_owner": self._station.get("owner"),
                 "source_product": SOURCE,
                 "source_field": FIELDS[self.field],
                 **PERIODS[self.field],
@@ -195,7 +197,7 @@ class ObservationSensor(SensorEntity):
                 ),
                 "last_attempt": self.coordinator.last_attempt,
                 "last_successful_response": self.coordinator.last_successful_response,
-                "station_id": 1474,
+                "station_id": self._station["station"],
                 "station_owner": self._station.get("owner"),
                 "latitude": self._station.get("lat"),
                 "longitude": self._station.get("lon"),

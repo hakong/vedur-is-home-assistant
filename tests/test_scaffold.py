@@ -1,10 +1,11 @@
 """Verify the research scaffold cannot silently replace a production entry."""
 
-from types import SimpleNamespace
 import unittest
+from types import SimpleNamespace
 
 try:
     from homeassistant.exceptions import ConfigEntryError
+
     from custom_components.vedur_is import async_setup_entry, async_unload_entry
 except ModuleNotFoundError:
     HA_AVAILABLE = False
@@ -24,3 +25,16 @@ class ScaffoldTests(unittest.IsolatedAsyncioTestCase):
     async def test_existing_production_entry_is_rejected(self):
         with self.assertRaises(ConfigEntryError):
             await async_setup_entry(None, SimpleNamespace(data={"station_ids": [1474]}))
+
+    async def test_unreviewed_or_invalid_station_cannot_bypass_flow(self):
+        for station in (2862, 1, True, "1474", None):
+            with self.assertRaises(ConfigEntryError):
+                await async_setup_entry(
+                    None,
+                    SimpleNamespace(
+                        data={
+                            "research_pilot": 1,
+                            "station": {"station": station},
+                        }
+                    ),
+                )

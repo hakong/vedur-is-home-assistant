@@ -1,0 +1,167 @@
+{
+  "cutoff_utc": "2026-11-12T10:47:55.556572+00:00",
+  "polls": 3022,
+  "stations": [
+    1474,
+    31475,
+    3470,
+    3229
+  ],
+  "method": "Actual observation parser and per-field state, archived receipt-time replay. 20-minute current / 30-minute expiry; no rescheduled requests or simulated HA timer. Counts include repeated polls, not time-weighted availability. Same-field lineage and age asserted. Separate runtime tests exercise timers, HTTP and HA presentation.",
+  "field_status_poll_counts": {
+    "1474:temperature": {
+      "current": 2993,
+      "retained": 7,
+      "stale": 22
+    },
+    "1474:humidity": {
+      "current": 2993,
+      "retained": 7,
+      "stale": 22
+    },
+    "1474:dew_point": {
+      "current": 2993,
+      "retained": 7,
+      "stale": 22
+    },
+    "1474:wind_speed": {
+      "current": 2993,
+      "retained": 7,
+      "stale": 22
+    },
+    "1474:wind_gust": {
+      "current": 2993,
+      "retained": 7,
+      "stale": 22
+    },
+    "1474:wind_direction": {
+      "current": 2923,
+      "quality_rejected": 70,
+      "retained": 7,
+      "stale": 22
+    },
+    "1474:sea_level_pressure": {
+      "current": 2993,
+      "retained": 7,
+      "stale": 22
+    },
+    "1474:station_pressure": {
+      "current": 2993,
+      "retained": 7,
+      "stale": 22
+    },
+    "31475:temperature": {
+      "current": 3015,
+      "retained": 6,
+      "stale": 1
+    },
+    "31475:humidity": {
+      "current": 2985,
+      "quality_rejected": 30,
+      "retained": 6,
+      "stale": 1
+    },
+    "31475:dew_point": {
+      "current": 2967,
+      "retained": 14,
+      "stale": 41
+    },
+    "31475:wind_speed": {
+      "current": 3015,
+      "retained": 6,
+      "stale": 1
+    },
+    "31475:wind_gust": {
+      "current": 3015,
+      "retained": 6,
+      "stale": 1
+    },
+    "31475:wind_direction": {
+      "current": 3005,
+      "quality_rejected": 10,
+      "retained": 6,
+      "stale": 1
+    },
+    "31475:sea_level_pressure": {
+      "error": 1,
+      "missing": 3021
+    },
+    "31475:station_pressure": {
+      "error": 1,
+      "missing": 3021
+    },
+    "3470:temperature": {
+      "current": 2812,
+      "retained": 178,
+      "stale": 32
+    },
+    "3470:humidity": {
+      "current": 2812,
+      "retained": 178,
+      "stale": 32
+    },
+    "3470:dew_point": {
+      "current": 2812,
+      "retained": 178,
+      "stale": 32
+    },
+    "3470:wind_speed": {
+      "current": 2971,
+      "retained": 50,
+      "stale": 1
+    },
+    "3470:wind_gust": {
+      "current": 2971,
+      "retained": 50,
+      "stale": 1
+    },
+    "3470:wind_direction": {
+      "current": 2971,
+      "quality_rejected": 50,
+      "retained": 1
+    },
+    "3470:sea_level_pressure": {
+      "current": 2812,
+      "retained": 178,
+      "stale": 32
+    },
+    "3470:station_pressure": {
+      "current": 2812,
+      "retained": 178,
+      "stale": 32
+    },
+    "3229:temperature": {
+      "current": 3021,
+      "retained": 1
+    },
+    "3229:humidity": {
+      "current": 3021,
+      "retained": 1
+    },
+    "3229:dew_point": {
+      "current": 3021,
+      "retained": 1
+    },
+    "3229:wind_speed": {
+      "current": 3021,
+      "retained": 1
+    },
+    "3229:wind_gust": {
+      "error": 1,
+      "missing": 3021
+    },
+    "3229:wind_direction": {
+      "current": 2992,
+      "quality_rejected": 29,
+      "retained": 1
+    },
+    "3229:sea_level_pressure": {
+      "current": 3021,
+      "retained": 1
+    },
+    "3229:station_pressure": {
+      "current": 3021,
+      "retained": 1
+    }
+  }
+}

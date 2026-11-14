@@ -2,12 +2,12 @@
   "title": "Icelandic Met Office Weather",
   "config": {
     "step": {
-      "user": {"title": "Research pilots", "menu_options": {"temperature": "Station 1474 observations", "alerts": "Iceland weather alerts (CAP)"}},
-      "temperature": {"title": "Observation pilot", "description": "Add temperature, humidity, dew point, wind and pressure from station 1474 (Garðabær Urriðaholt), each with its own observation time and data status. Sea-level and station-level pressure are separate; ambiguous wind direction is unknown. This experimental rebuild is for an isolated test instance only, not a production upgrade."},
+      "user": {"title": "Research pilots", "menu_options": {"temperature": "Station observations", "alerts": "Iceland weather alerts (CAP)"}},
+      "temperature": {"title": "Observation pilot", "description": "Choose one of four reviewed stations. Missing measurements are not filled from another source or station. Each measurement has its own time and data status; values expire after 30 minutes. Sea-level and station-level pressure are separate; ambiguous wind direction is unknown. For isolated testing only, not a production upgrade.", "data": {"station_id": "Station"}},
       "alerts": {"title": "Iceland weather alerts", "description": "Countrywide meteorological alerts, not filtered to Home or a person's location. Active and upcoming warnings are separate. An unavailable count means the feed could not be verified, not that there are no warnings. This unofficial pilot does not replace official safety information.", "data": {"language": "Warning language"}}
     },
-    "abort": {"single_instance_allowed": "The research integration is already configured."},
-    "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later."}
+    "abort": {"single_instance_allowed": "The research integration is already configured.", "already_configured": "This station or alert feed is already configured."},
+    "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later.", "unsupported_station": "Choose a station from this pilot's reviewed list."}
   },
   "entity": {"sensor": {
     "cap_active": {"name": "Active alerts"},

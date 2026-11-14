@@ -464,7 +464,9 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_restart_does_not_restore_alert_count_when_api_fails(self):
         await self.setup_cap()
         original_ids = dict(self.ids)
-        await self.hass.async_stop(force=True)
+        with self.assertNoLogs("homeassistant.core", level="ERROR"):
+            await self.hass.async_stop(force=True)
+        self.assertIsNone(self.coordinator._stop_listener)
         self.hass = HomeAssistant(self.temp.name)
         loader.async_setup(self.hass)
         self.index_status = 503

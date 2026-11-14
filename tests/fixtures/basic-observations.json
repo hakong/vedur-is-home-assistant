@@ -1,0 +1,595 @@
+{
+  "metadata": {
+    "request_id": 106,
+    "url": "https://api.vedur.is/weather/stations?active=true",
+    "body_sha256": "aea0027b0b0b481160fb44d6d8bc88f659b54a4ea23dc1c635f59c55b44de00a",
+    "rows": [
+      {
+        "station": 3470,
+        "name": "Akureyri lögreglustöð",
+        "abbr": "akeyr",
+        "type": "sj",
+        "lat": 65.6855773926,
+        "lon": -18.1002292633,
+        "ele": 24.0,
+        "wigos": "0-20000-0-04063",
+        "owner": "Veðurstofa Íslands",
+        "start": 2004,
+        "ending": null
+      },
+      {
+        "station": 31475,
+        "name": "Garðabær - Kauptún",
+        "abbr": "kaupt",
+        "type": "sj",
+        "lat": 64.0796508789,
+        "lon": -21.9028701782,
+        "ele": 42.0,
+        "wigos": "0-352-21-031475",
+        "owner": "Vegagerðin",
+        "start": 2017,
+        "ending": null
+      },
+      {
+        "station": 1474,
+        "name": "Garðabær Urriðaholt",
+        "abbr": "uholt",
+        "type": "sj",
+        "lat": 64.0711669922,
+        "lon": -21.9106693268,
+        "ele": 37.0,
+        "wigos": "0-352-0-001474",
+        "owner": "Veðurstofa Íslands",
+        "start": 2019,
+        "ending": null
+      },
+      {
+        "station": 3229,
+        "name": "Blönduvirkjun",
+        "abbr": "blduv",
+        "type": "sj",
+        "lat": 65.4164962769,
+        "lon": -19.821100235,
+        "ele": 351.0,
+        "wigos": "0-352-12-003229",
+        "owner": "Landsvirkjun",
+        "start": 2024,
+        "ending": null
+      }
+    ]
+  },
+  "examples": [
+    {
+      "request_id": 1,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-01T22:58:27.182575+00:00",
+      "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+      "row": {
+        "station": 1474,
+        "time": "2026-11-01T22:50:00",
+        "t": 8.9,
+        "rh": 95,
+        "td": 8.14,
+        "f": 6.7,
+        "fg": 10.0,
+        "d": 184,
+        "p": 1026.1,
+        "ps": 1021.3,
+        "d_txt": "S"
+      }
+    },
+    {
+      "request_id": 1,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-01T22:58:27.182575+00:00",
+      "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+      "row": {
+        "station": 31475,
+        "time": "2026-11-01T22:50:00",
+        "t": 9.0,
+        "rh": 98,
+        "td": 8.72,
+        "f": 3.59,
+        "fg": 7.45,
+        "d": 185,
+        "p": null,
+        "ps": null,
+        "d_txt": "S"
+      }
+    },
+    {
+      "request_id": 1,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-01T22:58:27.182575+00:00",
+      "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+      "row": {
+        "station": 3470,
+        "time": "2026-11-01T22:50:00",
+        "t": 9.5,
+        "rh": 69,
+        "td": 4.09,
+        "f": 3.65,
+        "fg": 6.31,
+        "d": 159,
+        "p": 1024.06,
+        "ps": 1020.9,
+        "d_txt": "SSE"
+      }
+    },
+    {
+      "request_id": 1,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-01T22:58:27.182575+00:00",
+      "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+      "row": {
+        "station": 3229,
+        "time": "2026-11-01T22:50:00",
+        "t": 4.4,
+        "rh": 88,
+        "td": 2.5,
+        "f": 4.29,
+        "fg": null,
+        "d": 167,
+        "p": 1024.34,
+        "ps": 981.0,
+        "d_txt": "SSE"
+      }
+    },
+    {
+      "request_id": 1202,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T00:33:27.412638+00:00",
+      "body_sha256": "117c8f58373c6607e4df5f8e1a0c834f4a75d10244467ebf51eaf594db0487a7",
+      "row": {
+        "station": 1474,
+        "time": "2026-11-02T00:30:00",
+        "t": 9.1,
+        "rh": 95,
+        "td": 8.34,
+        "f": 7.7,
+        "fg": 10.4,
+        "d": 183,
+        "p": 1026.6,
+        "ps": 1021.8,
+        "d_txt": "S"
+      }
+    },
+    {
+      "request_id": 1202,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T00:33:27.412638+00:00",
+      "body_sha256": "117c8f58373c6607e4df5f8e1a0c834f4a75d10244467ebf51eaf594db0487a7",
+      "row": {
+        "station": 31475,
+        "time": "2026-11-02T00:20:00",
+        "t": 9.16,
+        "rh": 99,
+        "td": 9.06,
+        "f": 5.17,
+        "fg": 10.0,
+        "d": 179,
+        "p": null,
+        "ps": null,
+        "d_txt": "S"
+      }
+    },
+    {
+      "request_id": 1202,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T00:33:27.412638+00:00",
+      "body_sha256": "117c8f58373c6607e4df5f8e1a0c834f4a75d10244467ebf51eaf594db0487a7",
+      "row": {
+        "station": 3470,
+        "time": "2026-11-02T00:30:00",
+        "t": null,
+        "rh": null,
+        "td": null,
+        "f": 5.92,
+        "fg": 11.34,
+        "d": 117,
+        "p": null,
+        "ps": null,
+        "d_txt": "ESE"
+      }
+    },
+    {
+      "request_id": 1202,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T00:33:27.412638+00:00",
+      "body_sha256": "117c8f58373c6607e4df5f8e1a0c834f4a75d10244467ebf51eaf594db0487a7",
+      "row": {
+        "station": 3229,
+        "time": "2026-11-02T00:20:00",
+        "t": 5.9,
+        "rh": 88,
+        "td": 4.0,
+        "f": 2.15,
+        "fg": null,
+        "d": 166,
+        "p": 1025.14,
+        "ps": 982.0,
+        "d_txt": "SSE"
+      }
+    },
+    {
+      "request_id": 1242,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T00:38:27.313824+00:00",
+      "body_sha256": "44a2e6aafe799b00c3e68ac6daca68571eea26091b95c9f1242e66e68d85ef8f",
+      "row": {
+        "station": 1474,
+        "time": "2026-11-02T00:30:00",
+        "t": 9.1,
+        "rh": 95,
+        "td": 8.34,
+        "f": 7.7,
+        "fg": 10.4,
+        "d": 183,
+        "p": 1026.6,
+        "ps": 1021.8,
+        "d_txt": "S"
+      }
+    },
+    {
+      "request_id": 1242,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T00:38:27.313824+00:00",
+      "body_sha256": "44a2e6aafe799b00c3e68ac6daca68571eea26091b95c9f1242e66e68d85ef8f",
+      "row": {
+        "station": 31475,
+        "time": "2026-11-02T00:30:00",
+        "t": 9.24,
+        "rh": 99,
+        "td": 9.11,
+        "f": 4.82,
+        "fg": 7.94,
+        "d": 174,
+        "p": null,
+        "ps": null,
+        "d_txt": "S"
+      }
+    },
+    {
+      "request_id": 1242,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T00:38:27.313824+00:00",
+      "body_sha256": "44a2e6aafe799b00c3e68ac6daca68571eea26091b95c9f1242e66e68d85ef8f",
+      "row": {
+        "station": 3470,
+        "time": "2026-11-02T00:30:00",
+        "t": 10.1,
+        "rh": 72,
+        "td": 5.28,
+        "f": 5.92,
+        "fg": 11.34,
+        "d": 117,
+        "p": 1023.55,
+        "ps": 1020.4,
+        "d_txt": "ESE"
+      }
+    },
+    {
+      "request_id": 1242,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T00:38:27.313824+00:00",
+      "body_sha256": "44a2e6aafe799b00c3e68ac6daca68571eea26091b95c9f1242e66e68d85ef8f",
+      "row": {
+        "station": 3229,
+        "time": "2026-11-02T00:30:00",
+        "t": 6.4,
+        "rh": 90,
+        "td": 4.83,
+        "f": 2.62,
+        "fg": null,
+        "d": 158,
+        "p": 1025.05,
+        "ps": 982.0,
+        "d_txt": "SSE"
+      }
+    },
+    {
+      "request_id": 10118,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T13:43:27.130288+00:00",
+      "body_sha256": "fb763f216c739ba6e712ca957179c137b10b0217ed06841531d53aa07b0009ce",
+      "row": {
+        "station": 1474,
+        "time": "2026-11-02T13:40:00",
+        "t": 8.7,
+        "rh": 90,
+        "td": 7.15,
+        "f": 8.0,
+        "fg": 10.6,
+        "d": 173,
+        "p": 1027.81,
+        "ps": 1023.0,
+        "d_txt": "S"
+      }
+    },
+    {
+      "request_id": 10118,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T13:43:27.130288+00:00",
+      "body_sha256": "fb763f216c739ba6e712ca957179c137b10b0217ed06841531d53aa07b0009ce",
+      "row": {
+        "station": 31475,
+        "time": "2026-11-02T13:30:00",
+        "t": 8.84,
+        "rh": 90,
+        "td": 7.29,
+        "f": 6.03,
+        "fg": 11.37,
+        "d": 154,
+        "p": null,
+        "ps": null,
+        "d_txt": "SSE"
+      }
+    },
+    {
+      "request_id": 10118,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T13:43:27.130288+00:00",
+      "body_sha256": "fb763f216c739ba6e712ca957179c137b10b0217ed06841531d53aa07b0009ce",
+      "row": {
+        "station": 3470,
+        "time": "2026-11-02T13:40:00",
+        "t": 10.4,
+        "rh": 64,
+        "td": 3.88,
+        "f": null,
+        "fg": null,
+        "d": null,
+        "p": 1027.26,
+        "ps": 1024.1,
+        "d_txt": null
+      }
+    },
+    {
+      "request_id": 10118,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T13:43:27.130288+00:00",
+      "body_sha256": "fb763f216c739ba6e712ca957179c137b10b0217ed06841531d53aa07b0009ce",
+      "row": {
+        "station": 3229,
+        "time": "2026-11-02T13:30:00",
+        "t": 6.8,
+        "rh": 74,
+        "td": 2.47,
+        "f": 7.48,
+        "fg": null,
+        "d": 198,
+        "p": 1027.07,
+        "ps": 984.0,
+        "d_txt": "SSW"
+      }
+    },
+    {
+      "request_id": 10215,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T13:48:27.140893+00:00",
+      "body_sha256": "68533f3635f9cd1dd464c11250dfa24761eb5e2102c2e6ee7d8fe99e23d1ebc2",
+      "row": {
+        "station": 1474,
+        "time": "2026-11-02T13:40:00",
+        "t": 8.7,
+        "rh": 90,
+        "td": 7.15,
+        "f": 8.0,
+        "fg": 10.6,
+        "d": 173,
+        "p": 1027.81,
+        "ps": 1023.0,
+        "d_txt": "S"
+      }
+    },
+    {
+      "request_id": 10215,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T13:48:27.140893+00:00",
+      "body_sha256": "68533f3635f9cd1dd464c11250dfa24761eb5e2102c2e6ee7d8fe99e23d1ebc2",
+      "row": {
+        "station": 31475,
+        "time": "2026-11-02T13:40:00",
+        "t": 8.91,
+        "rh": 90,
+        "td": 7.31,
+        "f": 6.74,
+        "fg": 12.45,
+        "d": 158,
+        "p": null,
+        "ps": null,
+        "d_txt": "SSE"
+      }
+    },
+    {
+      "request_id": 10215,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T13:48:27.140893+00:00",
+      "body_sha256": "68533f3635f9cd1dd464c11250dfa24761eb5e2102c2e6ee7d8fe99e23d1ebc2",
+      "row": {
+        "station": 3470,
+        "time": "2026-11-02T13:40:00",
+        "t": 10.4,
+        "rh": 64,
+        "td": 3.88,
+        "f": 3.23,
+        "fg": 6.5,
+        "d": 126,
+        "p": 1027.26,
+        "ps": 1024.1,
+        "d_txt": "SE"
+      }
+    },
+    {
+      "request_id": 10215,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-02T13:48:27.140893+00:00",
+      "body_sha256": "68533f3635f9cd1dd464c11250dfa24761eb5e2102c2e6ee7d8fe99e23d1ebc2",
+      "row": {
+        "station": 3229,
+        "time": "2026-11-02T13:40:00",
+        "t": 7.4,
+        "rh": 71,
+        "td": 2.52,
+        "f": 6.57,
+        "fg": null,
+        "d": 193,
+        "p": 1028.02,
+        "ps": 985.0,
+        "d_txt": "SSW"
+      }
+    },
+    {
+      "request_id": 71966,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-05T22:28:27.462836+00:00",
+      "body_sha256": "8ba54e85027da1c1bc0bbeedea006b77d4811f996f22c9732a51f41529d65b34",
+      "row": {
+        "station": 1474,
+        "time": "2026-11-05T22:20:00",
+        "t": 6.7,
+        "rh": 96,
+        "td": 6.11,
+        "f": 1.9,
+        "fg": 3.2,
+        "d": 264,
+        "p": 1022.22,
+        "ps": 1017.4,
+        "d_txt": "W"
+      }
+    },
+    {
+      "request_id": 71966,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-05T22:28:27.462836+00:00",
+      "body_sha256": "8ba54e85027da1c1bc0bbeedea006b77d4811f996f22c9732a51f41529d65b34",
+      "row": {
+        "station": 31475,
+        "time": "2026-11-05T22:20:00",
+        "t": 6.88,
+        "rh": 101,
+        "td": null,
+        "f": 2.05,
+        "fg": 3.63,
+        "d": 259,
+        "p": null,
+        "ps": null,
+        "d_txt": "W"
+      }
+    },
+    {
+      "request_id": 71966,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-05T22:28:27.462836+00:00",
+      "body_sha256": "8ba54e85027da1c1bc0bbeedea006b77d4811f996f22c9732a51f41529d65b34",
+      "row": {
+        "station": 3470,
+        "time": "2026-11-05T22:20:00",
+        "t": 9.7,
+        "rh": 68,
+        "td": 4.07,
+        "f": 5.43,
+        "fg": 13.56,
+        "d": 148,
+        "p": 1018.94,
+        "ps": 1015.8,
+        "d_txt": "SSE"
+      }
+    },
+    {
+      "request_id": 71966,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-05T22:28:27.462836+00:00",
+      "body_sha256": "8ba54e85027da1c1bc0bbeedea006b77d4811f996f22c9732a51f41529d65b34",
+      "row": {
+        "station": 3229,
+        "time": "2026-11-05T22:20:00",
+        "t": 6.7,
+        "rh": 82,
+        "td": 3.82,
+        "f": 5.67,
+        "fg": null,
+        "d": 194,
+        "p": 1018.74,
+        "ps": 976.0,
+        "d_txt": "SSW"
+      }
+    },
+    {
+      "request_id": 125682,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-08T20:34:00.436468+00:00",
+      "body_sha256": "137ffdd61c0ffdd694b6a91ad9f64dcbb5a0f92dd81e8a2e8d94bdf4f5202a48",
+      "row": {
+        "station": 1474,
+        "time": "2026-11-08T20:30:00",
+        "t": 4.8,
+        "rh": 94,
+        "td": 3.92,
+        "f": 1.4,
+        "fg": 2.4,
+        "d": 0,
+        "p": 1010.5,
+        "ps": 1005.7,
+        "d_txt": "Calm"
+      }
+    },
+    {
+      "request_id": 125682,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-08T20:34:00.436468+00:00",
+      "body_sha256": "137ffdd61c0ffdd694b6a91ad9f64dcbb5a0f92dd81e8a2e8d94bdf4f5202a48",
+      "row": {
+        "station": 31475,
+        "time": "2026-11-08T20:20:00",
+        "t": 4.95,
+        "rh": 100,
+        "td": 4.88,
+        "f": 1.53,
+        "fg": 2.84,
+        "d": 334,
+        "p": null,
+        "ps": null,
+        "d_txt": "NNW"
+      }
+    },
+    {
+      "request_id": 125682,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-08T20:34:00.436468+00:00",
+      "body_sha256": "137ffdd61c0ffdd694b6a91ad9f64dcbb5a0f92dd81e8a2e8d94bdf4f5202a48",
+      "row": {
+        "station": 3470,
+        "time": "2026-11-08T20:30:00",
+        "t": 1.6,
+        "rh": 96,
+        "td": 1.03,
+        "f": 2.92,
+        "fg": 4.21,
+        "d": 290,
+        "p": 1010.61,
+        "ps": 1007.4,
+        "d_txt": "WNW"
+      }
+    },
+    {
+      "request_id": 125682,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-08T20:34:00.436468+00:00",
+      "body_sha256": "137ffdd61c0ffdd694b6a91ad9f64dcbb5a0f92dd81e8a2e8d94bdf4f5202a48",
+      "row": {
+        "station": 3229,
+        "time": "2026-11-08T20:20:00",
+        "t": -0.1,
+        "rh": 96,
+        "td": -0.7,
+        "f": 1.02,
+        "fg": null,
+        "d": 271,
+        "p": 1010.48,
+        "ps": 967.0,
+        "d_txt": "W"
+      }
+    }
+  ]
+}
