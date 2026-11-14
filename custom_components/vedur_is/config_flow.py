@@ -65,7 +65,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             else:
                 return self.async_create_entry(
-                    title=f"Temperature pilot: {station['name']}",
+                    title=f"Observation pilot: {station['name']}",
                     data={"research_pilot": 1, "station": station},
                 )
         return self.async_show_form(step_id="temperature", errors=errors)

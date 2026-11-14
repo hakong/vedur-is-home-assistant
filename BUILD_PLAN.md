@@ -205,6 +205,9 @@ Work package 6A completed November 13: [humidity/dew-point evidence and contract
 revisions and clock corrections. No new sensors yet. Next: implement these two
 fields only at 1474, with separate freshness and raw-to-HA validation.
 
+November 14: [work package 6B](research/MOISTURE_PILOT.md) implements that contract
+with independent field state and a shared request. No new stations or sources.
+
 Assess temperature, humidity, dew point, wind, gust, direction and pressure in
 manageable groups; add only fields whose contracts are understood. Investigate
 partial records, sparse stations, source failures, suspect values and changing
@@ -293,7 +296,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 6B, implement the validated humidity/dew-point contract at
-1474 with independent field state and timestamps, shared polling and raw-to-HA
-regressions. Do not broaden station coverage or add wind/pressure in the same
-increment. Production deployment and release remain explicit approval points.
+Next step: milestone 6C, study wind speed, gust and direction contracts using the
+saved observations and provider definitions. Establish averaging/gust periods,
+units, missingness, quality flags and calm/variable direction semantics before
+adding entities. Keep pressure and broader station admission separate. Production
+deployment and release remain explicit approval points.

@@ -6,7 +6,7 @@ from email.utils import parsedate_to_datetime
 
 import aiohttp
 
-from .temperature import InvalidResponse, numeric, parse_temperature
+from .temperature import InvalidResponse, numeric, parse_observations
 
 BASE_URL = "https://api.vedur.is/weather"
 MAX_BODY = 2 * 1024 * 1024
@@ -72,13 +72,13 @@ class OfficialApi:
         except aiohttp.ClientError as err:
             raise ApiError("connection_error") from err
 
-    async def temperature(self, station_id):
+    async def observations(self, station_id):
         payload = await self._json(
             "/observations/aws/10min/latest",
             {"station_id": station_id, "parameters": "basic"},
         )
         try:
-            return parse_temperature(payload, station_id)
+            return parse_observations(payload, station_id)
         except InvalidResponse as err:
             raise ApiError(str(err)) from err
 

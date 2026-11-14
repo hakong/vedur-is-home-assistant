@@ -1,4 +1,4 @@
-"""One shared temperature fetcher, with fetch health separate from sample age."""
+"""One shared observation request with independent measurement ages and quality."""
 
 import asyncio
 import random
@@ -10,7 +10,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .api import ApiError
-from .temperature import TemperatureState
+from .temperature import FIELDS, MeasurementState
 
 
 @dataclass
@@ -22,14 +22,15 @@ class RequestGate:
 
 
 class TemperatureCoordinator:
-    """Small push coordinator; every sensor observes the same state and request."""
+    """Observation pilot coordinator; separate field states share one request."""
 
     def __init__(self, hass, entry, api, gate):
         self.hass = hass
         self.entry = entry
         self.api = api
         self.gate = gate
-        self.state = TemperatureState()
+        self.states = {field: MeasurementState() for field in FIELDS}
+        self.state = self.states["temperature"]
         self.last_attempt = None
         self.last_successful_response = None
         self.listeners = set()
@@ -74,9 +75,16 @@ class TemperatureCoordinator:
         if self._expiry:
             self._expiry.cancel()
             self._expiry = None
-        delay = self.state.next_transition(self.now(), self.monotonic())
-        if delay is not None:
-            self._expiry = self.hass.loop.call_later(max(0.01, delay), self._publish)
+        delays = [
+            delay
+            for state in self.states.values()
+            if (delay := state.next_transition(self.now(), self.monotonic()))
+            is not None
+        ]
+        if delays:
+            self._expiry = self.hass.loop.call_later(
+                max(0.01, min(delays)), self._publish
+            )
         for listener in tuple(self.listeners):
             listener()
 
@@ -113,13 +121,15 @@ class TemperatureCoordinator:
         self.last_attempt = datetime.fromtimestamp(self.now(), UTC)
         retry = 0
         try:
-            reading = await self.api.temperature(1474)
+            readings = await self.api.observations(1474)
         except ApiError as err:
-            self.state.fail(err.reason)
+            for state in self.states.values():
+                state.fail(err.reason)
             self.gate.failures += 1
             retry = err.retry_after
         else:
-            self.state.accept(reading, self.now(), self.monotonic())
+            for field, reading in readings.items():
+                self.states[field].accept(reading, self.now(), self.monotonic())
             self.last_successful_response = datetime.fromtimestamp(self.now(), UTC)
             # Missing fields are data outcomes, not escalating server failures.
             self.gate.failures = 0

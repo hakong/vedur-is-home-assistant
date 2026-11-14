@@ -1,4 +1,4 @@
-"""Processed ten-minute temperature contract; no HA or transport dependencies."""
+"""Processed basic measurements and per-field age; no HA/transport dependencies."""
 
 import math
 from dataclasses import dataclass
@@ -27,9 +27,18 @@ class Reading:
     time: datetime | None
     value: float | None
     result: str
+    raw_value: float | None = None
+    quality_flags: tuple[str, ...] = ()
 
 
 def parse_temperature(payload, station_id):
+    return parse_observations(payload, station_id)["temperature"]
+
+
+FIELDS = {"temperature": "t", "humidity": "rh", "dew_point": "td"}
+
+
+def parse_observations(payload, station_id):
     """Keep absence separate from invalid data; station identity is mandatory."""
     if not isinstance(payload, list) or any(
         not isinstance(row, dict) or type(row.get("station")) is not int
@@ -38,7 +47,7 @@ def parse_temperature(payload, station_id):
         raise InvalidResponse("invalid_response")
     rows = [row for row in payload if row["station"] == station_id]
     if not rows:
-        return Reading(None, None, "omitted")
+        return {field: Reading(None, None, "omitted") for field in FIELDS}
     if len(rows) != 1:
         raise InvalidResponse("duplicate_station")
     row = rows[0]
@@ -51,15 +60,28 @@ def parse_temperature(payload, station_id):
         stamp = stamp.replace(tzinfo=UTC) if stamp.tzinfo is None else stamp
         stamp = stamp.astimezone(UTC)
     except (ValueError, OverflowError):
-        return Reading(None, None, "invalid_time")
-    if "t" not in row:
+        return {field: Reading(None, None, "invalid_time") for field in FIELDS}
+    return {field: _field(row, stamp, key) for field, key in FIELDS.items()}
+
+
+def _field(row, stamp, key):
+    if key not in row:
         return Reading(stamp, None, "missing_field")
-    value = row["t"]
+    value = row[key]
     if value is None:
         return Reading(stamp, None, "null")
-    if not numeric(value) or value < -273.15:
+    if not numeric(value):
         return Reading(stamp, None, "invalid_value")
-    return Reading(stamp, value, "value")
+    if key == "rh" and not 0 <= value <= 100:
+        return Reading(
+            stamp, None, "quality_rejected", value, ("humidity_outside_nominal_range",)
+        )
+    if key != "rh" and value < -273.15:
+        return Reading(stamp, None, "invalid_value")
+    flags = ()
+    if key == "td" and numeric(row.get("t")) and -273.15 <= row["t"] < value:
+        flags = ("dew_point_above_temperature",)
+    return Reading(stamp, value, "value", quality_flags=flags)
 
 
 @dataclass
@@ -73,15 +95,17 @@ class Sample:
     timestamp_ahead_seconds: float
     retained_by_age: bool = False
     expired: bool = False
+    quality_flags: tuple[str, ...] = ()
 
 
-class TemperatureState:
+class MeasurementState:
     """Retain a single measurement, never borrow the timestamp of a newer row."""
 
     def __init__(self):
         self.sample: Sample | None = None
         self.latest_time: datetime | None = None
         self.latest_result = "not_checked"
+        self.rejected: Reading | None = None
         self._limits = None
         self._retained_through: datetime | None = None
         self._expired_through: datetime | None = None
@@ -114,11 +138,16 @@ class TemperatureState:
             )
             self.latest_time = stamp
         self.latest_result = reading.result
+        self.rejected = reading if reading.result == "quality_rejected" else None
         if reading.result == "value":
             if self.sample is not None and stamp == self.sample.time:
                 self.sample.value = reading.value
             else:
                 self.sample = Sample(stamp, reading.value, *self._limits)
+            self.sample.quality_flags = reading.quality_flags
+        elif reading.result == "quality_rejected":
+            # Do not mask a suspect new humidity reading with an older normal one.
+            self.sample = None
         elif reading.result == "null" and self.sample and stamp == self.sample.time:
             self.sample = None
 
@@ -131,6 +160,8 @@ class TemperatureState:
             if now >= expires or monotonic >= expires_mono:
                 self._expired_through = self.latest_time
         if self.sample is None:
+            if self.rejected is not None:
+                return "quality_rejected"
             if self.latest_result == "not_checked":
                 return "waiting"
             if self.latest_result in {"null", "missing_field", "omitted"}:

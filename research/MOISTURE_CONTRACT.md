@@ -3,6 +3,10 @@
 November 13, 2026. Evidence/contract work complete; no new sensors or production
 deployment. Next increment: implement only these two fields at pilot station 1474.
 
+Update November 14: that increment is now implemented and validated in the
+[6B pilot report](MOISTURE_PILOT.md). The evidence and contract below remain the
+basis for this bounded implementation.
+
 ## Evidence
 
 Replayed 3,022 archived official ten-minute polls for **36 requested stations**,

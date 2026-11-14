@@ -121,19 +121,17 @@ these questions. Tests can supply controlled faults, but must be labelled synthe
 
 ## Next bounded work package
 
-Latest handoff, November 14: the user brought forward the [CAP pilot](CAP_PILOT.md).
-Countrywide active/upcoming counts and feed diagnostics now run alongside the
-temperature pilot in isolated HA 2026.11.0. The complete suite passes 155 tests,
-including captured CAP messages replayed over HTTP into real HA entities and
-synthetic lifecycle/failure tests. Live API and browser checks passed. Production
-and the collector remain unchanged; geographic alert filtering is deferred.
+Latest handoff, November 14: [milestone 6B](MOISTURE_PILOT.md) adds measured humidity
+and dew point at 1474 with independent sample/time/status and quality diagnostics,
+sharing the existing observation request. Captured excerpts and synthetic faults
+are exercised through real HTTP and HA. The complete suite passes 165 tests in
+HA 2026.11.0; live pilot values matched the 10:50 UTC source record. The independent
+[CAP pilot](CAP_PILOT.md) remains running. Production and the collector are untouched.
 
-[Milestone 6A](MOISTURE_CONTRACT.md) previously completed the humidity/dew-point
-contract study and fixed expiry being forgotten after a null revision plus clock
-correction. Those two measurement fields are still not implemented.
-
-Next: implement humidity/dew point only at 1474 with independent measurement
-times, freshness and quality diagnostics, shared requests and raw-to-HA tests.
+Next: 6C, study wind speed, gust and direction from saved data and provider
+definitions. Establish periods, units, missingness and calm/variable-direction
+semantics before coding those sensors. Do not add pressure or new stations in
+that same work package. Geographic alert filtering remains deferred.
 The [temperature pilot](TEMPERATURE_PILOT.md), [source strategy](SOURCE_STRATEGY.md)
 and [presentation contract](HA_PRESENTATION.md) provide the current baseline.
 Do not generalise pilot expiry to slower stations or fill fields from other APIs.

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from custom_components.vedur_is.temperature import (
     InvalidResponse,
-    TemperatureState,
+    MeasurementState,
     parse_temperature,
 )
 
@@ -16,7 +16,7 @@ from .replay_temperature_policy import replay
 
 class PilotReplay:
     def __init__(self):
-        self.state = TemperatureState()
+        self.state = MeasurementState()
 
     def receive(self, now, *, problem):
         self.state.fail(problem)

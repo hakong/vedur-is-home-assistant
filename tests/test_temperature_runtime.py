@@ -1,6 +1,7 @@
 """Runtime contract tests. Run inside pinned HA, not against production."""
 
 import asyncio
+import json
 import tempfile
 import unittest
 from datetime import UTC, datetime
@@ -17,8 +18,11 @@ try:
     from custom_components.vedur_is.temperature import (
         InvalidResponse,
         Reading,
-        TemperatureState,
+        parse_observations,
         parse_temperature,
+    )
+    from custom_components.vedur_is.temperature import (
+        MeasurementState as TemperatureState,
     )
 except ModuleNotFoundError as err:
     if err.name not in {"homeassistant", "aiohttp"}:
@@ -41,6 +45,37 @@ STATION = {
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
 class ContractTests(unittest.TestCase):
+    def test_moisture_boundaries_and_types(self):
+        row = {"station": 1474, "time": "2026-11-14T10:00:00", "t": -2}
+        for value in (0, 100):
+            self.assertEqual(
+                parse_observations([dict(row, rh=value)], 1474)["humidity"].value,
+                value,
+            )
+        for value in (-1, 101, 109):
+            result = parse_observations([dict(row, rh=value)], 1474)["humidity"]
+            self.assertEqual(result.result, "quality_rejected")
+            self.assertEqual(result.raw_value, value)
+            self.assertIsNone(result.value)
+        for key, field in (("rh", "humidity"), ("td", "dew_point")):
+            for value in (True, "50", "", float("inf"), float("nan"), 10**1000):
+                result = parse_observations([dict(row, **{key: value})], 1474)[field]
+                self.assertEqual(result.result, "invalid_value")
+            self.assertEqual(
+                parse_observations([row], 1474)[field].result, "missing_field"
+            )
+            self.assertEqual(
+                parse_observations([dict(row, **{key: None})], 1474)[field].result,
+                "null",
+            )
+        self.assertEqual(
+            parse_observations([dict(row, td=-273.16)], 1474)["dew_point"].result,
+            "invalid_value",
+        )
+        self.assertEqual(
+            parse_observations([dict(row, td=-8)], 1474)["dew_point"].value, -8
+        )
+
     def test_skew_boundary_preserves_time_without_extra_lifetime(self):
         for ahead in (1, 2, 60, 120):
             state = TemperatureState()
@@ -147,7 +182,13 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.metadata_requests = 0
         self.metadata_status = 200
         self.response = [
-            {"station": 1474, "time": datetime.now(UTC).isoformat(), "t": 5.125}
+            {
+                "station": 1474,
+                "time": datetime.now(UTC).isoformat(),
+                "t": 5.125,
+                "rh": 80,
+                "td": 1,
+            }
         ]
         self.http_status = 200
         self.headers = {}
@@ -232,7 +273,18 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             )
         }
         self.assertEqual(
-            set(self.ids), {"temperature", "observation_time", "data_status"}
+            set(self.ids),
+            {
+                "temperature",
+                "observation_time",
+                "data_status",
+                "humidity",
+                "humidity_observation_time",
+                "humidity_data_status",
+                "dew_point",
+                "dew_point_observation_time",
+                "dew_point_data_status",
+            },
         )
 
     def sensor(self, kind="temperature"):
@@ -410,6 +462,8 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_restart_with_failed_api_does_not_restore_temperature(self):
         await self.setup_pilot()
+        self.assertEqual(self.sensor("humidity").state, "80")
+        self.assertEqual(self.sensor("dew_point").state, "1")
         original_ids = dict(self.ids)
         await self.hass.async_start()
         await self.hass.async_stop()
@@ -434,6 +488,10 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sensor().state, "unavailable")
         self.assertEqual(self.sensor("observation_time").state, "unknown")
         self.assertEqual(self.sensor("data_status").state, "error")
+        for field in ("humidity", "dew_point"):
+            self.assertEqual(self.sensor(field).state, "unavailable")
+            self.assertEqual(self.sensor(field + "_observation_time").state, "unknown")
+            self.assertEqual(self.sensor(field + "_data_status").state, "error")
 
     async def test_metadata_failure_honours_retry_without_creating_entry(self):
         self.metadata_status = 503
@@ -493,3 +551,264 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.fetch()
         self.assertEqual(self.sensor().state, "7")
         self.assertGreater(self.sensor().attributes["timestamp_ahead_seconds"], 55)
+
+    async def load_moisture_capture(self, name):
+        evidence = json.loads(
+            (ROOT / "tests/fixtures/moisture-evidence.json").read_text()
+        )
+        cases = evidence["examples"][name]
+        self.response = []
+        await self.setup_pilot()
+        self.test_now = datetime.fromisoformat(cases[0]["received_utc"]).timestamp()
+        self.coordinator.now = lambda: self.test_now
+        return cases
+
+    async def test_captured_moisture_values_units_and_shared_poll(self):
+        (case,) = await self.load_moisture_capture("pilot_row")
+        self.response = [case["row"]]
+        await self.fetch()
+        for field, value, unit, device_class in (
+            ("humidity", 95, "%", "humidity"),
+            ("dew_point", 8.14, "°C", "temperature"),
+        ):
+            sensor = self.sensor(field)
+            self.assertEqual(float(sensor.state), value)
+            self.assertEqual(sensor.attributes["unit_of_measurement"], unit)
+            self.assertEqual(sensor.attributes["device_class"], device_class)
+            self.assertNotIn("state_class", sensor.attributes)
+            self.assertEqual(self.sensor(field + "_data_status").state, "current")
+            self.assertEqual(
+                sensor.attributes["observation_time"], "2026-11-01T22:50:00+00:00"
+            )
+        requests = len(self.requests)
+        await self.hass.services.async_call(
+            "homeassistant",
+            "update_entity",
+            {"entity_id": list(self.ids.values())},
+            blocking=True,
+        )
+        self.assertEqual(
+            len(self.requests), requests, "Nine entities share one request gate"
+        )
+        registry = er.async_get(self.hass)
+        registry.async_update_entity_options(
+            self.ids["dew_point"], "sensor", {"unit_of_measurement": "°F"}
+        )
+        await self.hass.async_block_till_done()
+        self.assertAlmostEqual(float(self.sensor("dew_point").state), 46.652)
+        self.assertEqual(self.sensor("humidity").attributes["unit_of_measurement"], "%")
+        self.assertEqual(self.sensor().attributes["unit_of_measurement"], "°C")
+
+    async def test_captured_late_moisture_arrives_at_unchanged_timestamp(self):
+        cases = await self.load_moisture_capture("rh:null_to_numeric")
+        for index, case in enumerate(cases):
+            # Exact captured fields/time, station 3470 remapped to route the pilot.
+            self.response = [dict(case["row"], station=1474)]
+            self.test_now = datetime.fromisoformat(case["received_utc"]).timestamp()
+            await self.fetch()
+            for field, expected in (("humidity", "72"), ("dew_point", "5.28")):
+                self.assertEqual(
+                    self.sensor(field).state, expected if index else "unknown"
+                )
+        self.assertEqual(
+            self.sensor("humidity").attributes["observation_time"],
+            self.sensor("dew_point").attributes["observation_time"],
+        )
+
+    async def test_partial_moisture_keeps_own_time_and_expires_independently(self):
+        (case,) = await self.load_moisture_capture("pilot_row")
+        self.response = [case["row"]]
+        await self.fetch()
+        original = self.sensor("humidity").attributes["observation_time"]
+        self.test_now += 600
+        self.response = [
+            dict(
+                case["row"],
+                time=datetime.fromtimestamp(self.test_now, UTC).isoformat(),
+                t=10,
+                rh=None,
+                td=7,
+            )
+        ]
+        await self.fetch()
+        self.assertEqual(self.sensor("humidity").state, "95")
+        self.assertEqual(
+            self.sensor("humidity").attributes["observation_time"], original
+        )
+        self.assertEqual(self.sensor("humidity_data_status").state, "retained")
+        self.assertEqual(self.sensor("dew_point_data_status").state, "current")
+        self.coordinator.states["humidity"].sample.expiry_deadline = (
+            self.hass.loop.time() + 0.02
+        )
+        self.coordinator._publish()
+        count = len(self.requests)
+        await asyncio.sleep(0.06)
+        self.assertEqual(self.sensor("humidity").state, "unavailable")
+        self.assertEqual(self.sensor("humidity_data_status").state, "stale")
+        self.assertEqual(self.sensor("dew_point").state, "7")
+        self.assertEqual(self.sensor().state, "10")
+        self.assertEqual(len(self.requests), count)
+
+    async def test_humidity_quality_rejection_never_clamps_or_hides_behind_cache(self):
+        (case,) = await self.load_moisture_capture("kauptun_quality_flag")
+        # Station 31475 remapped; values and time unchanged for the rejection step.
+        row = dict(case["row"], station=1474)
+        self.response = [dict(row, rh=99)]  # synthetic preceding nominal revision
+        await self.fetch()
+        self.response = [row]
+        await self.fetch()
+        self.assertEqual(self.sensor("humidity").state, "unknown")
+        status = self.sensor("humidity_data_status")
+        self.assertEqual(status.state, "quality_rejected")
+        self.assertEqual(status.attributes["rejected_value"], 101)
+        self.assertEqual(
+            status.attributes["quality_flags"], ["humidity_outside_nominal_range"]
+        )
+        self.assertEqual(
+            status.attributes["rejected_time"], "2026-11-05T22:20:00+00:00"
+        )
+        self.assertEqual(self.sensor().state, "6.88")
+        self.assertEqual(self.sensor("dew_point").state, "unknown")
+        self.http_status = 503
+        await self.fetch()
+        self.assertEqual(self.sensor("humidity").state, "unknown")
+        self.assertEqual(
+            self.sensor("humidity_data_status").attributes["latest_result"], "http_503"
+        )
+        self.http_status = 200
+        self.response = [dict(row, rh=100)]
+        await self.fetch()
+        self.assertEqual(self.sensor("humidity").state, "100")
+        self.assertIsNone(
+            self.sensor("humidity_data_status").attributes["rejected_value"]
+        )
+
+    async def test_dew_point_flag_uses_same_row_not_cached_temperature(self):
+        self.response[0].update(t=5, rh=80, td=6)
+        await self.setup_pilot()
+        flag = ["dew_point_above_temperature"]
+        self.assertEqual(self.sensor("dew_point").state, "6")
+        self.assertEqual(self.sensor("dew_point").attributes["quality_flags"], flag)
+        self.response[0].update(t=None, td=7)
+        await self.fetch()
+        self.assertEqual(self.sensor("dew_point").state, "7")
+        self.assertEqual(self.sensor("dew_point").attributes["quality_flags"], [])
+        self.response[0].update(t=5, td=6)
+        await self.fetch()
+        self.response[0] = {
+            "station": 1474,
+            "time": datetime.now(UTC).isoformat(),
+            "t": 9,
+            "rh": 80,
+        }
+        await self.fetch()
+        self.assertEqual(self.sensor("dew_point").state, "6")
+        self.assertEqual(self.sensor("dew_point").attributes["quality_flags"], flag)
+
+    async def test_moisture_revisions_withdrawal_and_old_or_future_rows(self):
+        self.response[0].update(rh=80, td=-2)
+        await self.setup_pilot()
+        row = dict(self.response[0])
+        expiry = self.sensor("humidity").attributes["expires_at"]
+        for rh, td, expected in (
+            (81, -3, "81"),
+            (None, None, "unknown"),
+            (82, -4, "82"),
+        ):
+            self.response = [dict(row, rh=rh, td=td)]
+            await self.fetch()
+            self.assertEqual(self.sensor("humidity").state, expected)
+        self.assertEqual(self.sensor("humidity").attributes["expires_at"], expiry)
+        now = datetime.fromisoformat(row["time"]).timestamp()
+        for offset, reason in ((-600, "out_of_order"), (1800, "future_time")):
+            self.response = [
+                dict(
+                    row,
+                    time=datetime.fromtimestamp(now + offset, UTC).isoformat(),
+                    rh=1,
+                    td=1,
+                )
+            ]
+            await self.fetch()
+            for field, expected in (("humidity", "82"), ("dew_point", "-4")):
+                self.assertEqual(self.sensor(field).state, expected)
+                self.assertEqual(
+                    self.sensor(field + "_data_status").attributes["latest_result"],
+                    reason,
+                )
+        self.response = [
+            dict(
+                row, time=datetime.fromtimestamp(now + 60, UTC).isoformat(), rh=0, td=0
+            )
+        ]
+        await self.fetch()
+        self.assertEqual(self.sensor("humidity").state, "0")
+        self.assertEqual(self.sensor("dew_point").state, "0")
+
+    async def test_moisture_failure_expires_while_request_hangs(self):
+        self.response[0].update(rh=80, td=-2)
+        await self.setup_pilot()
+        self.http_status = 503
+        await self.fetch()
+        for field in ("humidity", "dew_point"):
+            self.assertEqual(self.sensor(field + "_data_status").state, "retained")
+            self.coordinator.states[field].sample.expiry_deadline = (
+                self.hass.loop.time() + 0.02
+            )
+        self.coordinator._publish()
+        self.block = asyncio.Event()
+        task = asyncio.create_task(self.fetch())
+        await asyncio.sleep(0.06)
+        for field in ("humidity", "dew_point"):
+            self.assertEqual(self.sensor(field).state, "unavailable")
+            self.assertEqual(self.sensor(field + "_data_status").state, "stale")
+        self.block.set()
+        await task
+
+    async def test_invalid_moisture_is_isolated_from_other_fields(self):
+        await self.setup_pilot()
+        self.response[0].update(rh="80", td=-3, t=4)
+        await self.fetch()
+        self.assertEqual(self.sensor("humidity").state, "80")
+        self.assertEqual(self.sensor("humidity_data_status").state, "retained")
+        self.assertEqual(
+            self.sensor("humidity_data_status").attributes["latest_result"],
+            "invalid_value",
+        )
+        self.assertEqual(self.sensor("dew_point").state, "-3")
+        self.assertEqual(self.sensor().state, "4")
+        self.response[0].update(rh=70, td=True)
+        await self.fetch()
+        self.assertEqual(self.sensor("humidity").state, "70")
+        self.assertEqual(self.sensor("humidity_data_status").state, "current")
+        self.assertEqual(self.sensor("dew_point").state, "-3")
+        self.assertEqual(self.sensor("dew_point_data_status").state, "retained")
+
+    async def test_moisture_reload_preserves_ids_and_unit_override_not_samples(self):
+        await self.setup_pilot()
+        registry = er.async_get(self.hass)
+        registry.async_update_entity_options(
+            self.ids["dew_point"], "sensor", {"unit_of_measurement": "°F"}
+        )
+        await self.hass.async_block_till_done()
+        before = {
+            item.unique_id: item.entity_id
+            for item in er.async_entries_for_config_entry(registry, self.entry.entry_id)
+        }
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        for field in ("humidity", "dew_point"):
+            self.assertEqual(self.sensor(field).state, "unavailable")
+        self.coordinator = self.entry.runtime_data
+        await self.fetch()
+        after = {
+            item.unique_id: item.entity_id
+            for item in er.async_entries_for_config_entry(registry, self.entry.entry_id)
+        }
+        self.assertEqual(before, after)
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(
+            self.sensor("dew_point").attributes["unit_of_measurement"], "°F"
+        )
+        self.assertAlmostEqual(float(self.sensor("dew_point").state), 33.8)
+        self.assertEqual(self.sensor("humidity").state, "80")
