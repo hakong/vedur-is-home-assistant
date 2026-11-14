@@ -3,7 +3,7 @@
   "config": {
     "step": {
       "user": {"title": "Research pilots", "menu_options": {"temperature": "Station 1474 observations", "alerts": "Iceland weather alerts (CAP)"}},
-      "temperature": {"title": "Observation pilot", "description": "Add measured temperature, humidity and dew point, each with its own observation time and data status, for station 1474 (Garðabær Urriðaholt). This experimental rebuild is for an isolated test instance only, not a production upgrade."},
+      "temperature": {"title": "Observation pilot", "description": "Add measured temperature, humidity, dew point and wind, each with its own observation time and data status, for station 1474 (Garðabær Urriðaholt). Ambiguous wind direction is shown as unknown. This experimental rebuild is for an isolated test instance only, not a production upgrade."},
       "alerts": {"title": "Iceland weather alerts", "description": "Countrywide meteorological alerts, not filtered to Home or a person's location. Active and upcoming warnings are separate. An unavailable count means the feed could not be verified, not that there are no warnings. This unofficial pilot does not replace official safety information.", "data": {"language": "Warning language"}}
     },
     "abort": {"single_instance_allowed": "The research integration is already configured."},
@@ -15,6 +15,21 @@
     "cap_last_success": {"name": "Last successful CAP check"},
     "cap_feed_status": {"name": "CAP feed status", "state": {"current": "Current", "waiting": "Waiting", "error": "Error", "stale": "Stale"}},
     "temperature": {"name": "Temperature"},
+    "wind_speed": {"name": "Wind speed"},
+    "wind_speed_observation_time": {"name": "Wind speed observation time"},
+    "wind_speed_data_status": {"name": "Wind speed data status", "state": {
+      "current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting", "quality_rejected": "Quality rejected"
+    }},
+    "wind_gust": {"name": "Wind gust"},
+    "wind_gust_observation_time": {"name": "Wind gust observation time"},
+    "wind_gust_data_status": {"name": "Wind gust data status", "state": {
+      "current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting", "quality_rejected": "Quality rejected"
+    }},
+    "wind_direction": {"name": "Wind direction"},
+    "wind_direction_observation_time": {"name": "Wind direction observation time"},
+    "wind_direction_data_status": {"name": "Wind direction data status", "state": {
+      "current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting", "quality_rejected": "Quality rejected"
+    }},
     "humidity": {"name": "Humidity"},
     "humidity_observation_time": {"name": "Humidity observation time"},
     "humidity_data_status": {"name": "Humidity data status", "state": {

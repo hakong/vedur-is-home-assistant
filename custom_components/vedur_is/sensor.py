@@ -3,7 +3,13 @@
 from datetime import UTC, datetime
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
+from homeassistant.const import (
+    DEGREE,
+    PERCENTAGE,
+    EntityCategory,
+    UnitOfSpeed,
+    UnitOfTemperature,
+)
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN
@@ -13,6 +19,22 @@ ATTRIBUTION = (
     "Data provided by the Icelandic Met Office (vedur.is). Unofficial integration."
 )
 SOURCE = "official_aws_10min"
+VALUE_TYPES = {
+    "temperature": (SensorDeviceClass.TEMPERATURE, UnitOfTemperature.CELSIUS, 1),
+    "dew_point": (SensorDeviceClass.TEMPERATURE, UnitOfTemperature.CELSIUS, 1),
+    "humidity": (SensorDeviceClass.HUMIDITY, PERCENTAGE, 0),
+    "wind_speed": (SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND, 1),
+    "wind_gust": (SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND, 1),
+    "wind_direction": (SensorDeviceClass.WIND_DIRECTION, DEGREE, 0),
+}
+PERIODS = {
+    "temperature": {"averaging_period_seconds": 60},
+    "humidity": {"averaging_period_seconds": 60},
+    "dew_point": {"averaging_period_seconds": 60},
+    "wind_speed": {"averaging_period_seconds": 600},
+    "wind_direction": {"averaging_period_seconds": 600},
+    "wind_gust": {"averaging_period_seconds": 3, "maximum_period_seconds": 600},
+}
 STATUSES = [
     "current",
     "retained",
@@ -71,16 +93,11 @@ class ObservationSensor(SensorEntity):
             configuration_url="https://www.vedur.is/vedur/athuganir/kort/#station=1474",
         )
         if kind == "value":
-            humidity = field == "humidity"
-            self._attr_device_class = (
-                SensorDeviceClass.HUMIDITY
-                if humidity
-                else SensorDeviceClass.TEMPERATURE
-            )
-            unit = PERCENTAGE if humidity else UnitOfTemperature.CELSIUS
+            device_class, unit, precision = VALUE_TYPES[field]
+            self._attr_device_class = device_class
             self._attr_native_unit_of_measurement = unit
             self._attr_suggested_unit_of_measurement = unit
-            self._attr_suggested_display_precision = 0 if humidity else 1
+            self._attr_suggested_display_precision = precision
         else:
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
             if kind == "observation_time":
@@ -130,13 +147,14 @@ class ObservationSensor(SensorEntity):
                 "station_id": 1474,
                 "source_product": SOURCE,
                 "source_field": FIELDS[self.field],
-                "averaging_period_seconds": 60,
+                **PERIODS[self.field],
                 "observation_time": sample.time.isoformat() if sample else None,
                 "expires_at": datetime.fromtimestamp(sample.expires_at, UTC).isoformat()
                 if sample
                 else None,
                 "data_status": self.data_status,
                 "quality_flags": list(sample.quality_flags) if sample else [],
+                **(dict(sample.source_context) if sample else {}),
                 "timestamp_ahead_seconds": sample.timestamp_ahead_seconds
                 if sample
                 else None,
@@ -153,6 +171,13 @@ class ObservationSensor(SensorEntity):
                 "quality_flags": list(self.measurement.rejected.quality_flags)
                 if self.measurement.rejected
                 else (list(sample.quality_flags) if sample else []),
+                **(
+                    dict(self.measurement.rejected.source_context)
+                    if self.measurement.rejected
+                    else dict(sample.source_context)
+                    if sample
+                    else {}
+                ),
                 "last_attempt": self.coordinator.last_attempt,
                 "last_successful_response": self.coordinator.last_successful_response,
                 "station_id": 1474,

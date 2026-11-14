@@ -209,8 +209,9 @@ November 14: [work package 6B](research/MOISTURE_PILOT.md) implements that contr
 with independent field state and a shared request. No new stations or sources.
 
 November 14: [work package 6C](research/WIND_CONTRACT.md) establishes wind periods
-and documents zero-direction/Calm conflicts using captured responses. Wind remains
-unimplemented; 6D should preserve numeric speeds while guarding ambiguous bearings.
+and documents zero-direction/Calm conflicts using captured responses.
+[6D](research/WIND_PILOT.md) implements speeds and guarded bearings at 1474,
+with raw-to-HA regression tests and live isolated validation.
 
 Assess temperature, humidity, dew point, wind, gust, direction and pressure in
 manageable groups; add only fields whose contracts are understood. Investigate

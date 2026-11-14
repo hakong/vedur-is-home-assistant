@@ -45,6 +45,71 @@ STATION = {
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
 class ContractTests(unittest.TestCase):
+    def test_wind_contract_boundaries_and_non_numeric_values(self):
+        row = {
+            "station": 1474,
+            "time": "2026-11-14T10:00:00",
+            "f": 2,
+            "fg": 3,
+            "d": 360,
+        }
+        for key, field in (("f", "wind_speed"), ("fg", "wind_gust")):
+            for value in (0, 0.01, 1000):
+                self.assertEqual(
+                    parse_observations([dict(row, **{key: value})], 1474)[field].value,
+                    value,
+                )
+            for value in (True, "2", float("nan"), float("inf"), 10**1000):
+                self.assertEqual(
+                    parse_observations([dict(row, **{key: value})], 1474)[field].result,
+                    "invalid_value",
+                )
+            rejected = parse_observations([dict(row, **{key: -1})], 1474)[field]
+            self.assertEqual(rejected.result, "quality_rejected")
+            self.assertEqual(rejected.raw_value, -1)
+        for direction in (0.01, 90, 360):
+            self.assertEqual(
+                parse_observations([dict(row, d=direction)], 1474)[
+                    "wind_direction"
+                ].value,
+                direction,
+            )
+        for direction in (0, -1, 361, True, "90", float("nan"), 10**1000):
+            self.assertEqual(
+                parse_observations([dict(row, d=direction)], 1474)[
+                    "wind_direction"
+                ].result,
+                "quality_rejected",
+            )
+        for text in ("Calm", "VRB", "", "North", [], {}):
+            self.assertEqual(
+                parse_observations([dict(row, d_txt=text)], 1474)[
+                    "wind_direction"
+                ].result,
+                "quality_rejected",
+            )
+        for text in ("N", "SSW", None):
+            self.assertEqual(
+                parse_observations([dict(row, d_txt=text)], 1474)[
+                    "wind_direction"
+                ].value,
+                360,
+            )
+        for speed in (None, 0, -1, True, "2"):
+            self.assertEqual(
+                parse_observations([dict(row, f=speed)], 1474)["wind_direction"].result,
+                "quality_rejected",
+            )
+        for value in (None,):
+            self.assertEqual(
+                parse_observations([dict(row, d=value)], 1474)["wind_direction"].result,
+                "null",
+            )
+        del row["d"]
+        self.assertEqual(
+            parse_observations([row], 1474)["wind_direction"].result, "missing_field"
+        )
+
     def test_moisture_boundaries_and_types(self):
         row = {"station": 1474, "time": "2026-11-14T10:00:00", "t": -2}
         for value in (0, 100):
@@ -188,6 +253,10 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
                 "t": 5.125,
                 "rh": 80,
                 "td": 1,
+                "f": 2,
+                "fg": 3,
+                "d": 360,
+                "d_txt": "N",
             }
         ]
         self.http_status = 200
@@ -284,6 +353,15 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
                 "dew_point",
                 "dew_point_observation_time",
                 "dew_point_data_status",
+                "wind_speed",
+                "wind_speed_observation_time",
+                "wind_speed_data_status",
+                "wind_gust",
+                "wind_gust_observation_time",
+                "wind_gust_data_status",
+                "wind_direction",
+                "wind_direction_observation_time",
+                "wind_direction_data_status",
             },
         )
 
@@ -488,7 +566,13 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sensor().state, "unavailable")
         self.assertEqual(self.sensor("observation_time").state, "unknown")
         self.assertEqual(self.sensor("data_status").state, "error")
-        for field in ("humidity", "dew_point"):
+        for field in (
+            "humidity",
+            "dew_point",
+            "wind_speed",
+            "wind_gust",
+            "wind_direction",
+        ):
             self.assertEqual(self.sensor(field).state, "unavailable")
             self.assertEqual(self.sensor(field + "_observation_time").state, "unknown")
             self.assertEqual(self.sensor(field + "_data_status").state, "error")
@@ -588,7 +672,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             blocking=True,
         )
         self.assertEqual(
-            len(self.requests), requests, "Nine entities share one request gate"
+            len(self.requests),
+            requests,
+            "All observation entities share one request gate",
         )
         registry = er.async_get(self.hass)
         registry.async_update_entity_options(
@@ -812,3 +898,233 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertAlmostEqual(float(self.sensor("dew_point").state), 33.8)
         self.assertEqual(self.sensor("humidity").state, "80")
+
+    async def load_wind_capture(self, name):
+        evidence = json.loads((ROOT / "tests/fixtures/wind-evidence.json").read_text())
+        cases = evidence["examples"][name]
+        self.response = []
+        await self.setup_pilot()
+        self.test_now = datetime.fromisoformat(cases[0]["received_utc"]).timestamp()
+        self.coordinator.now = lambda: self.test_now
+        return cases
+
+    async def test_captured_wind_http_units_periods_and_shared_request(self):
+        (case,) = await self.load_wind_capture("pilot_row")
+        self.response = [case["row"]]
+        await self.fetch()
+        for field, key, unit, device_class, period in (
+            ("wind_speed", "f", "m/s", "wind_speed", 600),
+            ("wind_gust", "fg", "m/s", "wind_speed", 3),
+            ("wind_direction", "d", "°", "wind_direction", 600),
+        ):
+            sensor = self.sensor(field)
+            self.assertEqual(float(sensor.state), case["row"][key])
+            self.assertEqual(sensor.attributes["unit_of_measurement"], unit)
+            self.assertEqual(sensor.attributes["device_class"], device_class)
+            self.assertEqual(sensor.attributes["averaging_period_seconds"], period)
+            self.assertNotIn("state_class", sensor.attributes)
+            self.assertEqual(self.sensor(field + "_data_status").state, "current")
+            self.assertEqual(
+                sensor.attributes["observation_time"], case["row"]["time"] + "+00:00"
+            )
+        self.assertEqual(
+            self.sensor("wind_gust").attributes["maximum_period_seconds"], 600
+        )
+        count = len(self.requests)
+        await self.hass.services.async_call(
+            "homeassistant",
+            "update_entity",
+            {"entity_id": list(self.ids.values())},
+            blocking=True,
+        )
+        self.assertEqual(len(self.requests), count)
+
+    async def test_captured_calm_conflict_clears_old_bearing_not_speed(self):
+        (case,) = await self.load_wind_capture("pilot:zero_direction_positive_mean")
+        # Synthetic usable predecessor, followed by the exact captured conflict.
+        row = case["row"]
+        stamp = datetime.fromisoformat(row["time"]).replace(tzinfo=UTC).timestamp()
+        self.response = [
+            dict(
+                row,
+                time=datetime.fromtimestamp(stamp - 600, UTC).isoformat(),
+                d=90,
+                d_txt="E",
+            )
+        ]
+        await self.fetch()
+        self.assertEqual(self.sensor("wind_direction").state, "90")
+        self.response = [row]
+        await self.fetch()
+        self.assertEqual(self.sensor("wind_direction").state, "unknown")
+        status = self.sensor("wind_direction_data_status")
+        self.assertEqual(status.state, "quality_rejected")
+        self.assertEqual(status.attributes["raw_direction"], 0)
+        self.assertEqual(status.attributes["raw_direction_text"], "Calm")
+        self.assertEqual(status.attributes["same_row_wind_speed_m_s"], 1.4)
+        self.assertEqual(status.attributes["rejected_time"], row["time"] + "+00:00")
+        self.assertEqual(float(self.sensor("wind_speed").state), 1.4)
+        self.assertEqual(float(self.sensor("wind_gust").state), 2.4)
+        # A same-timestamp correction recovers without creating a fresh deadline.
+        expiry = self.sensor("wind_speed").attributes["expires_at"]
+        self.response = [dict(row, d=360, d_txt="N")]
+        await self.fetch()
+        self.assertEqual(self.sensor("wind_direction").state, "360")
+        self.assertEqual(self.sensor("wind_direction").attributes["expires_at"], expiry)
+
+    async def test_captured_zero_mean_and_positive_gust(self):
+        (case,) = await self.load_wind_capture("pilot:nonzero_direction_with_zero_mean")
+        self.response = [case["row"]]
+        await self.fetch()
+        self.assertEqual(float(self.sensor("wind_speed").state), 0)
+        self.assertEqual(float(self.sensor("wind_gust").state), case["row"]["fg"])
+        self.assertEqual(self.sensor("wind_direction").state, "unknown")
+        self.assertIn(
+            "direction_with_zero_mean",
+            self.sensor("wind_direction_data_status").attributes["quality_flags"],
+        )
+
+    async def test_captured_wind_fields_arrive_late_at_same_timestamp(self):
+        cases = await self.load_wind_capture("f:null_to_numeric")
+        for index, case in enumerate(cases):
+            # Original station 3470 values/time, remapped only to route fixed pilot.
+            self.response = [dict(case["row"], station=1474)]
+            self.test_now = datetime.fromisoformat(case["received_utc"]).timestamp()
+            await self.fetch()
+            for field, value in (
+                ("wind_speed", 3.23),
+                ("wind_gust", 6.5),
+                ("wind_direction", 126),
+            ):
+                if index:
+                    self.assertEqual(float(self.sensor(field).state), value)
+                else:
+                    self.assertEqual(self.sensor(field).state, "unknown")
+
+    async def test_wind_missing_mean_does_not_remove_gust_or_borrow_cached_speed(self):
+        await self.setup_pilot()
+        row = self.response[0]
+        row.update(time=datetime.now(UTC).isoformat(), f=None, fg=4)
+        await self.fetch()
+        self.assertEqual(self.sensor("wind_speed").state, "2")
+        self.assertEqual(self.sensor("wind_speed_data_status").state, "retained")
+        self.assertEqual(self.sensor("wind_gust").state, "4")
+        self.assertEqual(self.sensor("wind_direction").state, "unknown")
+        self.assertIn(
+            "direction_without_valid_mean",
+            self.sensor("wind_direction_data_status").attributes["quality_flags"],
+        )
+        self.coordinator.states["wind_speed"].sample.expiry_deadline = (
+            self.hass.loop.time() + 0.02
+        )
+        self.coordinator._publish()
+        count = len(self.requests)
+        await asyncio.sleep(0.06)
+        self.assertEqual(self.sensor("wind_speed").state, "unavailable")
+        self.assertEqual(self.sensor("wind_gust").state, "4")
+        self.assertEqual(len(self.requests), count)
+
+    async def test_wind_revisions_and_timestamp_checks_do_not_reset_age(self):
+        await self.setup_pilot()
+        row = dict(self.response[0])
+        expiry = self.sensor("wind_gust").attributes["expires_at"]
+        self.response = [dict(row, fg=None, d=None)]
+        await self.fetch()
+        self.assertEqual(self.sensor("wind_gust").state, "unknown")
+        self.assertEqual(self.sensor("wind_direction").state, "unknown")
+        self.response = [dict(row, fg=4, d=90, d_txt="E")]
+        await self.fetch()
+        self.assertEqual(self.sensor("wind_gust").attributes["expires_at"], expiry)
+        stamp = datetime.fromisoformat(row["time"]).timestamp()
+        for offset, result in ((-600, "out_of_order"), (1800, "future_time")):
+            self.response = [
+                dict(
+                    row,
+                    time=datetime.fromtimestamp(stamp + offset, UTC).isoformat(),
+                    f=0,
+                    fg=0,
+                    d=0,
+                    d_txt="Calm",
+                )
+            ]
+            await self.fetch()
+            for field, expected in (
+                ("wind_speed", "2"),
+                ("wind_gust", "4"),
+                ("wind_direction", "90"),
+            ):
+                self.assertEqual(self.sensor(field).state, expected)
+                self.assertEqual(
+                    self.sensor(field + "_data_status").attributes["latest_result"],
+                    result,
+                )
+
+    async def test_negative_speed_and_gust_below_mean_never_correct_values(self):
+        await self.setup_pilot()
+        self.response[0].update(f=5, fg=4)
+        await self.fetch()
+        for field, expected in (("wind_speed", "5"), ("wind_gust", "4")):
+            self.assertEqual(self.sensor(field).state, expected)
+            self.assertEqual(
+                self.sensor(field).attributes["quality_flags"], ["gust_below_mean"]
+            )
+        self.response[0].update(f=-1, fg=4)
+        await self.fetch()
+        self.assertEqual(self.sensor("wind_speed").state, "unknown")
+        self.assertEqual(
+            self.sensor("wind_speed_data_status").attributes["rejected_value"], -1
+        )
+        self.assertEqual(self.sensor("wind_gust").state, "4")
+        self.assertEqual(self.sensor("wind_direction").state, "unknown")
+
+    async def test_wind_failure_expires_without_new_response(self):
+        await self.setup_pilot()
+        self.http_status = 503
+        await self.fetch()
+        fields = ("wind_speed", "wind_gust", "wind_direction")
+        for field in fields:
+            self.assertEqual(self.sensor(field + "_data_status").state, "retained")
+            self.coordinator.states[field].sample.expiry_deadline = (
+                self.hass.loop.time() + 0.02
+            )
+        self.coordinator._publish()
+        self.block = asyncio.Event()
+        task = asyncio.create_task(self.fetch())
+        await asyncio.sleep(0.06)
+        for field in fields:
+            self.assertEqual(self.sensor(field).state, "unavailable")
+            self.assertEqual(self.sensor(field + "_data_status").state, "stale")
+        self.block.set()
+        await task
+
+    async def test_wind_unit_override_survives_reload_and_does_not_change_gust(self):
+        await self.setup_pilot()
+        registry = er.async_get(self.hass)
+        before = {
+            e.unique_id: e.entity_id
+            for e in er.async_entries_for_config_entry(registry, self.entry.entry_id)
+        }
+        registry.async_update_entity_options(
+            self.ids["wind_speed"], "sensor", {"unit_of_measurement": "km/h"}
+        )
+        await self.hass.async_block_till_done()
+        self.assertAlmostEqual(float(self.sensor("wind_speed").state), 7.2)
+        self.assertEqual(
+            self.sensor("wind_gust").attributes["unit_of_measurement"], "m/s"
+        )
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.sensor("wind_speed").state, "unavailable")
+        self.coordinator = self.entry.runtime_data
+        await self.fetch()
+        self.assertEqual(
+            before,
+            {
+                e.unique_id: e.entity_id
+                for e in er.async_entries_for_config_entry(
+                    registry, self.entry.entry_id
+                )
+            },
+        )
+        self.assertAlmostEqual(float(self.sensor("wind_speed").state), 7.2)
+        self.assertEqual(self.sensor("wind_direction").state, "360")

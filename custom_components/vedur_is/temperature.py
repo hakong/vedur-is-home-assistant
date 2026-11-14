@@ -29,13 +29,85 @@ class Reading:
     result: str
     raw_value: float | None = None
     quality_flags: tuple[str, ...] = ()
+    source_context: tuple[tuple[str, object], ...] = ()
 
 
 def parse_temperature(payload, station_id):
     return parse_observations(payload, station_id)["temperature"]
 
 
-FIELDS = {"temperature": "t", "humidity": "rh", "dew_point": "td"}
+FIELDS = {
+    "temperature": "t",
+    "humidity": "rh",
+    "dew_point": "td",
+    "wind_speed": "f",
+    "wind_gust": "fg",
+    "wind_direction": "d",
+}
+COMPASS_TEXT = frozenset(
+    {
+        "N",
+        "NNE",
+        "NE",
+        "ENE",
+        "E",
+        "ESE",
+        "SE",
+        "SSE",
+        "S",
+        "SSW",
+        "SW",
+        "WSW",
+        "W",
+        "WNW",
+        "NW",
+        "NNW",
+    }
+)
+
+
+def _direction(row, stamp):
+    """A bearing needs usable wind in this row, never a retained speed."""
+    value, speed, text = row.get("d"), row.get("f"), row.get("d_txt")
+    context = (
+        ("raw_direction", value if numeric(value) else None),
+        ("raw_direction_text", text[:120] if isinstance(text, str) else None),
+        ("same_row_wind_speed_m_s", speed if numeric(speed) else None),
+    )
+    flags = []
+    if not numeric(speed) or speed < 0:
+        flags.append("direction_without_valid_mean")
+    elif speed == 0:
+        flags.append("direction_with_zero_mean")
+    if numeric(value):
+        if value == 0:
+            flags.append("ambiguous_zero_direction")
+        elif not 0 < value <= 360:
+            flags.append("direction_outside_range")
+    elif value is not None:
+        flags.append("invalid_direction_value")
+    if text is not None:
+        if text == "Calm":
+            flags.append("provider_direction_calm")
+        elif not isinstance(text, str) or text not in COMPASS_TEXT:
+            flags.append("unrecognised_direction_text")
+    if flags:
+        return Reading(
+            stamp,
+            None,
+            "quality_rejected",
+            value if numeric(value) else None,
+            tuple(flags),
+            context,
+        )
+    if value is None:
+        return Reading(
+            stamp,
+            None,
+            "null" if "d" in row else "missing_field",
+            source_context=context,
+        )
+    return Reading(stamp, value, "value", source_context=context)
 
 
 def parse_observations(payload, station_id):
@@ -65,6 +137,8 @@ def parse_observations(payload, station_id):
 
 
 def _field(row, stamp, key):
+    if key == "d":
+        return _direction(row, stamp)
     if key not in row:
         return Reading(stamp, None, "missing_field")
     value = row[key]
@@ -76,11 +150,19 @@ def _field(row, stamp, key):
         return Reading(
             stamp, None, "quality_rejected", value, ("humidity_outside_nominal_range",)
         )
-    if key != "rh" and value < -273.15:
+    if key in {"t", "td"} and value < -273.15:
         return Reading(stamp, None, "invalid_value")
+    if key in {"f", "fg"} and value < 0:
+        return Reading(stamp, None, "quality_rejected", value, ("negative_wind",))
     flags = ()
     if key == "td" and numeric(row.get("t")) and -273.15 <= row["t"] < value:
         flags = ("dew_point_above_temperature",)
+    if (
+        key in {"f", "fg"}
+        and all(numeric(row.get(k)) for k in ("f", "fg"))
+        and 0 <= row["fg"] < row["f"]
+    ):
+        flags = ("gust_below_mean",)
     return Reading(stamp, value, "value", quality_flags=flags)
 
 
@@ -96,6 +178,7 @@ class Sample:
     retained_by_age: bool = False
     expired: bool = False
     quality_flags: tuple[str, ...] = ()
+    source_context: tuple[tuple[str, object], ...] = ()
 
 
 class MeasurementState:
@@ -145,8 +228,9 @@ class MeasurementState:
             else:
                 self.sample = Sample(stamp, reading.value, *self._limits)
             self.sample.quality_flags = reading.quality_flags
+            self.sample.source_context = reading.source_context
         elif reading.result == "quality_rejected":
-            # Do not mask a suspect new humidity reading with an older normal one.
+            # An explicit quality rejection supersedes an older nominal value.
             self.sample = None
         elif reading.result == "null" and self.sample and stamp == self.sample.time:
             self.sample = None
