@@ -2,7 +2,8 @@
   "title": "Icelandic Met Office Weather",
   "config": {
     "step": {
-      "user": {"title": "Research pilots", "menu_options": {"temperature": "Station observations", "alerts": "Iceland weather alerts (CAP)"}},
+      "user": {"title": "Research pilots", "menu_options": {"temperature": "Station observations", "forecast": "Hourly forecasts (separate from observations)", "alerts": "Iceland weather alerts (CAP)"}},
+      "forecast": {"title": "Hourly forecast pilot", "description": "Forecasts only, for one reviewed location. Current condition and temperature remain unknown; use observation sensors for measurements. No nearby-station substitution, daily totals or precipitation probability. Rain is an amount over the preceding hour when that interval is known. For isolated testing only.", "data": {"station_id": "Forecast location"}},
       "temperature": {"title": "Observation pilot", "description": "Choose one of four reviewed stations. Missing measurements are not filled from another source or station. Each measurement has its own time and data status; values expire after 30 minutes. Sea-level and station-level pressure are separate; ambiguous wind direction is unknown. For isolated testing only, not a production upgrade.", "data": {"station_id": "Station"}},
       "alerts": {"title": "Iceland weather alerts", "description": "Countrywide meteorological alerts, not filtered to Home or a person's location. Active and upcoming warnings are separate. An unavailable count means the feed could not be verified, not that there are no warnings. This unofficial pilot does not replace official safety information.", "data": {"language": "Warning language"}}
     },

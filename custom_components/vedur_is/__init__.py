@@ -11,7 +11,9 @@ from .cap_api import CapApi
 from .cap_coordinator import CapCoordinator
 from .const import DOMAIN
 from .coordinator import RequestGate, TemperatureCoordinator
-from .stations import PILOT_STATIONS
+from .forecast_api import ForecastApi
+from .forecast_coordinator import ForecastCoordinator
+from .stations import FORECAST_STATIONS, PILOT_STATIONS
 
 PLATFORMS = [Platform.SENSOR]
 
@@ -19,6 +21,32 @@ PLATFORMS = [Platform.SENSOR]
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Accept only explicit research entries; never reinterpret production data."""
     if entry.data == {"research_scaffold": True}:
+        return True
+    if "forecast_pilot" in entry.data:
+        if (
+            set(entry.data) != {"forecast_pilot", "station_id"}
+            or type(entry.data["forecast_pilot"]) is not int
+            or entry.data["forecast_pilot"] != 1
+            or type(entry.data["station_id"]) is not int
+            or entry.data["station_id"] not in FORECAST_STATIONS
+        ):
+            raise ConfigEntryError("Invalid forecast pilot entry")
+        gate = (
+            hass.data.setdefault(DOMAIN, {})
+            .setdefault("forecast_gates", {})
+            .setdefault(entry.data["station_id"], RequestGate())
+        )
+        entry.runtime_data = coordinator = ForecastCoordinator(
+            hass, entry, ForecastApi(async_get_clientsession(hass)), gate
+        )
+        try:
+            await coordinator.start()
+            await hass.config_entries.async_forward_entry_setups(
+                entry, [Platform.WEATHER, Platform.SENSOR]
+            )
+        except BaseException:
+            await coordinator.stop()
+            raise
         return True
     if (
         set(entry.data) == {"cap_pilot", "language"}
@@ -67,7 +95,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove listeners, expiry timers and pending network work."""
     if entry.data == {"research_scaffold": True}:
         return True
-    if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+    platforms = (
+        [Platform.WEATHER, Platform.SENSOR]
+        if entry.data.get("forecast_pilot") == 1
+        else PLATFORMS
+    )
+    if await hass.config_entries.async_unload_platforms(entry, platforms):
         await entry.runtime_data.stop()
         return True
     return False

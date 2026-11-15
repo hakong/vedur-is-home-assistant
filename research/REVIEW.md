@@ -164,12 +164,20 @@ rain lineage/interval assertions and unchanged availability. 270 tests pass,
 changed Python passes Ruff; existing framework/resource warnings remain.
 Production, pilot and collector are unchanged; local commits only.
 
-Next: 7C2 observed precipitation, including receipt-time completeness and delayed
-publication; probability and forecast pressure reference remain unverified.
-Before HA forecast exposure, add tested transport/backoff, expiry
-scheduling and honest forecast-only presentation. The bounded observation scope
-still defers slower/unreviewed stations and statistics. Locations/geographic
-alerts remain milestone 8.
+Latest handoff November 15: [7C2 observed rain](OBSERVED_PRECIPITATION.md) explicitly
+deferred after receipt-order analysis: 133 complete matching poll comparisons at
+receipt, versus 341 retrospectively (208 complete only later). Official corrected
+amounts still absent in the sample; counters do not substitute for amounts.
+[7D completes the bounded milestone](FORECAST_PILOT.md): hourly-only weather
+entities plus independent status diagnostics, chart HTTP/backoff, subscription
+updates and expiry without polling. Current condition/temperature remain unknown,
+not forecasts disguised as measurements. 291 tests pass, including real HTTP to
+HA actions; no persistent pilot, production, collector or GitHub changes.
+
+Next: milestone 8 dynamic-location selection and movement invalidation, followed
+by runtime sharing and Home/person/tracker entities. Broader observation stations,
+statistics, location-filtered alerts and milestone 9 live/browser/migration checks
+remain. Daily/longer-period rain, probability and forecast pressure are deferred.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),

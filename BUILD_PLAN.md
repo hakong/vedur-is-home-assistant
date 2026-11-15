@@ -255,6 +255,14 @@ validates amounts against archived chart responses and provider page sums. Only
 adjacent whole-hour IG intervals are admitted by the parser; first/gapped/model
 transition periods stay unknown. No rates, daily totals or HA exposure added.
 
+November 15: [7C2 observed rain decision](research/OBSERVED_PRECIPITATION.md)
+separates receipt-time completeness from retrospective joins; observed rain is
+explicitly deferred with reopening criteria. [7D completes milestone 7's bounded
+scope](research/FORECAST_PILOT.md): separate hourly-only HA forecasts, bounded
+transport/backoff, independent expiry/subscriber updates, diagnostic status and
+HTTP-to-HA acceptance. No measured-looking forecast current state, daily totals,
+probability or source filling. Persistent pilot/production remain untouched.
+
 For forecasts, examine location/model/run identity, valid times, changing step
 sizes, overlapping products, conditions and revisions. Explore HA forecast support
 without manufacturing resolution or implying that forecast conditions were
@@ -327,8 +335,9 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 7C2, investigate observed precipitation and publication timing.
-Forecast hourly amounts are narrowly admitted; HA forecast transport, scheduled
-expiry and presentation still need validation. Investigate provider daily
-summaries before deriving ours.
+Next step: milestone 8 dynamic-location selection and movement invalidation,
+before Home/person/tracker runtime wiring. Milestone 7 is complete for its bounded
+hourly-only backend scope; browser/card compatibility and sustained live forecast
+validation remain milestone 9 gates. Investigate provider daily summaries before
+deriving ours; observed precipitation remains explicitly deferred.
 Production deployment and release remain explicit approval points.

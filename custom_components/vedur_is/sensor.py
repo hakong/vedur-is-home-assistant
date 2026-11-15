@@ -62,6 +62,11 @@ STATUSES = [
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("forecast_pilot") == 1:
+        from .forecast_sensor import ForecastStatus
+
+        async_add_entities([ForecastStatus(entry)])
+        return
     if entry.data.get("cap_pilot") == 1:
         from .cap_sensor import CapSensor
 

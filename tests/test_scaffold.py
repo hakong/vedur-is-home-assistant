@@ -38,3 +38,13 @@ class ScaffoldTests(unittest.IsolatedAsyncioTestCase):
                         }
                     ),
                 )
+
+    async def test_forecast_entry_is_strict_and_separate_from_observations(self):
+        for data in (
+            {"forecast_pilot": True, "station_id": 1474},
+            {"forecast_pilot": 1, "station_id": "1474"},
+            {"forecast_pilot": 1, "station_id": 2862},
+            {"forecast_pilot": 1, "station_id": 1474, "station_ids": [1474]},
+        ):
+            with self.assertRaises(ConfigEntryError):
+                await async_setup_entry(None, SimpleNamespace(data=data))

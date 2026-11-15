@@ -7,3 +7,6 @@ PILOT_STATIONS = {
     3470: "Akureyri lögreglustöð (3470) - Veðurstofa Íslands",
     3229: "Blönduvirkjun (3229) - Landsvirkjun",
 }
+
+# Forecast evidence includes Reykjavik; admission does not imply observation support.
+FORECAST_STATIONS = {1470: "Reykjavík (1470)", **PILOT_STATIONS}

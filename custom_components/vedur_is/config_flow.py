@@ -7,7 +7,7 @@ from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
-from .stations import PILOT_STATIONS
+from .stations import FORECAST_STATIONS, PILOT_STATIONS
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -17,7 +17,28 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
-            step_id="user", menu_options=["temperature", "alerts"]
+            step_id="user", menu_options=["temperature", "forecast", "alerts"]
+        )
+
+    async def async_step_forecast(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            selected = user_input.get("station_id")
+            if not isinstance(selected, str) or selected not in {
+                str(s) for s in FORECAST_STATIONS
+            }:
+                errors["station_id"] = "unsupported_station"
+            else:
+                await self.async_set_unique_id(f"forecast_pilot_{selected}")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=f"Forecast pilot: {FORECAST_STATIONS[int(selected)]}",
+                    data={"forecast_pilot": 1, "station_id": int(selected)},
+                )
+        return self.async_show_form(
+            step_id="forecast",
+            data_schema=self._station_schema(stations=FORECAST_STATIONS),
+            errors=errors,
         )
 
     async def async_step_alerts(self, user_input=None):
@@ -93,14 +114,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     @staticmethod
-    def _station_schema(default="1474"):
+    def _station_schema(default="1474", stations=PILOT_STATIONS):
         return vol.Schema(
             {
                 vol.Required("station_id", default=default): SelectSelector(
                     SelectSelectorConfig(
                         options=[
                             {"value": str(station), "label": label}
-                            for station, label in PILOT_STATIONS.items()
+                            for station, label in stations.items()
                         ]
                     )
                 ),
