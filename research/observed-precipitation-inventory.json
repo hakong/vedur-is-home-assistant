@@ -1,0 +1,125 @@
+{
+  "method": "All relevant polls in receipt order. Six exact ten-minute detail timestamps, including endpoint; no missing-to-zero. Retrospective comparisons are separate and cannot justify runtime filling. Poll counts include repetitions. Ages describe latest row, not per-field publication time. Collector sampling gaps remain.",
+  "counts": {
+    "polls": 39924,
+    "provider_error_in_http_200": 5080,
+    "transport_or_capture_failure": 3
+  },
+  "official_fields": {
+    "official_10min:r:null_or_invalid": 85982,
+    "official_10min:r_raw:null_or_invalid": 39269,
+    "official_10min:r_raw:number": 46713,
+    "official_hour:r:null_or_invalid": 85975,
+    "official_hour:r_raw:null_or_invalid": 85975
+  },
+  "stations": {
+    "1470": {
+      "latest_polls": 3022,
+      "incomplete_at_receipt": 2995,
+      "latest_unknown": 27,
+      "latest_age_minutes": {
+        "count": 3022,
+        "min": 3.761279809474945,
+        "median": 38.763375842571264,
+        "p95": 68.75894373655319,
+        "max": 78.76320939858755
+      }
+    },
+    "1474": {
+      "latest_polls": 3022,
+      "incomplete_at_receipt": 2933,
+      "latest_unknown": 37,
+      "match_at_receipt": 52,
+      "retrospective_complete_polls": 109,
+      "retrospective_matching_polls": 109,
+      "only_complete_later": 57,
+      "latest_age_minutes": {
+        "count": 3022,
+        "min": 3.793263765176137,
+        "median": 13.806969670454661,
+        "p95": 18.810997196038564,
+        "max": 28.807042602698008
+      }
+    },
+    "2631": {
+      "latest_polls": 3022,
+      "incomplete_at_receipt": 2985,
+      "latest_unknown": 37,
+      "latest_age_minutes": {
+        "count": 3022,
+        "min": 4.000885804494222,
+        "median": 14.044408792257308,
+        "p95": 19.065271651744844,
+        "max": 24.036653141180675
+      }
+    },
+    "1868": {
+      "latest_polls": 3022,
+      "incomplete_at_receipt": 2993,
+      "latest_unknown": 29,
+      "latest_age_minutes": {
+        "count": 3022,
+        "min": 3.8883026361465456,
+        "median": 13.898949130376181,
+        "p95": 18.91767315864563,
+        "max": 28.895709133148195
+      }
+    },
+    "6222": {
+      "latest_polls": 3022,
+      "incomplete_at_receipt": 2991,
+      "latest_unknown": 31,
+      "latest_age_minutes": {
+        "count": 3022,
+        "min": 3.9253979762395224,
+        "median": 13.938081151247024,
+        "p95": 18.95562192996343,
+        "max": 33.95177680651347
+      }
+    },
+    "6459": {
+      "latest_polls": 3021,
+      "incomplete_at_receipt": 3013,
+      "latest_unknown": 8,
+      "latest_age_minutes": {
+        "count": 3021,
+        "min": 4.120226645469666,
+        "median": 19.11618866920471,
+        "p95": 19.717784702777863,
+        "max": 29.154859296480815
+      }
+    },
+    "6472": {
+      "latest_polls": 3022,
+      "incomplete_at_receipt": 2937,
+      "latest_unknown": 46,
+      "match_at_receipt": 39,
+      "retrospective_complete_polls": 75,
+      "retrospective_matching_polls": 75,
+      "only_complete_later": 36,
+      "latest_age_minutes": {
+        "count": 3022,
+        "min": 3.9634876251220703,
+        "median": 13.972844817241032,
+        "p95": 18.993278853098552,
+        "max": 23.981060961882275
+      }
+    },
+    "2693": {
+      "latest_polls": 3022,
+      "latest_unknown": 2795,
+      "incomplete_at_receipt": 185,
+      "match_at_receipt": 42,
+      "retrospective_complete_polls": 157,
+      "retrospective_matching_polls": 157,
+      "only_complete_later": 115,
+      "latest_age_minutes": {
+        "count": 3022,
+        "min": 4.04058598279953,
+        "median": 2329.0433378140133,
+        "p95": 6004.08132998546,
+        "max": 6759.108356618881
+      }
+    }
+  }
+}
