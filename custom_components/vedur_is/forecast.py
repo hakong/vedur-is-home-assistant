@@ -1,4 +1,4 @@
-"""Gottvedur forecast points: Celsius, percent, m/s and degrees, not observations."""
+"""Forecast points in Celsius, percent, m/s, degrees and interval mm, not observations."""
 
 import json
 from dataclasses import dataclass
@@ -59,6 +59,18 @@ class ForecastValue:
     raw: float | str | bool | None = None
 
 
+@dataclass(frozen=True)
+class ForecastPrecipitation:
+    """Forecast amount in mm, with an explicitly admitted preceding interval."""
+
+    value: float | None
+    start: datetime | None
+    end: datetime
+    status: str
+    value_status: str
+    raw: float | None = None
+
+
 def _value(row, key, low=None, high=None):
     if key not in row:
         return ForecastValue(None, "missing")
@@ -83,9 +95,10 @@ class ForecastPoint:
     wind_speed: ForecastValue
     wind_direction: ForecastValue
     condition: ForecastValue
+    precipitation: ForecastPrecipitation
 
     def meaning(self):
-        """Only admitted values/model, not formatting or deferred fields."""
+        """Validated content, independent of rain's available interval context."""
         return (
             self.model,
             *(
@@ -99,10 +112,44 @@ class ForecastPoint:
                     "condition",
                 )
             ),
+            # Trimming a predecessor must not look like a revised rain value.
+            # Track the validated IG amount even when its start is unknown;
+            # this does not make that amount available for presentation.
+            self.precipitation.raw
+            if self.model == "ig" and self.precipitation.value_status == "value"
+            else None,
         )
 
 
-def _point(row, stamp):
+def _precipitation(row, stamp, previous):
+    reading = _value(row, "precipitation", 0)
+    # The provider's interval labels and daily sums support amounts, not rates.
+    # Only adjacent whole-hour IG points are admitted. No first-point assumption,
+    # missing-hour expansion, cross-model interval or inferred ECM step schedule.
+    if previous is None:
+        reason = "no_previous_point"
+    elif row.get("model") != "ig" or previous.model != "ig":
+        reason = "unverified_model_period"
+    elif (
+        (stamp - previous.time).total_seconds() != 3600
+        or stamp.minute
+        or stamp.second
+        or stamp.microsecond
+    ):
+        reason = "unverified_period"
+    else:
+        return ForecastPrecipitation(
+            reading.value,
+            previous.time,
+            stamp,
+            reading.status,
+            reading.status,
+            reading.raw,
+        )
+    return ForecastPrecipitation(None, None, stamp, reason, reading.status, reading.raw)
+
+
+def _point(row, stamp, previous):
     model = row.get("model")
     if not isinstance(model, str) or not model.strip() or len(model) > 120:
         raise InvalidForecast("invalid_model")
@@ -133,6 +180,7 @@ def _point(row, stamp):
         speed,
         direction,
         condition,
+        _precipitation(row, stamp, previous),
     )
 
 
@@ -177,9 +225,12 @@ def parse_forecast(payload, station_id):
                     raise InvalidForecast("conflicting_time")
                 duplicates += 1
             else:
-                rows[stamp] = _point(row, stamp)
+                rows[stamp] = row
                 signatures[stamp] = signature
-    return ForecastBatch(station_id, tuple(rows[t] for t in sorted(rows)), duplicates)
+    points = []
+    for stamp in sorted(rows):
+        points.append(_point(rows[stamp], stamp, points[-1] if points else None))
+    return ForecastBatch(station_id, tuple(points), duplicates)
 
 
 @dataclass(frozen=True)

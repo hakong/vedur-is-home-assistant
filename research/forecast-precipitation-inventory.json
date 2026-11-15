@@ -1,0 +1,286 @@
+{
+  "cutoff_utc": "2026-11-12T10:47:55.556572+00:00",
+  "station_count": 40,
+  "counts": {
+    "polls": 40320,
+    "distinct_valid_station_bodies": 12235,
+    "identical_overlap": 256809,
+    "empty_station_bodies": 6,
+    "repeated_station_body": 28082,
+    "transport_http_or_capture_failure": 3
+  },
+  "amount_kinds": {
+    "positive": 421894,
+    "zero": 759060
+  },
+  "model_step_amount_counts": {
+    "ecm-is:3.0:positive": 122926,
+    "ecm-is:3.0:zero": 132478,
+    "ecm-is:6.0:positive": 47624,
+    "ecm-is:6.0:zero": 40517,
+    "ig:1.0:positive": 247867,
+    "ig:1.0:zero": 577313,
+    "ig:None:positive": 3477,
+    "ig:None:zero": 8752
+  },
+  "method": "All chart polls accounted for; field/step counts use distinct station/body pairs. Overlapping arrays deduplicated. Steps describe spacing, not validated accumulation windows. Raw body hashes/sizes verified. No live requests or observation/forecast mixing.",
+  "pages": [
+    {
+      "url": "https://www.gottvedur.is/en/vedur/spar/1474/",
+      "body_sha256": "4e6a2e1ed313ce535338bb7ce0d9d57262c1ec0873055f55745866df4dfb204e",
+      "build_id": "22da3ba611450cceb291be3b12808aadf9140f2e",
+      "station_id": 1474,
+      "days": [
+        {
+          "forecast_date": "2026-11-14T00:00:00",
+          "point_count": 1,
+          "first_valid_time": "2026-11-15T00:00:00",
+          "last_valid_time": "2026-11-15T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 1,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {}
+        },
+        {
+          "forecast_date": "2026-11-15T00:00:00",
+          "point_count": 24,
+          "first_valid_time": "2026-11-15T01:00:00",
+          "last_valid_time": "2026-11-16T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 24,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "1.0": 23
+          }
+        },
+        {
+          "forecast_date": "2026-11-16T00:00:00",
+          "point_count": 24,
+          "first_valid_time": "2026-11-16T01:00:00",
+          "last_valid_time": "2026-11-17T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 24,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "1.0": 23
+          }
+        },
+        {
+          "forecast_date": "2026-11-17T00:00:00",
+          "point_count": 22,
+          "first_valid_time": "2026-11-17T01:00:00",
+          "last_valid_time": "2026-11-18T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 22,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "1.0": 20,
+            "3.0": 1
+          }
+        },
+        {
+          "forecast_date": "2026-11-18T00:00:00",
+          "point_count": 8,
+          "first_valid_time": "2026-11-18T03:00:00",
+          "last_valid_time": "2026-11-19T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 8,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "3.0": 7
+          }
+        },
+        {
+          "forecast_date": "2026-11-19T00:00:00",
+          "point_count": 8,
+          "first_valid_time": "2026-11-19T03:00:00",
+          "last_valid_time": "2026-11-20T00:00:00",
+          "provider_total": 0.8,
+          "unweighted_sum": 0.8,
+          "sum_matches": true,
+          "chart_matches": 8,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "3.0": 7
+          }
+        },
+        {
+          "forecast_date": "2026-11-20T00:00:00",
+          "point_count": 6,
+          "first_valid_time": "2026-11-20T03:00:00",
+          "last_valid_time": "2026-11-21T00:00:00",
+          "provider_total": 11.8,
+          "unweighted_sum": 11.8,
+          "sum_matches": true,
+          "chart_matches": 6,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "3.0": 3,
+            "6.0": 2
+          }
+        },
+        {
+          "forecast_date": "2026-11-21T00:00:00",
+          "point_count": 4,
+          "first_valid_time": "2026-11-21T06:00:00",
+          "last_valid_time": "2026-11-22T00:00:00",
+          "provider_total": 12.5,
+          "unweighted_sum": 12.5,
+          "sum_matches": true,
+          "chart_matches": 3,
+          "chart_mismatches": 0,
+          "chart_absent": 1,
+          "within_day_steps_hours": {
+            "6.0": 3
+          }
+        }
+      ]
+    },
+    {
+      "url": "https://www.gottvedur.is/en/vedur/spar/6459/",
+      "body_sha256": "665312a0ea61581bb331174926f1468e702ee0155440e7b7baf36f3ac973fd70",
+      "build_id": "22da3ba611450cceb291be3b12808aadf9140f2e",
+      "station_id": 6459,
+      "days": [
+        {
+          "forecast_date": "2026-11-15T00:00:00",
+          "point_count": 15,
+          "first_valid_time": "2026-11-15T10:00:00",
+          "last_valid_time": "2026-11-16T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 15,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "1.0": 14
+          }
+        },
+        {
+          "forecast_date": "2026-11-16T00:00:00",
+          "point_count": 24,
+          "first_valid_time": "2026-11-16T01:00:00",
+          "last_valid_time": "2026-11-17T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 24,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "1.0": 23
+          }
+        },
+        {
+          "forecast_date": "2026-11-17T00:00:00",
+          "point_count": 24,
+          "first_valid_time": "2026-11-17T01:00:00",
+          "last_valid_time": "2026-11-18T00:00:00",
+          "provider_total": 2.6,
+          "unweighted_sum": 2.6,
+          "sum_matches": true,
+          "chart_matches": 24,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "1.0": 23
+          }
+        },
+        {
+          "forecast_date": "2026-11-18T00:00:00",
+          "point_count": 12,
+          "first_valid_time": "2026-11-18T01:00:00",
+          "last_valid_time": "2026-11-19T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 12,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "1.0": 5,
+            "3.0": 6
+          }
+        },
+        {
+          "forecast_date": "2026-11-19T00:00:00",
+          "point_count": 8,
+          "first_valid_time": "2026-11-19T03:00:00",
+          "last_valid_time": "2026-11-20T00:00:00",
+          "provider_total": 0,
+          "unweighted_sum": 0.0,
+          "sum_matches": true,
+          "chart_matches": 8,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "3.0": 7
+          }
+        },
+        {
+          "forecast_date": "2026-11-20T00:00:00",
+          "point_count": 8,
+          "first_valid_time": "2026-11-20T03:00:00",
+          "last_valid_time": "2026-11-21T00:00:00",
+          "provider_total": 1.1,
+          "unweighted_sum": 1.1,
+          "sum_matches": true,
+          "chart_matches": 8,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "3.0": 7
+          }
+        },
+        {
+          "forecast_date": "2026-11-21T00:00:00",
+          "point_count": 4,
+          "first_valid_time": "2026-11-21T06:00:00",
+          "last_valid_time": "2026-11-22T00:00:00",
+          "provider_total": 6.7,
+          "unweighted_sum": 6.7,
+          "sum_matches": true,
+          "chart_matches": 4,
+          "chart_mismatches": 0,
+          "chart_absent": 0,
+          "within_day_steps_hours": {
+            "6.0": 3
+          }
+        },
+        {
+          "forecast_date": "2026-11-22T00:00:00",
+          "point_count": 4,
+          "first_valid_time": "2026-11-22T06:00:00",
+          "last_valid_time": "2026-11-23T00:00:00",
+          "provider_total": 4.3,
+          "unweighted_sum": 4.3,
+          "sum_matches": true,
+          "chart_matches": 3,
+          "chart_mismatches": 0,
+          "chart_absent": 1,
+          "within_day_steps_hours": {
+            "6.0": 3
+          }
+        }
+      ]
+    }
+  ]
+}

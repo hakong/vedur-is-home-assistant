@@ -101,10 +101,19 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS):
                         ("humidity", "humidity"),
                         ("wind_speed", "windSpeed"),
                         ("wind_direction", "windDirection"),
+                        ("precipitation", "precipitation"),
                     ):
                         value = getattr(point, field).value
                         assert value is None or value == row[key], (
                             "Value lacks same-point source lineage"
+                        )
+                    rain = point.precipitation
+                    if rain.value is not None:
+                        assert (rain.end - rain.start).total_seconds() == 3600
+                        assert (
+                            row["model"]
+                            == sources[station][rain.start]["model"]
+                            == "ig"
                         )
                 assert all(
                     (b.time - a.time).total_seconds() == 3600

@@ -247,8 +247,13 @@ with captured and synthetic regressions before HA forecast presentation.
 
 November 15: [7B parser/cache complete](research/FORECAST_PARSER.md), including
 4,032 complete archived-response replays and independent check/content expiry.
-No forecast entities deployed. Next: 7C precipitation semantics; transport,
+No forecast entities deployed. Follow-up: 7C precipitation semantics; transport,
 scheduled expiry and forecast-only HA presentation still need acceptance.
+
+November 15: [7C1 forecast precipitation](research/FORECAST_PRECIPITATION.md)
+validates amounts against archived chart responses and provider page sums. Only
+adjacent whole-hour IG intervals are admitted by the parser; first/gapped/model
+transition periods stay unknown. No rates, daily totals or HA exposure added.
 
 For forecasts, examine location/model/run identity, valid times, changing step
 sizes, overlapping products, conditions and revisions. Explore HA forecast support
@@ -322,8 +327,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 7C, investigate precipitation interval semantics independently.
-The bounded forecast parser/cache is complete; HA forecast transport, scheduled
+Next step: milestone 7C2, investigate observed precipitation and publication timing.
+Forecast hourly amounts are narrowly admitted; HA forecast transport, scheduled
 expiry and presentation still need validation. Investigate provider daily
 summaries before deriving ours.
 Production deployment and release remain explicit approval points.

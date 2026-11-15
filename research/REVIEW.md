@@ -152,8 +152,21 @@ No HA forecast entity/client/timers yet, and no production/pilot/collector chang
 253 tests pass in offline pinned HA 2026.11.0, including 32 new regressions;
 changed Python files pass Ruff. Existing resource/framework warnings remain.
 
-Next: 7C precipitation intervals; probability and pressure reference remain
-unverified. Before HA forecast exposure, add tested transport/backoff, expiry
+Latest handoff November 15: [7C1 forecast precipitation complete](FORECAST_PRECIPITATION.md).
+All 40,320 chart polls classified; two saved provider pages corroborate interval
+amounts through unweighted daily sums. Those pages extend one midnight point
+beyond each chart and may have only a partial first day. Admit only adjacent
+whole-hour IG amounts, with explicit start/end; unknown periods/values stay
+unknown. No rates, totals, probability, model-gap expansion or HA rain entity.
+Rain revisions now affect the cache; predecessor trimming/restoration does not
+falsely renew its lease. All 4,032 archived forecast polls replay successfully with
+rain lineage/interval assertions and unchanged availability. 270 tests pass,
+changed Python passes Ruff; existing framework/resource warnings remain.
+Production, pilot and collector are unchanged; local commits only.
+
+Next: 7C2 observed precipitation, including receipt-time completeness and delayed
+publication; probability and forecast pressure reference remain unverified.
+Before HA forecast exposure, add tested transport/backoff, expiry
 scheduling and honest forecast-only presentation. The bounded observation scope
 still defers slower/unreviewed stations and statistics. Locations/geographic
 alerts remain milestone 8.

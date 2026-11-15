@@ -80,10 +80,19 @@ Verification: **253 tests passed**, including 32 new parser/cache regressions, i
 the pinned HA 2026.11.0 image with external networking disabled. Changed Python
 files pass Ruff. Existing framework/research resource warnings remain.
 
+## Follow-up
+
+[7C1](FORECAST_PRECIPITATION.md) now admits amounts in mm for adjacent whole-hour
+IG forecast points. The initial precipitation exclusion above describes 7B.
+Validated IG rain revisions count as content changes, independently of whether a
+preceding point currently establishes the interval. Trimming/restoring that
+context cannot renew the lease. The replay now checks amount lineage/boundaries
+too, with unchanged availability and content-change gaps.
+
 ## Next
 
-7C: establish precipitation intervals/units independently; retain unknown where
-the evidence cannot establish a contract. Before HA exposure, implement and test
+7C2: establish observed precipitation intervals/units independently; retain unknown
+where the evidence cannot establish a contract. Before HA exposure, implement and test
 transport/backoff, independent expiry scheduling and forecast-only presentation
 (including no measured-looking future current state). Audit provider daily
 summaries before choosing them or deriving our own. No production changes,

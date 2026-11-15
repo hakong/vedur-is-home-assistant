@@ -51,7 +51,7 @@ def synthetic(hours=8):
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
 class ForecastParserTests(unittest.TestCase):
-    def test_captured_overlap_preserves_units_source_and_no_rain_contract(self):
+    def test_captured_overlap_preserves_units_source_and_unknown_first_rain_period(self):
         batch = parse_forecast(EXAMPLES["overlap"]["rows"], 1474)
         self.assertEqual(batch.station_id, 1474)
         self.assertEqual(batch.source, "gottvedur_highchart")
@@ -65,7 +65,8 @@ class ForecastParserTests(unittest.TestCase):
         self.assertEqual(point.humidity.value, 98)
         self.assertEqual(point.condition.value, "rainy")
         self.assertEqual(point.condition.raw, "LightRain")
-        self.assertFalse(hasattr(point, "precipitation"))
+        self.assertIsNone(point.precipitation.value)
+        self.assertEqual(point.precipitation.status, "no_previous_point")
         self.assertFalse(hasattr(point, "pressure"))
 
     def test_captured_model_boundary_retains_spacing_and_null(self):
@@ -319,7 +320,7 @@ class ForecastCacheTests(unittest.TestCase):
         data = copy.deepcopy(self.data)
         for row in data["today"]:
             row["pressure"] = 999
-            row["precipitation"] = 42
+        data["today"][0]["precipitation"] = 42
         data["today"][0]["temperature"] = 15
         self.update(data, seconds=3900, sequence=1)
         self.assertEqual(self.view(3900).content_changed_at, START)

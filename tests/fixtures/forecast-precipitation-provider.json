@@ -1,0 +1,24 @@
+{
+  "checked_date": "2026-11-15",
+  "ui": {
+    "url": "https://static.vedur.is/production-assets/vedur/22da3ba611450cceb291be3b12808aadf9140f2e/vedur/_next/static/chunks/3l1j276zsqxbz.js",
+    "body_sha256": "d65c5ad4b9600acdffdc8546a2c6fae8cc6ccba12dfb7a09cb0c49d2e0544b2f",
+    "local_raw_path": "config/forecast-ui-22da3ba6.js",
+    "module_id": 114893,
+    "unit_formatter": "(e,t,i)=>{let n=i(\"highchart.unit.mm/hr\"),r=e[t],a=e[t-1]??e[t+1];if(!r||!a)return n;let s=Math.round(Math.abs(r.x-a.x)/36e5);return s>1?n.replace(\"/\",`/${s}`):n}",
+    "interpretation": "UI labels raw precipitation by preceding point spacing; first uses next point, isolated defaults to mm/hr. This is display code, not an explicit backend interval guarantee."
+  },
+  "station_api": {
+    "url": "https://www.gottvedur.is/api/forecasts/station/?stationId=1474",
+    "body_sha256": "64adfc2d94cadd6eaca6d304282b9684cc8e99182531cf703b63ee16383f814a",
+    "local_raw_path": "config/forecast-station-1474-2026-11-15.json",
+    "stationId": 1474,
+    "keys": ["stationName", "stationDisplayName", "stationId", "isVirtual", "hasObservations", "stationCoordinates", "dailyForecasts"],
+    "interpretation": "Public structured daily-summary endpoint discovered in provider UI; no model issue time or precipitation probability in this captured response. Not adopted as another runtime source."
+  },
+  "historical_help": {
+    "url": "https://www.vedur.is/vedur/frodleikur/greinar/nr/841",
+    "section": "Urkomuspar",
+    "interpretation": "Describes map precipitation as accumulated amounts over 1-hour Harmonie and 3-/6-hour ECM-is periods. Historical corroboration, not a current highChart API specification or model schedule."
+  }
+}
