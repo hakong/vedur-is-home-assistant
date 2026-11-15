@@ -13,9 +13,9 @@ from .forecast import SOURCE, ForecastCache
 
 
 class ForecastCoordinator:
-    def __init__(self, hass, entry, api, gate):
-        self.hass, self.entry, self.api, self.gate = hass, entry, api, gate
-        self.station_id = entry.data["station_id"]
+    def __init__(self, hass, station_id, api, gate):
+        self.hass, self.api, self.gate = hass, api, gate
+        self.station_id = station_id
         self.cache = ForecastCache(self.station_id)
         self.now = lambda: datetime.now(UTC)
         self.monotonic = hass.loop.time
@@ -88,8 +88,8 @@ class ForecastCoordinator:
 
     def _poll_due(self):
         if not self._stopped:
-            self.entry.async_create_background_task(
-                self.hass, self.async_refresh(), "Vedur forecast poll"
+            self.hass.async_create_background_task(
+                self.async_refresh(), "Vedur forecast poll"
             )
 
     async def async_refresh(self):
@@ -102,8 +102,8 @@ class ForecastCoordinator:
             self._tick()
             self._schedule()
             return
-        self._task = self.entry.async_create_background_task(
-            self.hass, self._fetch(), "Vedur forecast request"
+        self._task = self.hass.async_create_background_task(
+            self._fetch(), "Vedur forecast request"
         )
         await asyncio.shield(self._task)
 

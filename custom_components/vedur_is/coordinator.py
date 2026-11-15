@@ -24,10 +24,9 @@ class RequestGate:
 class TemperatureCoordinator:
     """Observation pilot coordinator; separate field states share one request."""
 
-    def __init__(self, hass, entry, api, gate):
+    def __init__(self, hass, station_id, api, gate):
         self.hass = hass
-        self.entry = entry
-        self.station_id = entry.data["station"]["station"]
+        self.station_id = station_id
         self.api = api
         self.gate = gate
         self.states = {field: MeasurementState() for field in FIELDS}
@@ -101,8 +100,8 @@ class TemperatureCoordinator:
 
     def _poll_due(self):
         if not self._stopped:
-            self.entry.async_create_background_task(
-                self.hass, self.async_refresh(), "Vedur observation poll"
+            self.hass.async_create_background_task(
+                self.async_refresh(), "Vedur observation poll"
             )
 
     async def async_refresh(self):
@@ -115,8 +114,8 @@ class TemperatureCoordinator:
             self._publish()
             self._schedule_poll()
             return
-        self._task = self.entry.async_create_background_task(
-            self.hass, self._fetch(), "Vedur observation request"
+        self._task = self.hass.async_create_background_task(
+            self._fetch(), "Vedur observation request"
         )
         await asyncio.shield(self._task)
 

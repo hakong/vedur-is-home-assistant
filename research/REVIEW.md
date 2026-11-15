@@ -182,7 +182,16 @@ location support. No private location data, new requests or deployment added.
 Final full suite: 305 tests pass in offline HA 2026.11.0; changed Python passes
 Ruff. Existing HA/research resource warnings remain.
 
-Next: milestone 8B runtime sharing and Home/person/tracker entities. Broader observation stations,
+Subsequent handoff November 15: [8B1 shared station runtime](LOCATION_POLICY.md#8b1-shared-station-runtime)
+is wired to fixed observation/forecast entries. Multiple consumers share one
+request/cache; unloading one cannot stop another. Final release drops data but
+retains backoff, and joining/reloading cannot renew measurement/content age.
+Cancellation, teardown races, setup/unload failures and actual HA entry reloads
+are tested. No location entities/subscriptions, new stations or deployment added.
+322 tests pass in offline HA 2026.11.0; changed Python passes Ruff. Existing
+framework/research resource warnings remain. Local commit only.
+
+Next: milestone 8B2 Home/person/tracker adapters and entities. Broader observation stations,
 statistics, location-filtered alerts and milestone 9 live/browser/migration checks
 remain. Daily/longer-period rain, probability and forecast pressure are deferred.
 

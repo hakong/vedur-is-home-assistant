@@ -413,6 +413,65 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.coordinator.async_refresh()
         await self.hass.async_block_till_done()
 
+    async def test_shared_observations_survive_entry_reload_without_rejuvenation(self):
+        from custom_components.vedur_is import station_runtime
+        from custom_components.vedur_is.location import OBSERVATIONS
+
+        await self.setup_pilot()
+        lease = await station_runtime(self.hass).acquire(OBSERVATIONS, 1474)
+        original = self.coordinator
+        sample = original.state.sample
+        ids = dict(self.ids)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertIs(self.entry.runtime_data, original)
+        self.assertIs(original.state.sample, sample)
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(self.sensor().state, "5.125")
+        self.assertEqual(
+            {
+                entity.unique_id.rsplit("official_aws_10min_", 1)[1]: entity.entity_id
+                for entity in er.async_entries_for_config_entry(
+                    er.async_get(self.hass), self.entry.entry_id
+                )
+            },
+            ids,
+        )
+        original.now = lambda: sample.expires_at + 1
+        original._publish()
+        self.assertEqual(self.sensor().state, "unavailable")
+        self.assertEqual(self.sensor("data_status").state, "stale")
+        self.assertEqual(len(self.requests), 1)
+        await lease.release()
+        self.assertFalse(original._stopped, "Fixed entry still owns observations")
+
+    async def test_entry_unload_does_not_cancel_other_observation_consumers_request(
+        self,
+    ):
+        from custom_components.vedur_is import station_runtime
+        from custom_components.vedur_is.location import OBSERVATIONS
+
+        await self.setup_pilot()
+        lease = await station_runtime(self.hass).acquire(OBSERVATIONS, 1474)
+        self.block = asyncio.Event()
+        self.coordinator.gate.next_allowed = 0
+        refresh = asyncio.create_task(self.coordinator.async_refresh())
+        for _ in range(100):
+            if len(self.requests) == 2:
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual(len(self.requests), 2)
+        await self.hass.config_entries.async_unload(self.entry.entry_id)
+        self.assertFalse(self.coordinator._stopped)
+        self.assertFalse(self.coordinator.listeners)
+        self.assertFalse(refresh.done())
+        self.block.set()
+        await refresh
+        self.assertEqual(lease.coordinator.state.sample.value, 5.125)
+        await lease.release()
+        self.assertTrue(self.coordinator._stopped)
+        self.assertTrue(self.coordinator._poll.cancelled())
+
     async def test_raw_http_to_three_sensors_units_and_identity(self):
         await self.setup_pilot()
         self.assertEqual(self.sensor().state, "5.125")

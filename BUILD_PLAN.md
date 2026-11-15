@@ -290,6 +290,12 @@ explicit overrides and rejection of superseded-location results. This is a pure
 policy boundary, not HA location entities. Next: 8B runtime sharing, source
 subscriptions and raw-to-HA movement/expiry acceptance.
 
+November 15: [8B1 shared runtime](research/LOCATION_POLICY.md#8b1-shared-station-runtime)
+connects fixed entries to reference-counted station/product coordinators, with
+cancellation, reload, expiry and request-sharing tests. Next bounded task: 8B2
+Home/person/tracker source adapters and entities; do not treat shared-runtime tests
+as evidence that movement and real source subscriptions already work.
+
 For Home, people and selected trackers, revisit the earlier feasibility study.
 Explore selection/fallback policies, distance and terrain limitations, missing
 coordinates, zone handling, movement, request races and shared locations. Consider

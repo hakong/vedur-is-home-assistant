@@ -43,9 +43,34 @@ dateline and antipodal points. No private Home/GPS data is committed.
 Final verification: **305 tests pass** in offline HA 2026.11.0; changed Python
 passes Ruff. Existing HA/research resource warnings remain.
 
-Next bounded task: **8B runtime adapter**. Resolve actual HA location sources,
+## 8B1: Shared station runtime
+
+November 15: fixed observation and forecast entries now acquire a reference-counted
+station/product runtime. This is the first part of 8B, not dynamic entities yet.
+
+- Concurrent consumers share startup, cache, polling, expiry and request backoff.
+  Observations and forecasts never share a cache, even for the same station ID.
+- Unloading/reloading one entry cannot stop another consumer's request. Reload
+  reuses existing data only while another owner remains; original age is unchanged.
+- Final release cancels requests/timers and drops the cache. The request gate
+  survives within the HA process, including Retry-After. A subsequent owner can
+  therefore remain unavailable until the quiet interval ends, rather than fetch
+  too soon or restore a value with a false fresh timestamp.
+- Cancelled startup/teardown, failed platform setup and HA shutdown clean up
+  ownership; a replacement waits for previous teardown. Only reviewed IDs are
+  admitted. No new station coverage, private coordinates or external calls added.
+
+Validation adds synthetic concurrency/cancellation tests and loopback HTTP-to-HA
+entry reload/unload tests for both products. Existing captured-response forecast
+action and observation tests also run through the new runtime. This does not yet
+test actual people moving: there are no location entities or subscriptions wired.
+Full suite: **322 tests pass** in offline HA 2026.11.0 (17 added); changed Python
+passes Ruff. Existing HA/research resource warnings remain. No pilot, production,
+collector, GitHub or release changes.
+
+Next bounded task: **8B2 location adapter**. Resolve actual HA location sources,
 subscribe to movement/availability/zone changes, invalidate old states before
-awaiting work, and share/refcount station coordinators. Feed candidate eligibility
+awaiting work, and acquire/release the shared station runtime. Feed candidate eligibility
 only from reviewed product support; do not turn the full saved research catalogue
 into implicit nationwide support. Test movement, outages, expiry, request races,
 multiple people sharing a station, overrides, unload/reload and restart through

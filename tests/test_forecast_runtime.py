@@ -359,3 +359,54 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("humidity", row)
         self.assertNotIn("precipitation", row)
         self.assertEqual(row["temperature"], 9)
+
+    async def test_other_consumer_survives_entry_unload_and_reload(self):
+        from custom_components.vedur_is import station_runtime
+        from custom_components.vedur_is.location import FORECASTS
+
+        await self.setup_entry()
+        lease = await station_runtime(self.hass).acquire(FORECASTS, 1470)
+        original = self.c
+        entity_id = self.entity_id
+        self.assertIs(lease.coordinator, original)
+        self.assertEqual(len(self.requests), 1)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertIs(self.entry.runtime_data, original)
+        self.assertFalse(original._stopped)
+        self.assertEqual(self.hass.states.get(entity_id).state, "unknown")
+        self.assertEqual(len(self.requests), 1)
+        await self.hass.config_entries.async_unload(self.entry.entry_id)
+        self.assertFalse(original._stopped)
+        self.assertFalse(original.listeners, "Unloaded entities must unsubscribe")
+        await self.fetch()
+        self.assertEqual(len(self.requests), 2)
+        await lease.release()
+        self.assertTrue(original._stopped)
+
+    async def test_platform_setup_failure_releases_ownership(self):
+        from custom_components.vedur_is import station_runtime
+
+        await self.setup_entry()
+        await self.hass.config_entries.async_unload(self.entry.entry_id)
+        with patch.object(
+            self.hass.config_entries,
+            "async_forward_entry_setups",
+            side_effect=RuntimeError("synthetic platform failure"),
+        ):
+            await self.hass.config_entries.async_setup(self.entry.entry_id)
+        self.assertFalse(station_runtime(self.hass)._slots)
+        self.assertTrue(self.entry.runtime_data._stopped)
+        self.assertFalse(self.hass.data["vedur_is"]["station_leases"])
+
+    async def test_failed_unload_does_not_release_live_entities(self):
+        from custom_components.vedur_is import async_unload_entry, station_runtime
+
+        await self.setup_entry()
+        with patch.object(
+            self.hass.config_entries, "async_unload_platforms", return_value=False
+        ):
+            self.assertFalse(await async_unload_entry(self.hass, self.entry))
+        self.assertFalse(self.c._stopped)
+        self.assertEqual(len(station_runtime(self.hass)._slots), 1)
+        self.assertEqual(len(await self.forecasts()), 2)

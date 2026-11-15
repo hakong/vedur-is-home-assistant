@@ -10,12 +10,36 @@ from .api import OfficialApi
 from .cap_api import CapApi
 from .cap_coordinator import CapCoordinator
 from .const import DOMAIN
-from .coordinator import RequestGate, TemperatureCoordinator
+from .coordinator import RequestGate
 from .forecast_api import ForecastApi
-from .forecast_coordinator import ForecastCoordinator
+from .location import FORECASTS, OBSERVATIONS
+from .station_runtime import StationRuntime
 from .stations import FORECAST_STATIONS, PILOT_STATIONS
 
 PLATFORMS = [Platform.SENSOR]
+
+
+def station_runtime(hass):
+    """Share requests across fixed entries and future dynamic-location consumers."""
+    shared = hass.data.setdefault(DOMAIN, {})
+    if "station_runtime" not in shared:
+        session = async_get_clientsession(hass)
+        shared["station_runtime"] = StationRuntime(
+            hass, OfficialApi(session), ForecastApi(session)
+        )
+    return shared["station_runtime"]
+
+
+async def _setup_station(hass, entry, product, station_id, platforms):
+    lease = await station_runtime(hass).acquire(product, station_id)
+    entry.runtime_data = lease.coordinator
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, platforms)
+    except BaseException:
+        await lease.release()
+        raise
+    hass.data[DOMAIN].setdefault("station_leases", {})[entry.entry_id] = lease
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -31,23 +55,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             or entry.data["station_id"] not in FORECAST_STATIONS
         ):
             raise ConfigEntryError("Invalid forecast pilot entry")
-        gate = (
-            hass.data.setdefault(DOMAIN, {})
-            .setdefault("forecast_gates", {})
-            .setdefault(entry.data["station_id"], RequestGate())
+        return await _setup_station(
+            hass,
+            entry,
+            FORECASTS,
+            entry.data["station_id"],
+            [Platform.WEATHER, Platform.SENSOR],
         )
-        entry.runtime_data = coordinator = ForecastCoordinator(
-            hass, entry, ForecastApi(async_get_clientsession(hass)), gate
-        )
-        try:
-            await coordinator.start()
-            await hass.config_entries.async_forward_entry_setups(
-                entry, [Platform.WEATHER, Platform.SENSOR]
-            )
-        except BaseException:
-            await coordinator.stop()
-            raise
-        return True
     if (
         set(entry.data) == {"cap_pilot", "language"}
         and entry.data["cap_pilot"] == 1
@@ -74,21 +88,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         or set(entry.data) != {"research_pilot", "station"}
     ):
         raise ConfigEntryError("This research branch cannot load production entries")
-    gate = (
-        hass.data.setdefault(DOMAIN, {})
-        .setdefault("request_gates", {})
-        .setdefault(entry.data["station"]["station"], RequestGate())
+    return await _setup_station(
+        hass, entry, OBSERVATIONS, entry.data["station"]["station"], PLATFORMS
     )
-    entry.runtime_data = coordinator = TemperatureCoordinator(
-        hass, entry, OfficialApi(async_get_clientsession(hass)), gate
-    )
-    try:
-        await coordinator.start()
-        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    except BaseException:
-        await coordinator.stop()
-        raise
-    return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -101,6 +103,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         else PLATFORMS
     )
     if await hass.config_entries.async_unload_platforms(entry, platforms):
-        await entry.runtime_data.stop()
+        lease = (
+            hass.data.get(DOMAIN, {})
+            .get("station_leases", {})
+            .pop(entry.entry_id, None)
+        )
+        if lease is not None:
+            await lease.release()
+        else:
+            await entry.runtime_data.stop()
         return True
     return False
