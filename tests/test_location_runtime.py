@@ -1,0 +1,652 @@
+"""Offline HTTP-to-HA location tests. Movement/failures are synthetic.
+
+Observation rows preserve archived station IDs/times; 1470 forecast rows are
+captured. Other forecast locations use explicitly synthetic envelopes/points.
+All coordinates are public station coordinates, never private person GPS.
+"""
+
+import asyncio
+import copy
+import json
+import tempfile
+import unittest
+from collections import Counter
+from datetime import timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+from tests.test_forecast import HA_AVAILABLE, START, payload, synthetic
+
+if HA_AVAILABLE:
+    from aiohttp import ClientSession, web
+    from homeassistant import bootstrap, loader
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.vedur_is.coordinator import TemperatureCoordinator
+    from custom_components.vedur_is.forecast_coordinator import ForecastCoordinator
+    from custom_components.vedur_is.location import FORECASTS, OBSERVATIONS
+    from custom_components.vedur_is.stations import (
+        FORECAST_STATIONS,
+        PILOT_STATIONS,
+        STATION_LOCATIONS,
+    )
+
+ROOT = Path(__file__).resolve().parents[1]
+BASIC = json.loads((ROOT / "tests/fixtures/basic-observations.json").read_text())
+RAIN = json.loads(
+    (ROOT / "tests/fixtures/forecast-precipitation-evidence.json").read_text()
+)["archive"]["wet_ig_1h"]
+
+
+@unittest.skipUnless(HA_AVAILABLE, "Run in pinned HA container")
+class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        Path(self.temp.name, "custom_components").symlink_to(
+            ROOT / "custom_components", target_is_directory=True
+        )
+        self.hass = HomeAssistant(self.temp.name)
+        loader.async_setup(self.hass)
+        self.wall = START
+        self.requests = Counter()
+        self.blocks, self.failures = {}, {}
+        self.observations = {
+            sid: [
+                copy.deepcopy(
+                    next(
+                        e["row"]
+                        for e in BASIC["examples"]
+                        if e["row"]["station"] == sid
+                    )
+                )
+            ]
+            for sid in PILOT_STATIONS
+        }
+        self.forecasts = {sid: synthetic() for sid in FORECAST_STATIONS}
+        self.forecasts[1470] = copy.deepcopy(payload(RAIN["previous"], RAIN["point"]))
+        self.entries = []
+        app = web.Application()
+        app.router.add_get("/observations/aws/10min/latest", self.serve_observation)
+        app.router.add_get("/forecast", self.serve_forecast)
+        self.runner = web.AppRunner(app)
+        await self.runner.setup()
+        site = web.TCPSite(self.runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        await bootstrap.async_from_config_dict(
+            {"homeassistant": {"name": "Locations test", "country": "IS"}}, self.hass
+        )
+        self.session = ClientSession()
+        obs_init, forecast_init = (
+            TemperatureCoordinator.__init__,
+            ForecastCoordinator.__init__,
+        )
+
+        def init_obs(c, *args):
+            obs_init(c, *args)
+            c.now = lambda: self.wall.timestamp()
+            c.jitter = lambda: 0
+
+        def init_forecast(c, *args):
+            forecast_init(c, *args)
+            c.now = lambda: self.wall
+            c.jitter = lambda: 0
+
+        self.patches = [
+            patch(
+                "custom_components.vedur_is.api.BASE_URL", f"http://127.0.0.1:{port}"
+            ),
+            patch(
+                "custom_components.vedur_is.forecast_api.FORECAST_URL",
+                f"http://127.0.0.1:{port}/forecast",
+            ),
+            patch(
+                "custom_components.vedur_is.async_get_clientsession",
+                return_value=self.session,
+            ),
+            patch.object(TemperatureCoordinator, "__init__", init_obs),
+            patch.object(ForecastCoordinator, "__init__", init_forecast),
+        ]
+        for p in self.patches:
+            p.start()
+
+    async def asyncTearDown(self):
+        for event in self.blocks.values():
+            event.set()
+        await self.hass.async_stop(force=True)
+        await self.runner.cleanup()
+        await self.session.close()
+        for p in reversed(self.patches):
+            p.stop()
+        self.temp.cleanup()
+
+    async def serve(self, key, body):
+        self.requests[key] += 1
+        if event := self.blocks.get(key):
+            await event.wait()
+        return web.json_response(body, status=self.failures.get(key, 200))
+
+    async def serve_observation(self, request):
+        sid = int(request.query["station_id"])
+        return await self.serve((OBSERVATIONS, sid), self.observations[sid])
+
+    async def serve_forecast(self, request):
+        sid = int(request.query["stationId"])
+        return await self.serve((FORECASTS, sid), self.forecasts[sid])
+
+    def put(self, source, sid=1474, state="not_home", **attrs):
+        lat, lon = STATION_LOCATIONS[sid]
+        self.hass.states.async_set(
+            source,
+            state,
+            {
+                "latitude": lat,
+                "longitude": lon,
+                "friendly_name": "Public test location",
+                **attrs,
+            },
+        )
+
+    async def settle(self):
+        await self.hass.async_block_till_done()
+        for _ in range(5):
+            tasks = [
+                t
+                for e in self.entries
+                if hasattr(e, "runtime_data")
+                for t in e.runtime_data._work
+                if not t.done()
+            ]
+            if tasks:
+                await asyncio.wait_for(
+                    asyncio.gather(*tasks, return_exceptions=True), 5
+                )
+            await self.hass.async_block_till_done()
+
+    async def setup_location(self, source="zone.home", **overrides):
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        form = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "location"}
+        )
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {"source_entity_id": source, **overrides}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        entry = result["result"]
+        self.entries.append(entry)
+        await self.settle()
+        self.assertEqual(
+            len(
+                er.async_entries_for_config_entry(
+                    er.async_get(self.hass), entry.entry_id
+                )
+            ),
+            11,
+        )
+        return entry
+
+    def entity(self, entry, suffix):
+        prefix = f"location_{entry.data['source_entity_id']}_"
+        entity_id = next(
+            e.entity_id
+            for e in er.async_entries_for_config_entry(
+                er.async_get(self.hass), entry.entry_id
+            )
+            if e.unique_id == prefix + suffix
+        )
+        return self.hass.states.get(entity_id)
+
+    def temperature(self, entry):
+        return self.entity(entry, f"{OBSERVATIONS}_temperature")
+
+    def selection(self, entry, product=OBSERVATIONS):
+        return self.entity(entry, f"{product}_selection")
+
+    async def get_forecasts(self, entry):
+        entity = self.entity(entry, f"{FORECASTS}_hourly")
+        result = await self.hass.services.async_call(
+            "weather",
+            "get_forecasts",
+            {"entity_id": entity.entity_id, "type": "hourly"},
+            blocking=True,
+            return_response=True,
+        )
+        return result[entity.entity_id]["forecast"]
+
+    async def refresh(self, entry, product, sid):
+        c = entry.runtime_data._leases[(product, sid)].coordinator
+        c.gate.next_allowed = 0
+        await c.async_refresh()
+        await self.settle()
+
+    async def test_home_captured_observations_and_forecast_are_separate(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location(forecast_override="1470")
+        row = self.observations[1474][0]
+        temperature = self.temperature(entry)
+        self.assertEqual(float(temperature.state), row["t"])
+        self.assertEqual(temperature.attributes["station_id"], 1474)
+        self.assertIn(row["time"], temperature.attributes["observation_time"])
+        self.assertEqual(temperature.attributes["unit_of_measurement"], "°C")
+        self.assertEqual(
+            self.entity(entry, f"{OBSERVATIONS}_wind_speed").attributes[
+                "unit_of_measurement"
+            ],
+            "m/s",
+        )
+        weather = self.entity(entry, f"{FORECASTS}_hourly")
+        self.assertEqual(weather.state, "unknown")
+        self.assertNotIn("temperature", weather.attributes)
+        self.assertEqual(weather.attributes["forecast_station_id"], 1470)
+        rows = await self.get_forecasts(entry)
+        self.assertEqual(rows[1]["precipitation"], 0.2)
+        self.assertEqual(rows[1]["temperature"], 9)
+        self.assertEqual(
+            set(self.requests),
+            {(OBSERVATIONS, 1474), (OBSERVATIONS, 31475), (FORECASTS, 1470)},
+        )
+        for state in (temperature, weather, self.selection(entry)):
+            self.assertNotIn("latitude", state.attributes)
+            self.assertNotIn("longitude", state.attributes)
+
+    async def test_people_share_requests_unload_one_keeps_other(self):
+        self.put("person.first")
+        self.put("person.second")
+        first = await self.setup_location("person.first")
+        second = await self.setup_location("person.second")
+        before = dict(self.requests)
+        self.assertTrue(all(n == 1 for n in before.values()))
+        self.assertIs(
+            first.runtime_data.coordinator(OBSERVATIONS),
+            second.runtime_data.coordinator(OBSERVATIONS),
+        )
+        await self.hass.config_entries.async_unload(first.entry_id)
+        self.assertEqual(
+            float(self.temperature(second).state), self.observations[1474][0]["t"]
+        )
+        await self.refresh(second, OBSERVATIONS, 1474)
+        self.assertEqual(self.requests[(OBSERVATIONS, 1474)], 2)
+
+    async def test_tracker_moves_reuses_identity_and_drops_old_place_before_fetch(self):
+        self.put("device_tracker.route")
+        entry = await self.setup_location("device_tracker.route")
+        original = self.temperature(entry).entity_id
+        self.blocks[(OBSERVATIONS, 3470)] = asyncio.Event()
+        self.put("device_tracker.route", 3470)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        self.blocks[(OBSERVATIONS, 3470)].set()
+        await self.settle()
+        self.assertEqual(self.temperature(entry).entity_id, original)
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 3470)
+        self.assertEqual(
+            float(self.temperature(entry).state), self.observations[3470][0]["t"]
+        )
+
+    async def test_missing_invalid_and_unavailable_source_never_keep_old_weather(self):
+        self.put("person.first")
+        entry = await self.setup_location("person.first")
+        for state, attrs in (
+            ("unavailable", {"latitude": 64.07, "longitude": -21.91}),
+            ("unknown", {"latitude": 64.07, "longitude": -21.91}),
+            ("home", {"latitude": 64.07}),
+            ("not_home", {"latitude": "64.07", "longitude": -21.91}),
+            ("not_home", {}),
+        ):
+            self.hass.states.async_set("person.first", state, attrs)
+            await self.settle()
+            self.assertEqual(self.temperature(entry).state, "unavailable")
+            self.assertEqual(self.selection(entry).state, "invalid_location")
+            self.assertFalse(entry.runtime_data._leases)
+        self.hass.states.async_remove("person.first")
+        await self.settle()
+        self.assertEqual(self.selection(entry).state, "invalid_location")
+
+    async def test_person_zone_updates_and_ambiguous_names_but_tracker_no_zone_guess(
+        self,
+    ):
+        self.put("zone.work", state="0", friendly_name="Work")
+        self.hass.states.async_set("person.first", "Work")
+        person = await self.setup_location("person.first")
+        self.assertEqual(self.temperature(person).attributes["station_id"], 1474)
+        self.put("zone.work", 3470, state="0", friendly_name="Work")
+        await self.settle()
+        self.assertEqual(self.temperature(person).attributes["station_id"], 3470)
+        self.put("zone.duplicate", state="0", friendly_name="Work")
+        await self.settle()
+        self.assertEqual(self.selection(person).state, "invalid_location")
+        self.hass.states.async_set("device_tracker.route", "Work")
+        tracker = await self.setup_location("device_tracker.route")
+        self.assertEqual(self.selection(tracker).state, "invalid_location")
+
+    async def test_null_wind_does_not_switch_station_or_fill_from_neighbour(self):
+        self.observations[1474][0]["f"] = None
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        wind = self.entity(entry, f"{OBSERVATIONS}_wind_speed")
+        self.assertEqual(wind.state, "unknown")
+        self.assertEqual(wind.attributes["station_id"], 1474)
+        self.assertEqual(self.selection(entry).state, "nearest")
+
+    async def test_no_temperature_selects_close_backup_then_recovers(self):
+        original = self.observations[1474][0]["t"]
+        self.observations[1474][0]["t"] = None
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 31475)
+        self.assertEqual(self.selection(entry).state, "nearby_fallback")
+        self.assertEqual(self.selection(entry).attributes["nearest_station_id"], 1474)
+        self.observations[1474][0]["t"] = original
+        await self.refresh(entry, OBSERVATIONS, 1474)
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 1474)
+        self.assertEqual(self.selection(entry).state, "nearest")
+
+    async def test_expiry_switches_only_to_fresh_close_backup_without_poll(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        old = entry.runtime_data._leases[(OBSERVATIONS, 1474)].coordinator
+        self.wall += timedelta(minutes=15)
+        # Synthetic newer observation at backup, not a timestamp-edited capture claim.
+        self.observations[31475][0]["time"] = self.wall.isoformat()
+        await self.refresh(entry, OBSERVATIONS, 31475)
+        self.wall += timedelta(minutes=6)
+        before = dict(self.requests)
+        old._publish()
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 31475)
+        self.assertEqual(self.selection(entry).state, "nearby_fallback")
+        self.assertEqual(self.requests, before)
+
+    async def test_override_never_falls_back_and_out_of_range_does_not_fetch(self):
+        self.observations[1474][0]["t"] = None
+        self.put("zone.home", state="0")
+        entry = await self.setup_location(
+            observation_override="1474", forecast_override="3470"
+        )
+        self.assertEqual(self.selection(entry).state, "override_unavailable")
+        self.assertEqual(
+            self.selection(entry, FORECASTS).state, "override_out_of_range"
+        )
+        self.assertEqual(set(self.requests), {(OBSERVATIONS, 1474)})
+
+    async def test_far_away_location_never_uses_distant_station(self):
+        self.hass.states.async_set(
+            "person.first", "not_home", {"latitude": 51.5, "longitude": -0.1}
+        )
+        entry = await self.setup_location("person.first")
+        self.assertEqual(self.selection(entry).state, "out_of_range")
+        self.assertEqual(self.selection(entry, FORECASTS).state, "out_of_range")
+        self.assertFalse(self.requests)
+
+    async def test_late_response_after_move_cannot_restore_old_station(self):
+        self.put("zone.home", state="0")
+        home = await self.setup_location()
+        self.put("device_tracker.route")
+        tracker = await self.setup_location("device_tracker.route")
+        block = self.blocks[(OBSERVATIONS, 1474)] = asyncio.Event()
+        c = home.runtime_data.coordinator(OBSERVATIONS)
+        c.gate.next_allowed = 0
+        fetch = asyncio.create_task(c.async_refresh())
+        for _ in range(100):
+            if self.requests[(OBSERVATIONS, 1474)] == 2:
+                break
+            await asyncio.sleep(0.01)
+        self.put("device_tracker.route", 3470)
+        await self.settle()
+        self.assertEqual(self.temperature(tracker).attributes["station_id"], 3470)
+        block.set()
+        await fetch
+        await self.settle()
+        self.assertEqual(self.temperature(tracker).attributes["station_id"], 3470)
+        self.assertEqual(self.temperature(home).attributes["station_id"], 1474)
+
+    async def test_forecast_subscribers_invalidated_on_lost_location(self):
+        self.put("device_tracker.route")
+        entry = await self.setup_location("device_tracker.route")
+        weather = self.entity(entry, f"{FORECASTS}_hourly")
+        entity = self.hass.data["weather"].get_entity(weather.entity_id)
+        updates = []
+        unsub = entity.async_subscribe_forecast("hourly", updates.append)
+        self.addCleanup(unsub)
+        self.hass.states.async_remove("device_tracker.route")
+        await self.settle()
+        self.assertIsNone(updates[-1])
+        self.assertIsNone(await entity.async_forecast_hourly())
+        self.assertEqual(self.hass.states.get(weather.entity_id).state, "unavailable")
+
+    async def test_reconfigure_override_keeps_registry_and_duplicate_aborts(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        ids = {
+            e.entity_id
+            for e in er.async_entries_for_config_entry(
+                er.async_get(self.hass), entry.entry_id
+            )
+        }
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "reconfigure", "entry_id": entry.entry_id}
+        )
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {"observation_override": "31475", "forecast_override": "1470"},
+        )
+        self.assertEqual(result["type"], "abort")
+        await self.settle()
+        self.assertEqual(entry.data["observation_override"], 31475)
+        self.assertEqual(
+            ids,
+            {
+                e.entity_id
+                for e in er.async_entries_for_config_entry(
+                    er.async_get(self.hass), entry.entry_id
+                )
+            },
+        )
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "location"}
+        )
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"source_entity_id": "zone.home"}
+        )
+        self.assertEqual(result["reason"], "already_configured")
+
+    async def test_source_updates_same_station_do_not_refetch_or_rename(self):
+        self.put("device_tracker.route")
+        entry = await self.setup_location("device_tracker.route")
+        original = self.temperature(entry)
+        before = dict(self.requests)
+        for delta in (0.00001, 0.00002, 0.00003):
+            self.put(
+                "device_tracker.route",
+                latitude=STATION_LOCATIONS[1474][0] + delta,
+                friendly_name="Different destination",
+            )
+            await self.settle()
+        self.assertEqual(self.requests, before)
+        self.assertEqual(self.temperature(entry).entity_id, original.entity_id)
+        self.assertEqual(
+            self.temperature(entry).attributes["friendly_name"],
+            original.attributes["friendly_name"],
+        )
+
+    async def test_reload_without_other_owners_does_not_restore_values_as_fresh(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        old = entry.runtime_data
+        before = dict(self.requests)
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.settle()
+        self.assertTrue(old._stopped)
+        self.assertFalse(old.listeners)
+        self.assertFalse(old._leases)
+        self.assertEqual(self.requests, before)
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        self.assertTrue(
+            all(
+                s == "waiting"
+                for s in self.selection(entry).attributes["candidate_statuses"].values()
+            )
+        )
+
+    async def test_forecast_failure_does_not_change_observation_station(self):
+        self.forecasts[1474] = {"today": [], "nextDays": []}
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 1474)
+        self.assertEqual(self.selection(entry, FORECASTS).state, "nearby_fallback")
+        self.assertEqual(
+            self.selection(entry, FORECASTS).attributes["station_id"], 31475
+        )
+        self.assertEqual(len(await self.get_forecasts(entry)), 8)
+
+    async def test_weather_failure_retains_briefly_then_does_not_claim_freshness(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location(
+            observation_override="1474", forecast_override="1474"
+        )
+        original = self.temperature(entry).attributes["observation_time"]
+        self.failures[(OBSERVATIONS, 1474)] = 503
+        await self.refresh(entry, OBSERVATIONS, 1474)
+        self.assertEqual(self.temperature(entry).attributes["data_status"], "retained")
+        self.assertEqual(
+            self.temperature(entry).attributes["observation_time"], original
+        )
+        self.wall += timedelta(minutes=21)
+        entry.runtime_data._leases[(OBSERVATIONS, 1474)].coordinator._publish()
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        self.assertEqual(self.selection(entry).state, "override_unavailable")
+        self.assertEqual(
+            self.selection(entry).attributes["candidate_statuses"], {"1474": "stale"}
+        )
+
+    async def test_one_field_expires_without_erasing_fresh_temperature(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location(observation_override="1474")
+        c = entry.runtime_data.coordinator(OBSERVATIONS)
+        self.wall += timedelta(minutes=21)
+        self.observations[1474][0].update(time=self.wall.isoformat(), rh=None)
+        await self.refresh(entry, OBSERVATIONS, 1474)
+        self.assertEqual(self.temperature(entry).attributes["data_status"], "current")
+        humidity = self.entity(entry, f"{OBSERVATIONS}_humidity")
+        self.assertTrue(c.states["humidity"].sample.expired)
+        self.assertEqual(humidity.state, "unavailable")
+        self.assertEqual(self.selection(entry).state, "override")
+        details = self.selection(entry).attributes["field_statuses"]["humidity"]
+        self.assertEqual(details["status"], "stale")
+        self.assertIsNotNone(details["observation_time"])
+
+    async def test_cancel_pending_location_does_not_leak_request_or_restore_on_completion(
+        self,
+    ):
+        self.put("device_tracker.route")
+        block = self.blocks[(OBSERVATIONS, 3470)] = asyncio.Event()
+        entry = await self.setup_location("device_tracker.route")
+        self.put("device_tracker.route", 3470)
+        for _ in range(100):
+            if self.requests[(OBSERVATIONS, 3470)]:
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual(self.requests[(OBSERVATIONS, 3470)], 1)
+        self.hass.states.async_set("device_tracker.route", "unavailable")
+        await self.settle()
+        block.set()
+        await self.settle()
+        self.assertFalse(entry.runtime_data._leases)
+        self.assertFalse(entry.runtime_data._pending)
+        self.assertEqual(self.selection(entry).state, "invalid_location")
+        from custom_components.vedur_is import station_runtime
+
+        self.assertFalse(station_runtime(self.hass)._slots)
+
+    async def test_home_zone_changes_even_when_person_state_does_not(self):
+        self.put("zone.home", state="0")
+        self.hass.states.async_set("person.first", "home")
+        entry = await self.setup_location("person.first")
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 1474)
+        self.put("zone.home", 3470, state="0")
+        await self.settle()
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 3470)
+        self.hass.states.async_set("zone.home", "unavailable")
+        await self.settle()
+        self.assertEqual(self.selection(entry).state, "invalid_location")
+
+    async def test_reviewed_coordinates_equal_saved_public_catalogue(self):
+        rows = {
+            row["station_id"]: row
+            for row in json.loads((ROOT / "research/stations.json").read_text())
+        }
+        self.assertEqual(set(STATION_LOCATIONS), set(FORECAST_STATIONS))
+        for sid, coords in STATION_LOCATIONS.items():
+            self.assertEqual(coords, (rows[sid]["latitude"], rows[sid]["longitude"]))
+
+    async def test_restart_does_not_restore_old_location_or_values(self):
+        self.put("person.first")
+        entry = await self.setup_location("person.first")
+        ids = {
+            e.entity_id
+            for e in er.async_entries_for_config_entry(
+                er.async_get(self.hass), entry.entry_id
+            )
+        }
+        old = entry.runtime_data
+        await self.hass.async_start()
+        await self.hass.async_stop()
+        self.assertTrue(old._stopped)
+        self.assertFalse(old._leases)
+        self.hass = HomeAssistant(self.temp.name)
+        loader.async_setup(self.hass)
+        await bootstrap.async_from_config_dict(
+            {"homeassistant": {"name": "Restart locations test", "country": "IS"}},
+            self.hass,
+        )
+        self.entries = self.hass.config_entries.async_entries("vedur_is")
+        self.assertEqual(len(self.entries), 1)
+        await self.settle()
+        entry = self.entries[0]
+        self.assertEqual(
+            ids,
+            {
+                e.entity_id
+                for e in er.async_entries_for_config_entry(
+                    er.async_get(self.hass), entry.entry_id
+                )
+            },
+        )
+        self.assertEqual(self.selection(entry).state, "invalid_location")
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        for product, stations in (
+            (OBSERVATIONS, PILOT_STATIONS),
+            (FORECASTS, FORECAST_STATIONS),
+        ):
+            for sid in stations:
+                self.failures[(product, sid)] = 503
+        self.put("person.first")
+        await self.settle()
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        self.assertEqual(
+            self.selection(entry).attributes["candidate_last_results"]["1474"],
+            "http_503",
+        )
+
+    async def test_forecast_expiry_notifies_without_new_requests(self):
+        self.put("person.first")
+        entry = await self.setup_location("person.first", forecast_override="1474")
+        state = self.entity(entry, f"{FORECASTS}_hourly")
+        weather = self.hass.data["weather"].get_entity(state.entity_id)
+        updates = []
+        unsubscribe = weather.async_subscribe_forecast("hourly", updates.append)
+        self.addCleanup(unsubscribe)
+        before = dict(self.requests)
+        self.wall += timedelta(hours=1, seconds=1)
+        entry.runtime_data._leases[(FORECASTS, 1474)].coordinator._tick()
+        await self.hass.async_block_till_done()
+        self.assertIsNone(updates[-1])
+        self.assertEqual(self.selection(entry, FORECASTS).state, "override_unavailable")
+        self.assertEqual(self.requests, before)

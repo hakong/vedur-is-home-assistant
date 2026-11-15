@@ -1,0 +1,287 @@
+"""A location owns nearby product leases, never values from a previous location."""
+
+import asyncio
+from dataclasses import replace
+
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
+from homeassistant.core import callback, valid_entity_id
+
+from .location import (
+    FORECASTS,
+    LIMIT_KM,
+    MAX_FALLBACK_EXTRA_KM,
+    OBSERVATIONS,
+    Candidate,
+    Coordinates,
+    LocationBinding,
+    distance_km,
+    resolve_location,
+    select_station,
+)
+from .stations import FORECAST_STATIONS, PILOT_STATIONS, STATION_LOCATIONS
+
+PRODUCTS = {OBSERVATIONS: PILOT_STATIONS, FORECASTS: FORECAST_STATIONS}
+
+
+def valid_source(source):
+    return (
+        isinstance(source, str)
+        and valid_entity_id(source)
+        and (
+            source == "zone.home"
+            or source.split(".")[0] in {"person", "device_tracker"}
+        )
+    )
+
+
+def validate_entry(data):
+    return (
+        set(data)
+        == {
+            "location_pilot",
+            "source_entity_id",
+            "observation_override",
+            "forecast_override",
+        }
+        and type(data["location_pilot"]) is int
+        and data["location_pilot"] == 1
+        and valid_source(data["source_entity_id"])
+        and all(
+            value is None or (type(value) is int and value in stations)
+            for value, stations in (
+                (data["observation_override"], PILOT_STATIONS),
+                (data["forecast_override"], FORECAST_STATIONS),
+            )
+        )
+    )
+
+
+class LocationRuntime:
+    def __init__(self, hass, entry, pool):
+        self.hass, self.entry, self.pool = hass, entry, pool
+        self.source = entry.data["source_entity_id"]
+        self.overrides = {
+            OBSERVATIONS: entry.data["observation_override"],
+            FORECASTS: entry.data["forecast_override"],
+        }
+        self.bindings = {p: LocationBinding(p) for p in PRODUCTS}
+        self.listeners = set()
+        self.location = None
+        self._leases, self._unsubscribers, self._pending = {}, {}, {}
+        self._work = set()
+        self._wanted = set()
+        self._stopped = False
+        self._source_listener = None
+        self._shutdown_listener = None
+        self._catalogue = {
+            p: [
+                Candidate(
+                    sid, p, name, Coordinates(*STATION_LOCATIONS[sid]), True, False
+                )
+                for sid, name in stations.items()
+            ]
+            for p, stations in PRODUCTS.items()
+        }
+        self._publish()
+
+    def subscribe(self, listener):
+        self.listeners.add(listener)
+        return lambda: self.listeners.discard(listener)
+
+    def _task(self, coro):
+        # Cleanup must outlive cancellation of an entry's startup task.
+        task = self.hass.async_create_background_task(
+            coro, "Vedur location work", eager_start=False
+        )
+        self._work.add(task)
+        task.add_done_callback(self._work.discard)
+        return task
+
+    async def start(self):
+        self._source_listener = self.hass.bus.async_listen(
+            EVENT_STATE_CHANGED, self._source_changed
+        )
+        self._shutdown_listener = self.hass.bus.async_listen_once(
+            EVENT_HOMEASSISTANT_STOP, self._ha_stopping
+        )
+        self._resolve()
+
+    async def _ha_stopping(self, _event):
+        self._shutdown_listener = None
+        await self.stop()
+
+    @callback
+    def _source_changed(self, event):
+        entity_id = event.data.get("entity_id", "")
+        if entity_id == self.source or (
+            self.source.startswith("person.") and entity_id.startswith("zone.")
+        ):
+            self._resolve()
+
+    def _read_location(self):
+        state = self.hass.states.get(self.source)
+        if state is None:
+            return None
+        zones = (
+            {
+                s.entity_id: dict(s.attributes)
+                for s in self.hass.states.async_all("zone")
+                if s.state not in {"unknown", "unavailable"}
+            }
+            if self.source.startswith("person.")
+            else None
+        )
+        return resolve_location(state.state, dict(state.attributes), zones)
+
+    def _eligible_keys(self):
+        if self.location is None:
+            return set()
+        keys = set()
+        for product, candidates in self._catalogue.items():
+            ranked = sorted(
+                (distance_km(self.location, c.location), c.station_id)
+                for c in candidates
+            )
+            override = self.overrides[product]
+            for distance, sid in ranked:
+                if distance > LIMIT_KM[product]:
+                    continue
+                if override is not None:
+                    eligible = sid == override
+                else:
+                    eligible = distance - ranked[0][0] <= MAX_FALLBACK_EXTRA_KM
+                if eligible:
+                    keys.add((product, sid))
+        return keys
+
+    @callback
+    def _resolve(self):
+        if self._stopped:
+            return
+        location = self._read_location()
+        if location == self.location and all(
+            b.selection is not None for b in self.bindings.values()
+        ):
+            return
+        self.location = location
+        self._wanted = self._eligible_keys()
+        for key in set(self._pending) - self._wanted:
+            self._pending.pop(key).cancel()
+        for key in set(self._leases) - self._wanted:
+            self._unsubscribers.pop(key)()
+            lease = self._leases.pop(key)
+            self._task(lease.release())
+        # Withdraw previous-location state before any asynchronous acquisition.
+        self._publish()
+        for key in sorted(self._wanted - self._leases.keys() - self._pending.keys()):
+            self._pending[key] = self._task(self._acquire(key))
+
+    async def _acquire(self, key):
+        lease = None
+        try:
+            lease = await self.pool.acquire(*key)
+            if (
+                self._stopped
+                or key not in self._wanted
+                or self._pending.get(key) is not asyncio.current_task()
+            ):
+                return
+            self._leases[key] = lease
+            self._unsubscribers[key] = lease.coordinator.subscribe(self._publish)
+            lease = None
+            self._publish()
+        finally:
+            if self._pending.get(key) is asyncio.current_task():
+                self._pending.pop(key)
+            if lease is not None:
+                await lease.release()
+
+    def _selection(self, product):
+        candidates = []
+        for candidate in self._catalogue[product]:
+            lease = self._leases.get((product, candidate.station_id))
+            usable = False
+            if lease:
+                c = lease.coordinator
+                usable = (
+                    c.status in {"current", "retained"}
+                    if product == OBSERVATIONS
+                    else c.view.status in {"available", "retained"}
+                )
+            candidates.append(replace(candidate, usable=usable))
+        return select_station(
+            self.location, candidates, product, override=self.overrides[product]
+        )
+
+    @callback
+    def _publish(self):
+        if self._stopped:
+            return
+        for product, binding in self.bindings.items():
+            binding.update(self.location, self._selection(product))
+        for listener in tuple(self.listeners):
+            listener()
+
+    def coordinator(self, product):
+        # Recheck freshness at read time, even before the next timer callback.
+        selection = self._selection(product)
+        lease = self._leases.get(selection.request_key)
+        return lease.coordinator if lease else None
+
+    def attributes(self, product):
+        selection = self._selection(product)
+        station = selection.station
+        return {
+            "source_entity_id": self.source,
+            "source_product": product,
+            "selection_reason": selection.reason,
+            "station_id": station.station_id if station else None,
+            "station_name": station.name if station else None,
+            "station_distance_km": round(selection.distance_km, 2) if station else None,
+            "nearest_station_id": selection.nearest_station_id,
+            "nearest_station_distance_km": round(selection.nearest_distance_km, 2)
+            if selection.nearest_distance_km is not None
+            else None,
+            "candidate_statuses": {
+                **{str(sid): "waiting" for p, sid in self._wanted if p == product},
+                **{
+                    str(sid): (
+                        lease.coordinator.status
+                        if product == OBSERVATIONS
+                        else lease.coordinator.view.status
+                    )
+                    for (p, sid), lease in self._leases.items()
+                    if p == product
+                },
+            },
+            "candidate_last_results": {
+                str(sid): (
+                    lease.coordinator.state.latest_result
+                    if product == OBSERVATIONS
+                    else lease.coordinator.view.last_result
+                )
+                for (p, sid), lease in self._leases.items()
+                if p == product
+            },
+        }
+
+    async def stop(self):
+        if self._stopped:
+            return
+        self._stopped = True
+        if self._shutdown_listener:
+            self._shutdown_listener()
+            self._shutdown_listener = None
+        if self._source_listener:
+            self._source_listener()
+            self._source_listener = None
+        for task in self._pending.values():
+            task.cancel()
+        if self._work:
+            await asyncio.gather(*tuple(self._work), return_exceptions=True)
+        for unsubscribe in self._unsubscribers.values():
+            unsubscribe()
+        self._unsubscribers.clear()
+        leases, self._leases = self._leases, {}
+        await asyncio.gather(*(lease.release() for lease in leases.values()))
+        self.listeners.clear()

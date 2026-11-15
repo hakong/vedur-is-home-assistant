@@ -191,7 +191,19 @@ are tested. No location entities/subscriptions, new stations or deployment added
 322 tests pass in offline HA 2026.11.0; changed Python passes Ruff. Existing
 framework/research resource warnings remain. Local commit only.
 
-Next: milestone 8B2 Home/person/tracker adapters and entities. Broader observation stations,
+Subsequent handoff November 15: [8B2 location entities](LOCATION_POLICY.md#8b2-location-entities)
+implemented for explicitly selected Home/person/tracker sources. Eight measured
+sensors, separate hourly-only weather and two selection diagnostics per entry;
+setup/reconfigure overrides preserve identity. Only reviewed nearby candidates
+are polled, including bounded backups for automatic recovery; all requests shared.
+Movement invalidates old-place data before waiting, and subscriptions re-evaluate
+availability on expiry. HTTP-to-HA tests include real captured station values,
+synthetic movement/failure, missing coordinates/zones, sharing, expiry and restart.
+No browser/persistent pilot/production deployment, collector changes or GitHub push.
+346 tests pass in offline HA 2026.11.0; Ruff and changed-file formatting checks
+pass. Existing framework/research resource warnings remain. Local progress commit.
+
+Next: milestone 8 bounded acceptance review, then milestone 9 browser/live pilot. Broader observation stations,
 statistics, location-filtered alerts and milestone 9 live/browser/migration checks
 remain. Daily/longer-period rain, probability and forecast pressure are deferred.
 

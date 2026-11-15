@@ -296,6 +296,14 @@ cancellation, reload, expiry and request-sharing tests. Next bounded task: 8B2
 Home/person/tracker source adapters and entities; do not treat shared-runtime tests
 as evidence that movement and real source subscriptions already work.
 
+November 15: [8B2 location entities](research/LOCATION_POLICY.md#8b2-location-entities)
+connects selected Home/person/tracker sources to measured sensors and separate
+hourly forecasts, with explicit overrides and selection diagnostics. Real HA
+tests cover movement, bounded fallback, invalid coordinates, sharing, expiry and
+restart. Coverage remains the reviewed station set. Next: bounded milestone-8
+acceptance review, followed by milestone-9 browser and sustained pilot validation;
+no deployment authorization is implied.
+
 For Home, people and selected trackers, revisit the earlier feasibility study.
 Explore selection/fallback policies, distance and terrain limitations, missing
 coordinates, zone handling, movement, request races and shared locations. Consider

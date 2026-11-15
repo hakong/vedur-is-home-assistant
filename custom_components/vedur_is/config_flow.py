@@ -3,10 +3,16 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
+from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
+    SelectSelector,
+    SelectSelectorConfig,
+)
 
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
+from .location_runtime import valid_source
 from .stations import FORECAST_STATIONS, PILOT_STATIONS
 
 
@@ -17,7 +23,109 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
-            step_id="user", menu_options=["temperature", "forecast", "alerts"]
+            step_id="user",
+            menu_options=["temperature", "forecast", "location", "alerts"],
+        )
+
+    async def async_step_location(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            source = user_input.get("source_entity_id")
+            if not valid_source(source):
+                errors["base"] = "invalid_location_source"
+            else:
+                overrides = self._overrides(user_input)
+                if overrides is None:
+                    errors["base"] = "unsupported_station"
+                else:
+                    await self.async_set_unique_id(f"location_pilot_{source}")
+                    self._abort_if_unique_id_configured()
+                    state = self.hass.states.get(source)
+                    return self.async_create_entry(
+                        title="Home"
+                        if source == "zone.home"
+                        else state.name
+                        if state
+                        else source.split(".", 1)[1],
+                        data={
+                            "location_pilot": 1,
+                            "source_entity_id": source,
+                            **overrides,
+                        },
+                    )
+        fields = {
+            vol.Required("source_entity_id", default="zone.home"): EntitySelector(
+                EntitySelectorConfig(
+                    include_entities=[
+                        "zone.home",
+                        *(
+                            s.entity_id
+                            for s in self.hass.states.async_all()
+                            if valid_source(s.entity_id) and s.entity_id != "zone.home"
+                        ),
+                    ]
+                )
+            ),
+            **self._override_schema(),
+        }
+        return self.async_show_form(
+            step_id="location", data_schema=vol.Schema(fields), errors=errors
+        )
+
+    @staticmethod
+    def _overrides(user_input):
+        result = {}
+        for key, stations in (
+            ("observation_override", PILOT_STATIONS),
+            ("forecast_override", FORECAST_STATIONS),
+        ):
+            value = user_input.get(key, "auto")
+            if value != "auto" and value not in {str(s) for s in stations}:
+                return None
+            result[key] = None if value == "auto" else int(value)
+        return result
+
+    @staticmethod
+    def _override_schema(data=None):
+        data = data or {}
+        return {
+            vol.Required(
+                key, default=str(data[key]) if data.get(key) is not None else "auto"
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        {
+                            "value": "auto",
+                            "label": "Automatic (nearby reviewed stations)",
+                        },
+                        *(
+                            {"value": str(s), "label": name}
+                            for s, name in stations.items()
+                        ),
+                    ]
+                )
+            )
+            for key, stations in (
+                ("observation_override", PILOT_STATIONS),
+                ("forecast_override", FORECAST_STATIONS),
+            )
+        }
+
+    async def async_step_reconfigure(self, user_input=None):
+        entry = self._get_reconfigure_entry()
+        if entry.data.get("location_pilot") != 1:
+            return self.async_abort(reason="reconfigure_not_supported")
+        errors = {}
+        if user_input is not None:
+            overrides = self._overrides(user_input)
+            if overrides is None:
+                errors["base"] = "unsupported_station"
+            else:
+                return self.async_update_reload_and_abort(entry, data_updates=overrides)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(self._override_schema(entry.data)),
+            errors=errors,
         )
 
     async def async_step_forecast(self, user_input=None):

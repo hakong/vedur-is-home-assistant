@@ -13,6 +13,11 @@ PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("location_pilot") == 1:
+        from .location_entity import LocationForecast
+
+        async_add_entities([LocationForecast(entry)])
+        return
     async_add_entities([StationForecast(entry)])
 
 

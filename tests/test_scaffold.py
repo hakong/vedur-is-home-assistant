@@ -48,3 +48,25 @@ class ScaffoldTests(unittest.IsolatedAsyncioTestCase):
         ):
             with self.assertRaises(ConfigEntryError):
                 await async_setup_entry(None, SimpleNamespace(data=data))
+
+    async def test_location_entry_validation_cannot_be_bypassed(self):
+        base = {
+            "location_pilot": 1,
+            "source_entity_id": "zone.home",
+            "observation_override": None,
+            "forecast_override": None,
+        }
+        for update in (
+            {"location_pilot": True},
+            {"source_entity_id": "zone.work"},
+            {"source_entity_id": "sensor.temperature"},
+            {"source_entity_id": "person."},
+            {"source_entity_id": None},
+            {"observation_override": True},
+            {"observation_override": 1470},
+            {"forecast_override": "1474"},
+            {"forecast_override": 99999},
+            {"station_ids": [1474]},
+        ):
+            with self.assertRaises(ConfigEntryError):
+                await async_setup_entry(None, SimpleNamespace(data=base | update))

@@ -13,6 +13,7 @@ from .const import DOMAIN
 from .coordinator import RequestGate
 from .forecast_api import ForecastApi
 from .location import FORECASTS, OBSERVATIONS
+from .location_runtime import LocationRuntime, validate_entry
 from .station_runtime import StationRuntime
 from .stations import FORECAST_STATIONS, PILOT_STATIONS
 
@@ -45,6 +46,21 @@ async def _setup_station(hass, entry, product, station_id, platforms):
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Accept only explicit research entries; never reinterpret production data."""
     if entry.data == {"research_scaffold": True}:
+        return True
+    if "location_pilot" in entry.data:
+        if not validate_entry(entry.data):
+            raise ConfigEntryError("Invalid location pilot entry")
+        entry.runtime_data = runtime = LocationRuntime(
+            hass, entry, station_runtime(hass)
+        )
+        try:
+            await runtime.start()
+            await hass.config_entries.async_forward_entry_setups(
+                entry, [Platform.WEATHER, Platform.SENSOR]
+            )
+        except BaseException:
+            await runtime.stop()
+            raise
         return True
     if "forecast_pilot" in entry.data:
         if (
@@ -100,6 +116,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     platforms = (
         [Platform.WEATHER, Platform.SENSOR]
         if entry.data.get("forecast_pilot") == 1
+        or entry.data.get("location_pilot") == 1
         else PLATFORMS
     )
     if await hass.config_entries.async_unload_platforms(entry, platforms):

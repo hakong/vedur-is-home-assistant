@@ -1,8 +1,8 @@
 # Dynamic locations: selection boundary
 
-Milestone 8A, November 15, 2026. Pure selection and movement-guard code/tests;
-**not yet Home/person/tracker entities or network sharing**. Countrywide CAP
-remains independently implemented; no geographic alert filtering added.
+Milestone 8, November 15, 2026. The initial 8A selection policy is now connected
+to shared polling (8B1) and Home/person/tracker entities (8B2), described below.
+Countrywide CAP remains independent; no geographic alert filtering added.
 
 | Decision | Initial policy |
 | --- | --- |
@@ -68,14 +68,52 @@ Full suite: **322 tests pass** in offline HA 2026.11.0 (17 added); changed Pytho
 passes Ruff. Existing HA/research resource warnings remain. No pilot, production,
 collector, GitHub or release changes.
 
-Next bounded task: **8B2 location adapter**. Resolve actual HA location sources,
-subscribe to movement/availability/zone changes, invalidate old states before
-awaiting work, and acquire/release the shared station runtime. Feed candidate eligibility
-only from reviewed product support; do not turn the full saved research catalogue
-into implicit nationwide support. Test movement, outages, expiry, request races,
-multiple people sharing a station, overrides, unload/reload and restart through
-real HA entities. Do not persist raw person coordinates in diagnostics or logs.
+## 8B2: Location entities
 
-User-facing configuration and sustained/browser testing follow that adapter.
-The code here provides the selection/invalid-completion contract, not proof that
-those later runtime behaviours are already implemented.
+The setup menu now accepts one Home (`zone.home`), person or tracker source per
+entry. Source identity and entity names stay stable when the destination changes.
+The Reconfigure flow changes observation/forecast overrides without replacing
+entity identities. People are explicitly selected, not automatically discovered.
+
+| Output per location | Meaning |
+| --- | --- |
+| Eight measurement sensors | One selected observation station; existing units, periods and independent field freshness; no field filling |
+| Hourly weather entity | Separate selected forecast station; current condition/temperature remain unknown, not measured-looking forecasts |
+| Two selection diagnostics | Chosen/nearest stations and distances, fallback reason, candidate status/results; observation field statuses/times remain inspectable when values expire |
+
+State events resolve coordinates and person-zone changes. Losing a location or
+moving outside the old candidates withdraws their values before awaiting network
+work. Pending acquisitions are cancelled; task identity and current candidate
+membership reject superseded completions, including move-away-and-back races.
+Reading values rechecks freshness; station expiry callbacks can select a nearby
+usable backup without another request. Temperature remains the observation
+baseline: missing wind alone does not switch stations or borrow wind elsewhere.
+
+All candidates inside both distance limits are kept subscribed, including the
+nearest while a backup is selected, so recovery is detected. This intentionally
+costs background polling for the small eligible backup set, shared across all
+consumers. It does not poll the national catalogue. Explicit overrides poll only
+that station/product within its absolute cap. All other stations remain out of
+scope. Public coordinates are pinned from `research/stations.json`; refreshing
+and admitting a broader catalogue needs separate validation.
+
+Tests use real HA config flows, entities, registries, forecast actions, HTTP and
+restart. Captured observations retain station IDs/times; the 1470 forecast example
+is also captured. Other forecast locations, movements, revisions and failures
+are labelled synthetic. Coverage includes sharing, bounds/overrides, per-field
+expiry, no field mixing, independent forecast fallback, missing/ambiguous zones,
+unavailable trackers, late replies, cancellation, reconfiguration and restart.
+Raw person coordinates are neither stored in config entries nor exposed in
+weather diagnostics; selected-station metadata intentionally still reveals the
+weather location. No live person data is committed.
+
+Verification: **346 tests pass** in offline HA 2026.11.0 (24 added); changed code
+passes Ruff and formatting checks. Existing framework/research resource warnings
+remain. Source entity IDs are fixed per entry in this pilot; a source entity ID
+rename requires recreating its location entry, not automatic registry rebinding.
+
+Next: a bounded milestone-8 acceptance review, especially rapid move-away/back,
+setup failure/unload races and diagnostic completeness, then milestone-9 browser
+and sustained pilot acceptance with explicit deployment approval. No browser,
+persistent-pilot or production validation claimed for this increment. CAP
+geographic filtering/notifications and broader station coverage remain deferred.

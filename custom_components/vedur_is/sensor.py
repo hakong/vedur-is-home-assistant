@@ -62,6 +62,18 @@ STATUSES = [
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("location_pilot") == 1:
+        from .location import FORECASTS, OBSERVATIONS
+        from .location_entity import LocationObservation, LocationStatus
+
+        async_add_entities(
+            [
+                *(LocationObservation(entry, field) for field in FIELDS),
+                LocationStatus(entry, OBSERVATIONS),
+                LocationStatus(entry, FORECASTS),
+            ]
+        )
+        return
     if entry.data.get("forecast_pilot") == 1:
         from .forecast_sensor import ForecastStatus
 
