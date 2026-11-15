@@ -245,6 +245,11 @@ precipitation/daily summaries deferred. Newly found provider page summaries need
 their own audit; no forecast runtime added yet. Next bounded task: 7B parser/cache
 with captured and synthetic regressions before HA forecast presentation.
 
+November 15: [7B parser/cache complete](research/FORECAST_PARSER.md), including
+4,032 complete archived-response replays and independent check/content expiry.
+No forecast entities deployed. Next: 7C precipitation semantics; transport,
+scheduled expiry and forecast-only HA presentation still need acceptance.
+
 For forecasts, examine location/model/run identity, valid times, changing step
 sizes, overlapping products, conditions and revisions. Explore HA forecast support
 without manufacturing resolution or implying that forecast conditions were
@@ -317,7 +322,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 7B, implement the bounded forecast point parser/cache against
-the 7A evidence, including freshness limits before HA exposure. Keep precipitation
-as a separate task and investigate provider daily summaries before deriving ours.
+Next step: milestone 7C, investigate precipitation interval semantics independently.
+The bounded forecast parser/cache is complete; HA forecast transport, scheduled
+expiry and presentation still need validation. Investigate provider daily
+summaries before deriving ours.
 Production deployment and release remain explicit approval points.

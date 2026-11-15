@@ -1,0 +1,95 @@
+{
+  "cutoff_utc": "2026-11-12T10:47:55.556572+00:00",
+  "cache_seconds": 14400,
+  "check_seconds": 3600,
+  "method": "Full archived bodies, every poll, actual forecast parser/cache. Receipt-time replay; epoch elapsed time stands in for monotonic time. Counts are poll samples, not time-weighted uptime or meteorological accuracy. Numeric lineage, valid times, lease age and hourly spacing asserted. No HTTP/HA timers exercised.",
+  "stations": {
+    "1474": {
+      "polls": 1008,
+      "status_counts": {
+        "available": 1008
+      },
+      "result_counts": {
+        "success": 1008
+      },
+      "substantive_change_gap_hours": {
+        "count": 118,
+        "min": 0.2473253172222222,
+        "median": 2.250059194444445,
+        "p95": 3.249906058888889,
+        "max": 3.2500393341666665
+      },
+      "hourly_prefix_point_count": {
+        "count": 1008,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      }
+    },
+    "31475": {
+      "polls": 1008,
+      "status_counts": {
+        "available": 1008
+      },
+      "result_counts": {
+        "success": 1008
+      },
+      "substantive_change_gap_hours": {
+        "count": 118,
+        "min": 0.24735616500000002,
+        "median": 2.250011645,
+        "p95": 3.2497729291666664,
+        "max": 3.250083473611111
+      },
+      "hourly_prefix_point_count": {
+        "count": 1008,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      }
+    },
+    "3470": {
+      "polls": 1008,
+      "status_counts": {
+        "missing": 827,
+        "available": 181
+      },
+      "result_counts": {
+        "empty": 827,
+        "success": 181
+      },
+      "substantive_change_gap_hours": {
+        "count": 21,
+        "min": 0.7497174325000001,
+        "median": 2.2499957719444446,
+        "p95": 3.000100729166667,
+        "max": 3.0004121583333334
+      },
+      "hourly_prefix_point_count": {
+        "count": 181,
+        "min": 67,
+        "median": 69,
+        "p95": 70,
+        "max": 70
+      }
+    },
+    "3229": {
+      "polls": 1008,
+      "status_counts": {
+        "missing": 1008
+      },
+      "result_counts": {
+        "empty": 1008
+      },
+      "substantive_change_gap_hours": {
+        "count": 0
+      },
+      "hourly_prefix_point_count": {
+        "count": 0
+      }
+    }
+  },
+  "examples": {}
+}

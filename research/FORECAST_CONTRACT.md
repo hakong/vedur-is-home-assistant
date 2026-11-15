@@ -4,6 +4,9 @@ Milestone 7A, November 14, 2026. Completed study, not forecast runtime support.
 Milestone 6's bounded observation pilot needs no expansion before this work.
 Production, the collector and the running pilot are unchanged.
 
+November 15 follow-up: [7B parser/cache implemented and replayed](FORECAST_PARSER.md).
+The recommendations below record the original study; HA exposure remains pending.
+
 ## Decision
 
 Use **Gottvedur chart forecasts as a separate forecast product**, initially at

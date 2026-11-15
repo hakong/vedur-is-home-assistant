@@ -142,11 +142,21 @@ not a validated daily API; do not assume full-day boundaries from its names.
 Runtime, pilot and production remain unchanged. No collector expansion.
 221 tests passed in offline pinned HA 2026.11.0; changed Python passes Ruff.
 
-Next: 7B strict point parser/cache with actual-row and adversarial tests. Decide
-honest freshness/irregular-spacing/current-state presentation before HA weather
-entities. Keep precipitation as 7C; probability and model age remain unknown,
-not inferred. The bounded observation scope still defers slower/unreviewed
-stations and statistics. Locations/geographic alerts remain milestone 8.
+Latest handoff November 15: [7B forecast parser/cache complete](FORECAST_PARSER.md).
+4,032 full archived replies replay through the new code, without field filling.
+A trial two-hour content ceiling caused artificial gaps: substantive changes can
+be 3.25 hours apart. Adopt four hours without meaningful future-point changes and
+one hour without a successful check, independently. Same/trimmed replies cannot
+renew content age. Missing run time remains unknown; this cannot prove model age.
+No HA forecast entity/client/timers yet, and no production/pilot/collector changes.
+253 tests pass in offline pinned HA 2026.11.0, including 32 new regressions;
+changed Python files pass Ruff. Existing resource/framework warnings remain.
+
+Next: 7C precipitation intervals; probability and pressure reference remain
+unverified. Before HA forecast exposure, add tested transport/backoff, expiry
+scheduling and honest forecast-only presentation. The bounded observation scope
+still defers slower/unreviewed stations and statistics. Locations/geographic
+alerts remain milestone 8.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),
