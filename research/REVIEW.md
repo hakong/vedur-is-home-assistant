@@ -174,8 +174,15 @@ updates and expiry without polling. Current condition/temperature remain unknown
 not forecasts disguised as measurements. 291 tests pass, including real HTTP to
 HA actions; no persistent pilot, production, collector or GitHub changes.
 
-Next: milestone 8 dynamic-location selection and movement invalidation, followed
-by runtime sharing and Home/person/tracker entities. Broader observation stations,
+Subsequent handoff: [8A location policy](LOCATION_POLICY.md) implemented with 14
+tests. Standard coordinates/person-zone fallback, independent reviewed products,
+10/25 km limits, at most 2 km extra fallback, explicit overrides, sharing keys and
+generation checks for superseded-location results. This is not yet runtime HA
+location support. No private location data, new requests or deployment added.
+Final full suite: 305 tests pass in offline HA 2026.11.0; changed Python passes
+Ruff. Existing HA/research resource warnings remain.
+
+Next: milestone 8B runtime sharing and Home/person/tracker entities. Broader observation stations,
 statistics, location-filtered alerts and milestone 9 live/browser/migration checks
 remain. Daily/longer-period rain, probability and forecast pressure are deferred.
 

@@ -12,7 +12,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
 | 6 | Expand validated basic observations | Done: four-station pilot | [Eight fields, three providers, archived replay and 205 tests](research/BASIC_OBSERVATIONS.md); slower stations and statistics explicitly deferred |
 | 7 | Validate forecasts and precipitation separately | Done: bounded hourly forecast pilot | [HA forecast actions, expiry, units and 291 tests](research/FORECAST_PILOT.md); observed rain, longer intervals/daily/probability explicitly deferred |
-| 8 | Add dynamic locations and CAP alerts | Done: CAP pilot; locations deferred | [Countrywide alerts, captured-response lifecycle tests and live isolated HA validation](research/CAP_PILOT.md); no location filtering or notifications yet |
+| 8 | Add dynamic locations and CAP alerts | In progress: CAP pilot and location policy done | [Conservative selection and movement guards](research/LOCATION_POLICY.md); next: shared runtime and Home/person/tracker entities; CAP remains countrywide |
 | 9 | Validate release scope and migration | Not started | Compatibility, sustained pilot, migration and rollback; explicit deployment/release approval |
 
 Production remains unchanged. Update this table with each completed work package;

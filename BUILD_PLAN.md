@@ -284,6 +284,12 @@ precipitation must not prevent otherwise trustworthy forecasts or observations.
 
 **Outcome:** useful additions that preserve the validated data semantics.
 
+November 15: [8A location policy](research/LOCATION_POLICY.md) implements and tests
+coordinate resolution, separate product selection, conservative distances,
+explicit overrides and rejection of superseded-location results. This is a pure
+policy boundary, not HA location entities. Next: 8B runtime sharing, source
+subscriptions and raw-to-HA movement/expiry acceptance.
+
 For Home, people and selected trackers, revisit the earlier feasibility study.
 Explore selection/fallback policies, distance and terrain limitations, missing
 coordinates, zone handling, movement, request races and shared locations. Consider
@@ -335,8 +341,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 8 dynamic-location selection and movement invalidation,
-before Home/person/tracker runtime wiring. Milestone 7 is complete for its bounded
+Next step: milestone 8B shared runtime and Home/person/tracker wiring, using the
+tested selection/movement boundary. Milestone 7 is complete for its bounded
 hourly-only backend scope; browser/card compatibility and sustained live forecast
 validation remain milestone 9 gates. Investigate provider daily summaries before
 deriving ours; observed precipitation remains explicitly deferred.
