@@ -1,6 +1,6 @@
 # Rebuild milestones
 
-Updated: 2026-11-15. Numbers follow [BUILD_PLAN.md](BUILD_PLAN.md).
+Updated: 2026-11-16. Numbers follow [BUILD_PLAN.md](BUILD_PLAN.md).
 Done means the documented, bounded scope is complete, not production readiness.
 
 | # | Description | Status | Result / next work |
@@ -12,7 +12,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
 | 6 | Expand validated basic observations | Done: four-station pilot | [Eight fields, three providers, archived replay and 205 tests](research/BASIC_OBSERVATIONS.md); slower stations and statistics explicitly deferred |
 | 7 | Validate forecasts and precipitation separately | Done: bounded hourly forecast pilot | [HA forecast actions, expiry, units and 291 tests](research/FORECAST_PILOT.md); observed rain, longer intervals/daily/probability explicitly deferred |
-| 8 | Add dynamic locations and CAP alerts | In progress: location entities and countrywide CAP implemented | [Home/person/tracker pilot and lifecycle tests](research/LOCATION_POLICY.md#8b2-location-entities); next: bounded acceptance review, then browser/live validation in 9 |
+| 8 | Add dynamic locations and CAP alerts | Done: bounded backend pilot | [Location acceptance and lifecycle fixes](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); countrywide CAP; broader stations/geographic alerts deferred |
 | 9 | Validate release scope and migration | Not started | Compatibility, sustained pilot, migration and rollback; explicit deployment/release approval |
 
 Production remains unchanged. Update this table with each completed work package;

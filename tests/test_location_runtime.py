@@ -650,3 +650,165 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(updates[-1])
         self.assertEqual(self.selection(entry, FORECASTS).state, "override_unavailable")
         self.assertEqual(self.requests, before)
+
+    async def test_all_stale_candidates_keep_diagnostic_times_not_values(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        original = self.temperature(entry).attributes["observation_time"]
+        before = dict(self.requests)
+        self.wall += timedelta(hours=1, seconds=1)
+        entry.runtime_data._publish()
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        obs = self.selection(entry)
+        self.assertIsNone(obs.attributes["station_id"])
+        details = obs.attributes["candidate_details"]
+        self.assertEqual(set(details), {"1474", "31475"})
+        temp = details["1474"]["field_statuses"]["temperature"]
+        self.assertEqual(temp["status"], "stale")
+        self.assertEqual(temp["observation_time"], original)
+        self.assertIsNotNone(temp["expires_at"])
+        self.assertNotIn("value", temp)
+        forecast = self.selection(entry, FORECASTS).attributes["candidate_details"]
+        for detail in forecast.values():
+            self.assertEqual(detail["data_status"], "expired")
+            self.assertEqual(detail["expiry_reason"], "check_overdue")
+            self.assertIsNotNone(detail["last_successful_check"])
+            self.assertIsNotNone(detail["content_changed_at"])
+        self.assertEqual(self.requests, before)
+
+    async def test_cancelled_stop_continues_cleanup_and_other_callers_join(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        runtime = entry.runtime_data
+        lease = runtime._leases[(OBSERVATIONS, 1474)]
+        release = lease.release
+        entered, proceed = asyncio.Event(), asyncio.Event()
+
+        async def slow_release():
+            entered.set()
+            await proceed.wait()
+            await release()
+
+        with patch.object(lease, "release", slow_release):
+            first = asyncio.create_task(runtime.stop())
+            await asyncio.wait_for(entered.wait(), 5)
+            first.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await first
+            second = asyncio.create_task(runtime.stop())
+            try:
+                await asyncio.sleep(0)
+                self.assertFalse(second.done(), "stop must join unfinished cleanup")
+            finally:
+                proceed.set()
+                await second
+                # Also clean up when running this regression against the old code.
+                await release()
+        self.assertFalse(runtime._leases)
+        self.assertFalse(runtime._unsubscribers)
+        self.assertFalse(runtime.listeners)
+        self.assertFalse(runtime.pool._slots)
+
+    async def test_rapid_move_away_back_rejoins_original_shared_requests(self):
+        self.put("zone.home", state="0")
+        home = await self.setup_location()
+        self.put("device_tracker.route")
+        entry = await self.setup_location("device_tracker.route")
+        original_id = self.temperature(entry).entity_id
+        before = dict(self.requests)
+        block = self.blocks[(OBSERVATIONS, 3470)] = asyncio.Event()
+        self.put("device_tracker.route", 3470)
+        for _ in range(100):
+            if self.requests[(OBSERVATIONS, 3470)]:
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual(self.requests[(OBSERVATIONS, 3470)], 1)
+        self.put("device_tracker.route", 1474)
+        await self.settle()
+        block.set()
+        await self.settle()
+        self.assertEqual(self.temperature(entry).entity_id, original_id)
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 1474)
+        self.assertIs(
+            entry.runtime_data.coordinator(OBSERVATIONS),
+            home.runtime_data.coordinator(OBSERVATIONS),
+        )
+        for key, count in before.items():
+            self.assertEqual(self.requests[key], count)
+        self.assertFalse(entry.runtime_data._pending)
+        self.assertNotIn((OBSERVATIONS, 3470), entry.runtime_data.pool._slots)
+
+    async def test_location_setup_failure_releases_listeners_and_shared_ownership(self):
+        self.put("zone.home", state="0")
+        home = await self.setup_location()
+        self.put("person.first")
+        entry = await self.setup_location("person.first")
+        await self.hass.config_entries.async_unload(entry.entry_id)
+        with patch.object(
+            self.hass.config_entries,
+            "async_forward_entry_setups",
+            side_effect=RuntimeError("synthetic platform failure"),
+        ):
+            self.assertFalse(await self.hass.config_entries.async_setup(entry.entry_id))
+        runtime = entry.runtime_data
+        self.assertTrue(runtime._stopped)
+        self.assertIsNone(runtime._source_listener)
+        self.assertFalse(runtime._leases)
+        self.assertFalse(runtime._pending)
+        self.assertTrue(all(slot.users == 1 for slot in runtime.pool._slots.values()))
+        self.assertNotEqual(self.temperature(home).state, "unavailable")
+
+    async def test_move_back_during_station_close_waits_without_restoring_old_values(
+        self,
+    ):
+        self.put("device_tracker.route")
+        entry = await self.setup_location("device_tracker.route")
+        runtime = entry.runtime_data
+        original = runtime.coordinator(OBSERVATIONS)
+        stop = original.stop
+        entered, proceed = asyncio.Event(), asyncio.Event()
+
+        async def slow_stop():
+            entered.set()
+            await proceed.wait()
+            await stop()
+
+        before = dict(self.requests)
+        with patch.object(original, "stop", slow_stop):
+            self.put("device_tracker.route", 3470)
+            await asyncio.wait_for(entered.wait(), 5)
+            try:
+                self.put("device_tracker.route", 1474)
+                await self.hass.async_block_till_done()
+                self.assertEqual(self.temperature(entry).state, "unavailable")
+                self.assertEqual(self.requests[(OBSERVATIONS, 1474)], 1)
+            finally:
+                proceed.set()
+            await self.settle()
+        self.assertFalse(runtime._pending)
+        self.assertNotIn((OBSERVATIONS, 3470), runtime.pool._slots)
+        self.assertTrue(all(slot.users == 1 for slot in runtime.pool._slots.values()))
+        for key, count in before.items():
+            self.assertEqual(self.requests[key], count)
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        self.assertEqual(
+            self.selection(entry).attributes["candidate_statuses"]["1474"], "waiting"
+        )
+        await self.refresh(entry, OBSERVATIONS, 1474)
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 1474)
+
+    async def test_location_failed_unload_preserves_live_ownership(self):
+        from custom_components.vedur_is import async_unload_entry
+
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        runtime = entry.runtime_data
+        with patch.object(
+            self.hass.config_entries, "async_unload_platforms", return_value=False
+        ):
+            self.assertFalse(await async_unload_entry(self.hass, entry))
+        self.assertFalse(runtime._stopped)
+        self.assertTrue(runtime._leases)
+        self.assertTrue(runtime._source_listener)
+        self.assertTrue(await self.get_forecasts(entry))

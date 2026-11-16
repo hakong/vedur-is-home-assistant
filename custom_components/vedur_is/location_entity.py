@@ -115,10 +115,17 @@ class LocationStatus(SensorEntity):
     @property
     def extra_state_attributes(self):
         attrs = self.location.attributes(self.product)
-        if self.product == OBSERVATIONS and (
-            c := self.location.coordinator(OBSERVATIONS)
-        ):
-            attrs["field_statuses"] = {
+        # There may be no usable selected station. Keep the reasons/times for
+        # each owned candidate visible here, without publishing expired values.
+        details = attrs["candidate_details"] = {}
+        for (product, sid), lease in self.location._leases.items():
+            if product != self.product:
+                continue
+            c = lease.coordinator
+            if product == FORECASTS:
+                details[str(sid)] = c.attributes
+                continue
+            fields = {
                 field: {
                     "status": state.status(c.now(), c.monotonic()),
                     "latest_result": state.latest_result,
@@ -133,6 +140,9 @@ class LocationStatus(SensorEntity):
                 }
                 for field, state in c.states.items()
             }
+            details[str(sid)] = {"field_statuses": fields}
+            if sid == attrs["station_id"]:
+                attrs["field_statuses"] = fields
         return attrs
 
 

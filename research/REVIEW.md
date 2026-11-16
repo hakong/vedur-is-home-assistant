@@ -203,7 +203,17 @@ No browser/persistent pilot/production deployment, collector changes or GitHub p
 346 tests pass in offline HA 2026.11.0; Ruff and changed-file formatting checks
 pass. Existing framework/research resource warnings remain. Local progress commit.
 
-Next: milestone 8 bounded acceptance review, then milestone 9 browser/live pilot. Broader observation stations,
+Latest handoff November 16: [8C acceptance review](LOCATION_POLICY.md#8c-bounded-acceptance-review)
+reproduced and fixed interrupted location cleanup and lost diagnostics when all
+candidates expire. Six new tests cover these failures, rapid return during shared
+ownership/closing, setup failure and refused unload. Milestone 8 is complete for
+the reviewed location backend and countrywide CAP scope, not release readiness.
+Production, persistent pilot, collector and GitHub remain unchanged.
+Full suite: **352 tests pass** in offline HA 2026.11.0; changed Python passes Ruff
+and formatting checks. Existing HA/research resource warnings remain.
+
+Next: milestone 9 release-gap assessment, then browser/sustained isolated pilot
+with explicit deployment approval. Broader observation stations,
 statistics, location-filtered alerts and milestone 9 live/browser/migration checks
 remain. Daily/longer-period rain, probability and forecast pressure are deferred.
 

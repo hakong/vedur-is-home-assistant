@@ -112,8 +112,27 @@ passes Ruff and formatting checks. Existing framework/research resource warnings
 remain. Source entity IDs are fixed per entry in this pilot; a source entity ID
 rename requires recreating its location entry, not automatic registry rebinding.
 
-Next: a bounded milestone-8 acceptance review, especially rapid move-away/back,
-setup failure/unload races and diagnostic completeness, then milestone-9 browser
-and sustained pilot acceptance with explicit deployment approval. No browser,
-persistent-pilot or production validation claimed for this increment. CAP
-geographic filtering/notifications and broader station coverage remain deferred.
+## 8C: Bounded acceptance review
+
+November 16: reproduced and fixed two gaps in 8B2. Cancellation of a caller waiting
+for location shutdown could interrupt cleanup; shutdown now has one independently
+owned task that later callers join. When every candidate was stale, selection
+diagnostics lost observation timestamps and forecast expiry reasons; new
+`candidate_details`, keyed by station ID, retain those details without exposing
+expired measurement values. Selected-station `field_statuses` remain compatible.
+
+Six new offline HA regressions cover both failures, rapid moves away/back with
+shared data or a station still closing, platform setup failure, and refused
+platform unload. Rejoining a closed station cannot restore old values or bypass
+its request gate. The diagnostic test advances time without another HTTP request.
+Movement and failures are synthetic; the existing captured inputs are unchanged.
+
+Verification: **352 tests pass** in offline HA 2026.11.0; changed Python passes
+Ruff and formatting checks. Existing HA/research resource warnings remain.
+
+This completes milestone 8's bounded backend scope: explicit Home/person/tracker
+entries plus the independently tested [countrywide CAP pilot](CAP_PILOT.md).
+Broader station coverage and geographically filtered alerts/notifications remain
+deferred, not implicitly supported. Next is milestone 9: release-gap assessment,
+browser usability and sustained isolated-pilot validation. No browser, persistent
+pilot, production deployment or release approval is implied by this completion.

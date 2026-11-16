@@ -300,9 +300,13 @@ November 15: [8B2 location entities](research/LOCATION_POLICY.md#8b2-location-en
 connects selected Home/person/tracker sources to measured sensors and separate
 hourly forecasts, with explicit overrides and selection diagnostics. Real HA
 tests cover movement, bounded fallback, invalid coordinates, sharing, expiry and
-restart. Coverage remains the reviewed station set. Next: bounded milestone-8
-acceptance review, followed by milestone-9 browser and sustained pilot validation;
-no deployment authorization is implied.
+restart. Coverage remains the reviewed station set.
+
+November 16: [8C acceptance review](research/LOCATION_POLICY.md#8c-bounded-acceptance-review)
+fixes cancellation-safe cleanup and diagnostics when no candidate is usable, with
+movement/setup/unload regressions. This completes the bounded backend scope.
+Next: milestone-9 browser and sustained pilot validation; broader stations and
+geographic alerts remain deferred. No deployment authorization is implied.
 
 For Home, people and selected trackers, revisit the earlier feasibility study.
 Explore selection/fallback policies, distance and terrain limitations, missing

@@ -71,6 +71,7 @@ class LocationRuntime:
         self._work = set()
         self._wanted = set()
         self._stopped = False
+        self._stop_task = None
         self._source_listener = None
         self._shutdown_listener = None
         self._catalogue = {
@@ -224,6 +225,8 @@ class LocationRuntime:
 
     def coordinator(self, product):
         # Recheck freshness at read time, even before the next timer callback.
+        if self._stopped:
+            return None
         selection = self._selection(product)
         lease = self._leases.get(selection.request_key)
         return lease.coordinator if lease else None
@@ -266,15 +269,22 @@ class LocationRuntime:
         }
 
     async def stop(self):
-        if self._stopped:
-            return
-        self._stopped = True
-        if self._shutdown_listener:
-            self._shutdown_listener()
-            self._shutdown_listener = None
-        if self._source_listener:
-            self._source_listener()
-            self._source_listener = None
+        if self._stop_task is None:
+            self._stopped = True
+            if self._shutdown_listener:
+                self._shutdown_listener()
+                self._shutdown_listener = None
+            if self._source_listener:
+                self._source_listener()
+                self._source_listener = None
+            # An unload/setup caller may be cancelled while leases are closing.
+            # Own cleanup independently, and let later callers join the same work.
+            self._stop_task = self.hass.async_create_background_task(
+                self._finish_stop(), "Vedur location stop", eager_start=False
+            )
+        await asyncio.shield(self._stop_task)
+
+    async def _finish_stop(self):
         for task in self._pending.values():
             task.cancel()
         if self._work:
