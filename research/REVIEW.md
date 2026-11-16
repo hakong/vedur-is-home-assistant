@@ -221,7 +221,20 @@ upgrade prohibition. No persistent pilot, production, collector or GitHub change
 356 tests pass in offline HA 2026.11.0; changed Python passes Ruff and formatting
 checks. Existing HA/research resource warnings remain.
 
-Next: milestone 9B disposable browser acceptance, then sustained isolated pilot
+Latest handoff November 16: [9B stock-card browser acceptance](RELEASE_READINESS.md#9b-stock-card-browser-acceptance)
+adds a disposable HA fixture and system-Chromium harness. Captured numerical
+values have explicitly synthetic timestamps/extra forecast rows; no live API,
+private coordinates or production credentials are used. Desktop and mobile-width
+checks cover stock cards/dialog, action/subscription equality, rejected readings,
+expiry, invalid location, recovery, reload, cold loads and reconnects. HA suppresses
+lists of <=2 forecast points; longer forecasts render despite unknown current
+condition. Keep those semantics truthful, and recommend `show_current: false`.
+The full backend suite still passes **356 tests**; browser checks are separate
+from that count. No runtime product code, persistent pilot, production, collector
+or GitHub changes. Browser setup/reconfigure and expanded diagnostic inspection
+remain; mobile emulation does not establish companion-app compatibility.
+
+Next: finish milestone 9B workflow/diagnostic UI acceptance, then sustained isolated pilot
 with explicit deployment approval. Broader observation stations,
 statistics, location-filtered alerts and milestone 9 live/browser/migration checks
 remain. Daily/longer-period rain, probability and forecast pressure are deferred.

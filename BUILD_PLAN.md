@@ -338,6 +338,13 @@ remaining gates, corrects location quality diagnostics and validates per-entity
 units through sharing/movement/reload. Next: disposable browser acceptance; no
 production migration, release or persistent-pilot changes are implied.
 
+November 16: [9B stock-card browser checks](research/RELEASE_READINESS.md#9b-stock-card-browser-acceptance)
+exercise controlled observations/forecasts, rejection, expiry, recovery, reload,
+cold loads and mobile-width reconnects. HA hides forecast lists of <=2 points;
+forecast-only cards work with longer lists, while the dialog retains an Unknown
+current header. No invented current values or forecast padding. Setup/reconfigure
+UI and expanded diagnostic inspection remain the next bounded acceptance task.
+
 Investigate failure/recovery, rate limits, caching, schema drift, unit overrides,
 statistics, configuration changes, restart/reload and supported HA versions.
 Consider real-browser/mobile testing where frontend behaviour is involved, and
@@ -364,7 +371,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 9B disposable browser acceptance. Milestones 7 and 8 are
+Next step: finish milestone 9B setup/reconfigure UI and diagnostic inspection.
+Stock-card desktop/mobile-emulation checks are complete. Milestones 7 and 8 are
 complete for their bounded backend scopes; browser/card compatibility and
 sustained live forecast validation remain milestone 9 gates.
 Investigate provider daily summaries before
