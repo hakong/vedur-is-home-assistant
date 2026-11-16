@@ -9,7 +9,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN
 from .location import FORECASTS, OBSERVATIONS
-from .sensor import ATTRIBUTION, PERIODS, VALUE_TYPES
+from .sensor import ATTRIBUTION, PERIODS, VALUE_TYPES, quality_attributes
 from .temperature import FIELDS
 from .weather import StationForecast
 
@@ -75,18 +75,18 @@ class LocationObservation(SensorEntity):
             attrs.update(
                 data_kind="observation",
                 source_field=FIELDS[self.field],
+                native_unit_of_measurement=VALUE_TYPES[self.field][1],
                 data_status=state.status(c.now(), c.monotonic()),
                 latest_result=state.latest_result,
                 observation_time=sample.time.isoformat() if sample else None,
                 expires_at=datetime.fromtimestamp(sample.expires_at, UTC).isoformat()
                 if sample
                 else None,
-                quality_flags=list(sample.quality_flags) if sample else [],
                 timestamp_ahead_seconds=sample.timestamp_ahead_seconds
                 if sample
                 else None,
                 **PERIODS[self.field],
-                **(dict(sample.source_context) if sample else {}),
+                **quality_attributes(state),
             )
         return attrs
 
@@ -127,6 +127,8 @@ class LocationStatus(SensorEntity):
                 continue
             fields = {
                 field: {
+                    "source_field": FIELDS[field],
+                    "native_unit_of_measurement": VALUE_TYPES[field][1],
                     "status": state.status(c.now(), c.monotonic()),
                     "latest_result": state.latest_result,
                     "observation_time": state.sample.time.isoformat()
@@ -137,6 +139,7 @@ class LocationStatus(SensorEntity):
                     ).isoformat()
                     if state.sample
                     else None,
+                    **quality_attributes(state),
                 }
                 for field, state in c.states.items()
             }

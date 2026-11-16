@@ -61,6 +61,17 @@ STATUSES = [
 ]
 
 
+def quality_attributes(state):
+    """Keep rejected source evidence distinct from a usable measurement."""
+    evidence = state.rejected or state.sample
+    return {
+        "rejected_value": state.rejected.raw_value if state.rejected else None,
+        "rejected_time": state.rejected.time.isoformat() if state.rejected else None,
+        "quality_flags": list(evidence.quality_flags) if evidence else [],
+        **(dict(evidence.source_context) if evidence else {}),
+    }
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
     if entry.data.get("location_pilot") == 1:
         from .location import FORECASTS, OBSERVATIONS
@@ -196,22 +207,7 @@ class ObservationSensor(SensorEntity):
         if self.kind == "data_status":
             return {
                 "latest_result": self.measurement.latest_result,
-                "rejected_value": self.measurement.rejected.raw_value
-                if self.measurement.rejected
-                else None,
-                "rejected_time": self.measurement.rejected.time.isoformat()
-                if self.measurement.rejected
-                else None,
-                "quality_flags": list(self.measurement.rejected.quality_flags)
-                if self.measurement.rejected
-                else (list(sample.quality_flags) if sample else []),
-                **(
-                    dict(self.measurement.rejected.source_context)
-                    if self.measurement.rejected
-                    else dict(sample.source_context)
-                    if sample
-                    else {}
-                ),
+                **quality_attributes(self.measurement),
                 "last_attempt": self.coordinator.last_attempt,
                 "last_successful_response": self.coordinator.last_successful_response,
                 "station_id": self._station["station"],

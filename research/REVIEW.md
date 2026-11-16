@@ -212,7 +212,16 @@ Production, persistent pilot, collector and GitHub remain unchanged.
 Full suite: **352 tests pass** in offline HA 2026.11.0; changed Python passes Ruff
 and formatting checks. Existing HA/research resource warnings remain.
 
-Next: milestone 9 release-gap assessment, then browser/sustained isolated pilot
+Latest handoff November 16: [9A release-readiness audit](RELEASE_READINESS.md)
+fixes missing location quality evidence (rejected raw value/time, flags and wind
+context) using the fixed-station helper. Four new HA tests cover rejection,
+recovery and independent unit preferences through shared products/movement/reload.
+README now accurately describes forecast/location support and the production
+upgrade prohibition. No persistent pilot, production, collector or GitHub changes.
+356 tests pass in offline HA 2026.11.0; changed Python passes Ruff and formatting
+checks. Existing HA/research resource warnings remain.
+
+Next: milestone 9B disposable browser acceptance, then sustained isolated pilot
 with explicit deployment approval. Broader observation stations,
 statistics, location-filtered alerts and milestone 9 live/browser/migration checks
 remain. Daily/longer-period rain, probability and forecast pressure are deferred.

@@ -1,9 +1,10 @@
 # Vedur: observation-first rebuild
 
-This research branch is a careful rebuild of `vedur_is`. It contains API research
-tools, an isolated [basic-observation pilot for four reviewed stations](research/BASIC_OBSERVATIONS.md) and an optional
-[countrywide CAP weather-alert pilot](research/CAP_PILOT.md). It does not
-yet provide weather entities and is not a replacement for the production integration.
+This research branch rebuilds `vedur_is` with separate measured sensors and
+hourly forecast-only weather entities, optional Home/person/tracker locations,
+and countrywide CAP weather alerts. Coverage is limited to reviewed stations.
+It is an isolated pilot, not a production upgrade; existing production entries
+are deliberately rejected. See the [release-readiness gates](research/RELEASE_READINESS.md).
 
 This is an independent, unofficial project. It is not created, maintained,
 approved, or endorsed by the Icelandic Meteorological Office (IMO), and is not

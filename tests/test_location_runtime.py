@@ -812,3 +812,147 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(runtime._leases)
         self.assertTrue(runtime._source_listener)
         self.assertTrue(await self.get_forecasts(entry))
+
+    async def test_rejected_humidity_is_explained_through_failure_and_recovery(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location(observation_override="1474")
+        self.observations[1474][0]["rh"] = 101
+        await self.refresh(entry, OBSERVATIONS, 1474)
+        humidity = self.entity(entry, f"{OBSERVATIONS}_humidity")
+        self.assertEqual(humidity.state, "unknown")
+        self.assertEqual(
+            humidity.attributes["quality_flags"], ["humidity_outside_nominal_range"]
+        )
+        self.failures[(OBSERVATIONS, 1474)] = 503
+        await self.refresh(entry, OBSERVATIONS, 1474)
+        details = self.selection(entry).attributes["field_statuses"]["humidity"]
+        self.assertEqual(details["status"], "quality_rejected")
+        self.assertEqual(details["latest_result"], "http_503")
+        self.assertEqual(details["rejected_value"], 101)
+        self.assertIn(self.observations[1474][0]["time"], details["rejected_time"])
+        self.assertEqual(details["native_unit_of_measurement"], "%")
+        self.assertEqual(details["source_field"], "rh")
+        self.assertIsNone(details["observation_time"])
+        # Even when temperature expires, the diagnostic must explain the rejection.
+        self.wall += timedelta(minutes=31)
+        entry.runtime_data._publish()
+        await self.hass.async_block_till_done()
+        details = self.selection(entry).attributes["candidate_details"]["1474"]
+        self.assertEqual(details["field_statuses"]["humidity"]["rejected_value"], 101)
+        self.failures.clear()
+        self.observations[1474][0].update(time=self.wall.isoformat(), rh=75)
+        await self.refresh(entry, OBSERVATIONS, 1474)
+        self.assertEqual(self.entity(entry, f"{OBSERVATIONS}_humidity").state, "75")
+        details = self.selection(entry).attributes["field_statuses"]["humidity"]
+        self.assertIsNone(details["rejected_value"])
+        self.assertIsNone(details["rejected_time"])
+        self.assertEqual(details["quality_flags"], [])
+
+    async def test_location_sensor_units_survive_movement_and_reload_without_cache_mutation(
+        self,
+    ):
+        self.put("person.first")
+        self.put("person.second")
+        first = await self.setup_location("person.first")
+        second = await self.setup_location("person.second")
+        registry = er.async_get(self.hass)
+        for field, unit in (("temperature", "°F"), ("wind_speed", "km/h")):
+            registry.async_update_entity_options(
+                self.entity(first, f"{OBSERVATIONS}_{field}").entity_id,
+                "sensor",
+                {"unit_of_measurement": unit},
+            )
+        await self.hass.async_block_till_done()
+        for entry, sid, fahrenheit in ((first, 1474, True), (second, 1474, False)):
+            expected = self.observations[sid][0]["t"]
+            self.assertAlmostEqual(
+                float(self.temperature(entry).state),
+                expected * 1.8 + 32 if fahrenheit else expected,
+            )
+        self.assertAlmostEqual(
+            float(self.entity(first, f"{OBSERVATIONS}_wind_speed").state),
+            self.observations[1474][0]["f"] * 3.6,
+        )
+        self.assertEqual(
+            self.entity(second, f"{OBSERVATIONS}_wind_speed").attributes[
+                "unit_of_measurement"
+            ],
+            "m/s",
+        )
+        self.put("person.first", 3470)
+        await self.settle()
+        self.assertAlmostEqual(
+            float(self.temperature(first).state),
+            self.observations[3470][0]["t"] * 1.8 + 32,
+        )
+        # Keep the new station owned so reload reuses its original unconverted sample.
+        self.put("person.second", 3470)
+        await self.settle()
+        await self.hass.config_entries.async_reload(first.entry_id)
+        await self.settle()
+        self.assertEqual(
+            self.temperature(first).attributes["unit_of_measurement"], "°F"
+        )
+        self.assertEqual(
+            self.entity(first, f"{OBSERVATIONS}_wind_speed").attributes[
+                "unit_of_measurement"
+            ],
+            "km/h",
+        )
+        self.assertAlmostEqual(
+            float(self.temperature(first).state),
+            self.observations[3470][0]["t"] * 1.8 + 32,
+        )
+        self.assertEqual(
+            first.runtime_data.coordinator(OBSERVATIONS).state.sample.value,
+            self.observations[3470][0]["t"],
+        )
+
+    async def test_location_forecast_units_are_per_entity_and_do_not_change_source(
+        self,
+    ):
+        self.put("person.first")
+        self.put("person.second")
+        first = await self.setup_location("person.first", forecast_override="1470")
+        second = await self.setup_location("person.second", forecast_override="1470")
+        before = dict(self.requests)
+        original = await self.get_forecasts(second)
+        registry = er.async_get(self.hass)
+        registry.async_update_entity_options(
+            self.entity(first, f"{FORECASTS}_hourly").entity_id,
+            "weather",
+            {
+                "temperature_unit": "°F",
+                "wind_speed_unit": "m/s",
+                "precipitation_unit": "in",
+            },
+        )
+        await self.hass.async_block_till_done()
+        rows = await self.get_forecasts(first)
+        self.assertEqual(rows[1]["temperature"], 48)
+        self.assertEqual(rows[1]["wind_speed"], 6)
+        self.assertEqual(rows[1]["precipitation"], 0.01)
+        self.assertNotIn("precipitation", rows[0])
+        self.assertEqual(await self.get_forecasts(second), original)
+        await self.hass.config_entries.async_reload(first.entry_id)
+        await self.settle()
+        self.assertEqual(await self.get_forecasts(first), rows)
+        self.assertEqual(self.requests, before)
+
+    async def test_rejected_direction_keeps_raw_context_and_native_units(self):
+        self.observations[1474][0].update(d=0, f=2, d_txt="Calm")
+        self.put("zone.home", state="0")
+        entry = await self.setup_location(observation_override="1474")
+        direction = self.entity(entry, f"{OBSERVATIONS}_wind_direction")
+        self.assertEqual(direction.state, "unknown")
+        details = self.selection(entry).attributes["field_statuses"]["wind_direction"]
+        for attrs in (direction.attributes, details):
+            self.assertEqual(attrs["rejected_value"], 0)
+            self.assertEqual(attrs["raw_direction"], 0)
+            self.assertEqual(attrs["raw_direction_text"], "Calm")
+            self.assertEqual(attrs["same_row_wind_speed_m_s"], 2)
+            self.assertEqual(attrs["native_unit_of_measurement"], "°")
+            self.assertEqual(
+                attrs["quality_flags"],
+                ["ambiguous_zero_direction", "provider_direction_calm"],
+            )

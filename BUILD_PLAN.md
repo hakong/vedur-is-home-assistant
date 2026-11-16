@@ -333,6 +333,11 @@ states. Neither feature requires a map/custom frontend or blocks a smaller relea
 
 **Outcome:** evidence that the advertised scope is ready, not a claim of perfection.
 
+November 16: [9A release-readiness audit](research/RELEASE_READINESS.md) records the
+remaining gates, corrects location quality diagnostics and validates per-entity
+units through sharing/movement/reload. Next: disposable browser acceptance; no
+production migration, release or persistent-pilot changes are implied.
+
 Investigate failure/recovery, rate limits, caching, schema drift, unit overrides,
 statistics, configuration changes, restart/reload and supported HA versions.
 Consider real-browser/mobile testing where frontend behaviour is involved, and
@@ -359,9 +364,9 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: milestone 8B shared runtime and Home/person/tracker wiring, using the
-tested selection/movement boundary. Milestone 7 is complete for its bounded
-hourly-only backend scope; browser/card compatibility and sustained live forecast
-validation remain milestone 9 gates. Investigate provider daily summaries before
+Next step: milestone 9B disposable browser acceptance. Milestones 7 and 8 are
+complete for their bounded backend scopes; browser/card compatibility and
+sustained live forecast validation remain milestone 9 gates.
+Investigate provider daily summaries before
 deriving ours; observed precipitation remains explicitly deferred.
 Production deployment and release remain explicit approval points.
