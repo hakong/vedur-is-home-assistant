@@ -1,15 +1,22 @@
 """Deliberately bounded pilot admission, not an inferred national capability list."""
 
-# Ten-minute source cadence reviewed in research/BASIC_OBSERVATIONS.md.
+# Admission evidence: research/BASIC_OBSERVATIONS.md and STATION_ADMISSION.md.
 PILOT_STATIONS = {
     1474: "Garðabær Urriðaholt (1474) - Veðurstofa Íslands",
     31475: "Garðabær - Kauptún (31475) - Vegagerðin",
     3470: "Akureyri lögreglustöð (3470) - Veðurstofa Íslands",
     3229: "Blönduvirkjun (3229) - Landsvirkjun",
+    1470: "Reykjavík (1470) - Veðurstofa Íslands",
+    3471: "Akureyri - Krossanesbraut (3471) - Veðurstofa Íslands",
+    4380: "Bakkagerði (4380) - Veðurstofa Íslands - Ofanflóð",
+    5960: "Hallormsstaðaháls (5960) - Landsnet",
 }
 
-# Forecast evidence includes Reykjavik; admission does not imply observation support.
-FORECAST_STATIONS = {1470: "Reykjavík (1470)", **PILOT_STATIONS}
+# Product admission is independent: new observation support is not forecast evidence.
+FORECAST_STATIONS = {
+    1470: "Reykjavík (1470)",
+    **{sid: PILOT_STATIONS[sid] for sid in (1474, 31475, 3470, 3229)},
+}
 
 # Reviewed public coordinates from research/stations.json; not a national catalogue.
 STATION_LOCATIONS = {
@@ -18,4 +25,7 @@ STATION_LOCATIONS = {
     31475: (64.0796508789, -21.9028701782),
     3470: (65.6855773926, -18.1002292633),
     3229: (65.4164962769, -19.821100235),
+    3471: (65.6961212158, -18.1113204956),
+    4380: (65.5235214233, -13.8167295456),
+    5960: (65.0795288086, -14.6747503281),
 }

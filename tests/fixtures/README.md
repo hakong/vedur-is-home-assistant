@@ -25,3 +25,11 @@ receipt times, request URLs/IDs and full-body hashes are preserved. Rows contain
 only the eight studied fields and bearing text; hashes identify the full archived
 response, not this reserialized excerpt. Model tests keep original station IDs;
 the two HTTP-to-HA regressions explicitly remap the ID to their fixed 1474 harness.
+
+`station-admission.json` retains ten full public official-API responses from the
+November 17 bounded parity probe, including raw body strings and SHA-256 hashes.
+It also contains four original station excerpts from archived request 1, with
+unaltered values/times/IDs. New fixed-station HTTP-to-HA tests use the individual
+basic responses; location tests use the archived rows with controlled clocks and
+explicitly synthetic movement/failures/recovery. Probe numbers are not promises
+of ongoing availability or forecasts.

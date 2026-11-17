@@ -34,6 +34,7 @@ if HA_AVAILABLE:
 
 ROOT = Path(__file__).resolve().parents[1]
 BASIC = json.loads((ROOT / "tests/fixtures/basic-observations.json").read_text())
+ADMISSION = json.loads((ROOT / "tests/fixtures/station-admission.json").read_text())
 RAIN = json.loads(
     (ROOT / "tests/fixtures/forecast-precipitation-evidence.json").read_text()
 )["archive"]["wet_ig_1h"]
@@ -56,7 +57,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 copy.deepcopy(
                     next(
                         e["row"]
-                        for e in BASIC["examples"]
+                        for e in BASIC["examples"] + ADMISSION["archive"]
                         if e["row"]["station"] == sid
                     )
                 )
@@ -582,9 +583,92 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             row["station_id"]: row
             for row in json.loads((ROOT / "research/stations.json").read_text())
         }
-        self.assertEqual(set(STATION_LOCATIONS), set(FORECAST_STATIONS))
+        self.assertEqual(
+            set(STATION_LOCATIONS), set(FORECAST_STATIONS) | set(PILOT_STATIONS)
+        )
         for sid, coords in STATION_LOCATIONS.items():
             self.assertEqual(coords, (rows[sid]["latitude"], rows[sid]["longitude"]))
+
+    async def test_observation_admission_does_not_expand_forecasts(self):
+        self.assertEqual(
+            set(PILOT_STATIONS), {1470, 1474, 31475, 3470, 3229, 3471, 4380, 5960}
+        )
+        self.assertEqual(set(FORECAST_STATIONS), {1470, 1474, 31475, 3470, 3229})
+        self.put("person.first", 4380)
+        entry = await self.setup_location("person.first")
+        self.assertEqual(float(self.temperature(entry).state), 7.23)
+        for field in ("humidity", "wind_speed", "wind_gust", "sea_level_pressure"):
+            self.assertEqual(
+                self.entity(entry, f"{OBSERVATIONS}_{field}").state, "unknown"
+            )
+        self.assertEqual(self.selection(entry, FORECASTS).state, "out_of_range")
+        self.assertEqual(set(self.requests), {(OBSERVATIONS, 4380)})
+
+    async def test_new_nearby_station_fallback_recovery_and_sharing(self):
+        self.put("person.first", 3471)
+        self.put("person.second", 3471)
+        first = await self.setup_location("person.first")
+        second = await self.setup_location("person.second")
+        self.assertEqual(self.temperature(first).attributes["station_id"], 3471)
+        self.assertEqual(
+            self.selection(first, FORECASTS).attributes["station_id"], 3470
+        )
+        self.assertEqual(
+            set(self.requests),
+            {(OBSERVATIONS, 3470), (OBSERVATIONS, 3471), (FORECASTS, 3470)},
+        )
+        self.assertTrue(all(count == 1 for count in self.requests.values()))
+        # Refresh only the backup, then let the nearer station expire. No API
+        # failure or new location is needed to trigger honest expiry/fallback.
+        self.wall += timedelta(minutes=15)
+        self.observations[3470][0]["time"] = self.wall.isoformat()
+        self.observations[3470][0]["rh"] = None
+        await self.refresh(first, OBSERVATIONS, 3470)
+        self.wall += timedelta(minutes=11)
+        first.runtime_data._publish()
+        second.runtime_data._publish()
+        await self.hass.async_block_till_done()
+        for entry in (first, second):
+            self.assertEqual(self.selection(entry).state, "nearby_fallback")
+            self.assertEqual(self.temperature(entry).attributes["station_id"], 3470)
+            self.assertLess(self.selection(entry).attributes["station_distance_km"], 2)
+        # Give the unselected station fresh humidity but no fresh temperature.
+        # Never borrow that field to fill the selected station's expired humidity.
+        original_temperature = self.observations[3471][0]["t"]
+        self.observations[3471][0].update(time=self.wall.isoformat(), t=None, rh=65)
+        await self.refresh(first, OBSERVATIONS, 3471)
+        humidity = self.entity(first, f"{OBSERVATIONS}_humidity")
+        self.assertEqual(humidity.state, "unavailable")
+        # HA omits custom attributes on unavailable value entities; the selection
+        # diagnostic remains available and explains the selected field's age.
+        diagnostic = self.selection(first)
+        self.assertEqual(diagnostic.attributes["station_id"], 3470)
+        self.assertEqual(
+            diagnostic.attributes["field_statuses"]["humidity"]["status"], "stale"
+        )
+        self.observations[3471][0]["t"] = original_temperature
+        await self.refresh(first, OBSERVATIONS, 3471)
+        self.assertEqual(self.selection(first).state, "nearest")
+        self.assertEqual(self.temperature(second).attributes["station_id"], 3471)
+
+    async def test_new_station_move_preserves_identity_and_respects_range(self):
+        self.put("device_tracker.route", 1470)
+        entry = await self.setup_location("device_tracker.route")
+        entity_id = self.temperature(entry).entity_id
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 1470)
+        self.assertEqual(set(self.requests), {(OBSERVATIONS, 1470), (FORECASTS, 1470)})
+        self.put("device_tracker.route", 5960)
+        await self.settle()
+        self.assertEqual(self.temperature(entry).entity_id, entity_id)
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 5960)
+        self.assertEqual(float(self.temperature(entry).state), 5.36)
+        self.assertEqual(self.selection(entry, FORECASTS).state, "out_of_range")
+        self.observations[5960] = []
+        self.wall += timedelta(minutes=31)
+        await self.refresh(entry, OBSERVATIONS, 5960)
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        self.assertEqual(self.selection(entry).state, "no_usable_nearby_candidate")
+        self.assertEqual(set(entry.runtime_data._leases), {(OBSERVATIONS, 5960)})
 
     async def test_restart_does_not_restore_old_location_or_values(self):
         self.put("person.first")

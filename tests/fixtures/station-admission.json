@@ -1,0 +1,202 @@
+{
+  "probe": {
+    "station_ids": [
+      1470,
+      3471,
+      4380,
+      5960
+    ],
+    "metadata": {
+      "1470": {
+        "url": "https://api.vedur.is/weather/stations/1470",
+        "started_utc": "2026-11-17T07:27:44.804932+00:00",
+        "received_utc": "2026-11-17T07:27:44.823737+00:00",
+        "http_status": 200,
+        "body_sha256": "87c03a2a363aa4d9a940e9f4bf8b20dee4226ad2eef3fb1f805c5c27671bd1cc",
+        "body": "{\"station\":1470,\"name\":\"Reykjavík\",\"abbr\":\"reith\",\"type\":\"sj\",\"lat\":64.1288375854,\"lon\":-21.9082202911,\"ele\":60.2000007629,\"wigos\":\"0-20000-0-04030\",\"owner\":\"Veðurstofa Íslands\",\"start\":2021,\"ending\":null}"
+      },
+      "3471": {
+        "url": "https://api.vedur.is/weather/stations/3471",
+        "started_utc": "2026-11-17T07:27:46.824076+00:00",
+        "received_utc": "2026-11-17T07:27:46.842867+00:00",
+        "http_status": 200,
+        "body_sha256": "ccd69a647803a359930932e777653a80a673ce3f60b36a6b79169432d86a1912",
+        "body": "{\"station\":3471,\"name\":\"Akureyri - Krossanesbraut\",\"abbr\":\"akurk\",\"type\":\"sj\",\"lat\":65.6961212158,\"lon\":-18.1113204956,\"ele\":30.0,\"wigos\":\"0-352-0-003471\",\"owner\":\"Veðurstofa Íslands\",\"start\":2005,\"ending\":null}"
+      },
+      "4380": {
+        "url": "https://api.vedur.is/weather/stations/4380",
+        "started_utc": "2026-11-17T07:27:48.843198+00:00",
+        "received_utc": "2026-11-17T07:27:48.861176+00:00",
+        "http_status": 200,
+        "body_sha256": "2e5d87649e6b436226c10231951dd52cfdda77146b5a2cff30ef253bfd36de03",
+        "body": "{\"station\":4380,\"name\":\"Bakkagerði\",\"abbr\":\"bfjeb\",\"type\":\"sj\",\"lat\":65.5235214233,\"lon\":-13.8167295456,\"ele\":28.0,\"wigos\":\"0-352-1-004380\",\"owner\":\"Veðurstofa Íslands - Ofanflóð\",\"start\":2017,\"ending\":null}"
+      },
+      "5960": {
+        "url": "https://api.vedur.is/weather/stations/5960",
+        "started_utc": "2026-11-17T07:27:50.861481+00:00",
+        "received_utc": "2026-11-17T07:27:50.884968+00:00",
+        "http_status": 200,
+        "body_sha256": "09ac52f0a0079f6637d34832a21afacdc508d9a2c41e90413dcdcb33e1131ff5",
+        "body": "{\"station\":5960,\"name\":\"Hallormsstaðaháls\",\"abbr\":\"hhals\",\"type\":\"sj\",\"lat\":65.0795288086,\"lon\":-14.6747503281,\"ele\":573.0999755859,\"wigos\":\"0-352-11-005960\",\"owner\":\"Landsnet\",\"start\":1996,\"ending\":null}"
+      }
+    },
+    "individual": {
+      "1470": {
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=basic&station_id=1470",
+        "started_utc": "2026-11-17T07:27:34.658886+00:00",
+        "received_utc": "2026-11-17T07:27:34.688941+00:00",
+        "http_status": 200,
+        "body_sha256": "b91a91569a6c08f42e76c610e1e2fdac02f68569dba1c4f9296feacd9ac48126",
+        "body": "[{\"station\":1470,\"name\":\"Reykjavík\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":2.0,\"tx\":2.26,\"tn\":2.0,\"rh\":71,\"vp\":5.0,\"td\":-2.71,\"f\":7.15,\"fg\":11.34,\"d\":73,\"d_txt\":\"ENE\",\"ps\":984.26,\"p\":991.82,\"r\":null,\"t0\":null,\"tg\":0.87,\"tgn\":0.87,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":-0.9,\"radglx\":-0.8,\"radsc\":null,\"radscx\":null,\"radsws\":0.4,\"radswsx\":0.5,\"radlwi\":243.6,\"radlwix\":244.1,\"radlws\":307.4,\"radlwsx\":308.6,\"raduv\":0.0,\"raduvx\":0.0,\"rsun\":null}]"
+      },
+      "3471": {
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=basic&station_id=3471",
+        "started_utc": "2026-11-17T07:27:36.689269+00:00",
+        "received_utc": "2026-11-17T07:27:36.714694+00:00",
+        "http_status": 200,
+        "body_sha256": "085f3c28212a11e1953b11b06b29054abb0e9c585a1c570fb5c21bb54875ca85",
+        "body": "[{\"station\":3471,\"name\":\"Akureyri - Krossanesbraut\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-9.66,\"tx\":-9.16,\"tn\":-9.66,\"rh\":86,\"vp\":2.6,\"td\":-11.55,\"f\":0.25,\"fg\":1.24,\"d\":128,\"d_txt\":\"SE\",\"ps\":993.56,\"p\":997.61,\"r\":null,\"t0\":null,\"tg\":null,\"tgn\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":0.0}]"
+      },
+      "4380": {
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=basic&station_id=4380",
+        "started_utc": "2026-11-17T07:27:38.715039+00:00",
+        "received_utc": "2026-11-17T07:27:38.740753+00:00",
+        "http_status": 200,
+        "body_sha256": "9e441be6140c2ef418b6e8b8c2de00bf0bb25d48b325475b9d6687999ef2b8e5",
+        "body": "[{\"station\":4380,\"name\":\"Bakkagerði\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-0.16,\"tx\":-0.05,\"tn\":-0.33,\"rh\":null,\"vp\":null,\"td\":null,\"f\":null,\"fg\":null,\"d\":null,\"d_txt\":null,\"ps\":null,\"p\":null,\"r\":null,\"t0\":null,\"tg\":null,\"tgn\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":null}]"
+      },
+      "5960": {
+        "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=basic&station_id=5960",
+        "started_utc": "2026-11-17T07:27:40.741632+00:00",
+        "received_utc": "2026-11-17T07:27:40.771254+00:00",
+        "http_status": 200,
+        "body_sha256": "400cb6d55161e0a66c0e74502dbb253015c682ae3dd93131f47027c3a6c14ce0",
+        "body": "[{\"station\":5960,\"name\":\"Hallormsstaðaháls\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-5.2,\"tx\":-5.2,\"tn\":-5.35,\"rh\":82,\"vp\":3.4,\"td\":-7.79,\"f\":7.12,\"fg\":8.77,\"d\":127,\"d_txt\":\"SE\",\"ps\":928.68,\"p\":998.84,\"r\":null,\"t0\":null,\"tg\":null,\"tgn\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":null}]"
+      }
+    },
+    "before": {
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=3471&station_id=4380&station_id=5960",
+      "started_utc": "2026-11-17T07:27:32.600504+00:00",
+      "received_utc": "2026-11-17T07:27:32.658527+00:00",
+      "http_status": 200,
+      "body_sha256": "50ece9ff0ffe9c48da784d504bbe7d599ab1340fd7c8fb4b9e21261ade7aaa5a",
+      "body": "[{\"station\":1470,\"name\":\"Reykjavík\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":2.0,\"tx\":2.26,\"tn\":2.0,\"rh\":71,\"vp\":5.0,\"td\":-2.71,\"f\":7.15,\"fg\":11.34,\"fsdev\":1.4,\"d\":73,\"d_txt\":\"ENE\",\"dsdev\":11.6,\"ps\":984.26,\"p\":991.82,\"r\":null,\"r_raw\":50.43,\"snd\":3.0,\"tg\":0.87,\"tgn\":0.87,\"t0\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":-0.9,\"radglx\":-0.8,\"radsc\":null,\"radscx\":null,\"radsws\":0.4,\"radswsx\":0.5,\"radlwi\":243.6,\"radlwix\":244.1,\"radlws\":307.4,\"radlwsx\":308.6,\"raduv\":0.0,\"raduvx\":0.0,\"rsun\":null,\"t2\":2.2,\"f2\":7.2,\"fg2\":11.6,\"fsdev2\":1.4,\"d2\":66.7,\"dsdev2\":9.8,\"f3\":7.85,\"fg3\":12.83,\"fsdev3\":1.4,\"f4\":7.27,\"fg4\":12.33,\"fsdev4\":1.5,\"f5\":null,\"fg5\":null,\"fsdev5\":null,\"ts\":null,\"sal\":null,\"ract\":57.0,\"traffic\":null,\"volt\":null,\"created_time\":\"2026-11-17T07:20:37.486695\"},{\"station\":3471,\"name\":\"Akureyri - Krossanesbraut\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-9.66,\"tx\":-9.16,\"tn\":-9.66,\"rh\":86,\"vp\":2.6,\"td\":-11.55,\"f\":0.25,\"fg\":1.24,\"fsdev\":0.4,\"d\":128,\"d_txt\":\"SE\",\"dsdev\":6.2,\"ps\":993.56,\"p\":997.61,\"r\":null,\"r_raw\":14.2,\"snd\":null,\"tg\":null,\"tgn\":null,\"t0\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":0.0,\"t2\":-9.41,\"f2\":null,\"fg2\":null,\"fsdev2\":null,\"d2\":null,\"dsdev2\":null,\"f3\":null,\"fg3\":null,\"fsdev3\":null,\"f4\":null,\"fg4\":null,\"fsdev4\":null,\"f5\":null,\"fg5\":null,\"fsdev5\":null,\"ts\":null,\"sal\":null,\"ract\":null,\"traffic\":null,\"volt\":null,\"created_time\":\"2026-11-17T07:20:37.465438\"},{\"station\":4380,\"name\":\"Bakkagerði\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-0.16,\"tx\":-0.05,\"tn\":-0.33,\"rh\":null,\"vp\":null,\"td\":null,\"f\":null,\"fg\":null,\"fsdev\":null,\"d\":null,\"d_txt\":null,\"dsdev\":null,\"ps\":null,\"p\":null,\"r\":null,\"r_raw\":627.89,\"snd\":null,\"tg\":null,\"tgn\":null,\"t0\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":null,\"t2\":null,\"f2\":null,\"fg2\":null,\"fsdev2\":null,\"d2\":null,\"dsdev2\":null,\"f3\":null,\"fg3\":null,\"fsdev3\":null,\"f4\":null,\"fg4\":null,\"fsdev4\":null,\"f5\":null,\"fg5\":null,\"fsdev5\":null,\"ts\":null,\"sal\":null,\"ract\":null,\"traffic\":null,\"volt\":null,\"created_time\":\"2026-11-17T07:20:37.465438\"},{\"station\":5960,\"name\":\"Hallormsstaðaháls\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-5.2,\"tx\":-5.2,\"tn\":-5.35,\"rh\":82,\"vp\":3.4,\"td\":-7.79,\"f\":7.12,\"fg\":8.77,\"fsdev\":0.6,\"d\":127,\"d_txt\":\"SE\",\"dsdev\":7.1,\"ps\":928.68,\"p\":998.84,\"r\":null,\"r_raw\":null,\"snd\":null,\"tg\":null,\"tgn\":null,\"t0\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":null,\"t2\":-5.0,\"f2\":null,\"fg2\":null,\"fsdev2\":null,\"d2\":null,\"dsdev2\":null,\"f3\":null,\"fg3\":null,\"fsdev3\":null,\"f4\":null,\"fg4\":null,\"fsdev4\":null,\"f5\":null,\"fg5\":null,\"fsdev5\":null,\"ts\":null,\"sal\":null,\"ract\":null,\"traffic\":null,\"volt\":null,\"created_time\":\"2026-11-17T07:20:37.465438\"}]"
+    },
+    "after": {
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=3471&station_id=4380&station_id=5960",
+      "started_utc": "2026-11-17T07:27:42.771625+00:00",
+      "received_utc": "2026-11-17T07:27:42.804571+00:00",
+      "http_status": 200,
+      "body_sha256": "50ece9ff0ffe9c48da784d504bbe7d599ab1340fd7c8fb4b9e21261ade7aaa5a",
+      "body": "[{\"station\":1470,\"name\":\"Reykjavík\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":2.0,\"tx\":2.26,\"tn\":2.0,\"rh\":71,\"vp\":5.0,\"td\":-2.71,\"f\":7.15,\"fg\":11.34,\"fsdev\":1.4,\"d\":73,\"d_txt\":\"ENE\",\"dsdev\":11.6,\"ps\":984.26,\"p\":991.82,\"r\":null,\"r_raw\":50.43,\"snd\":3.0,\"tg\":0.87,\"tgn\":0.87,\"t0\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":-0.9,\"radglx\":-0.8,\"radsc\":null,\"radscx\":null,\"radsws\":0.4,\"radswsx\":0.5,\"radlwi\":243.6,\"radlwix\":244.1,\"radlws\":307.4,\"radlwsx\":308.6,\"raduv\":0.0,\"raduvx\":0.0,\"rsun\":null,\"t2\":2.2,\"f2\":7.2,\"fg2\":11.6,\"fsdev2\":1.4,\"d2\":66.7,\"dsdev2\":9.8,\"f3\":7.85,\"fg3\":12.83,\"fsdev3\":1.4,\"f4\":7.27,\"fg4\":12.33,\"fsdev4\":1.5,\"f5\":null,\"fg5\":null,\"fsdev5\":null,\"ts\":null,\"sal\":null,\"ract\":57.0,\"traffic\":null,\"volt\":null,\"created_time\":\"2026-11-17T07:20:37.486695\"},{\"station\":3471,\"name\":\"Akureyri - Krossanesbraut\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-9.66,\"tx\":-9.16,\"tn\":-9.66,\"rh\":86,\"vp\":2.6,\"td\":-11.55,\"f\":0.25,\"fg\":1.24,\"fsdev\":0.4,\"d\":128,\"d_txt\":\"SE\",\"dsdev\":6.2,\"ps\":993.56,\"p\":997.61,\"r\":null,\"r_raw\":14.2,\"snd\":null,\"tg\":null,\"tgn\":null,\"t0\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":0.0,\"t2\":-9.41,\"f2\":null,\"fg2\":null,\"fsdev2\":null,\"d2\":null,\"dsdev2\":null,\"f3\":null,\"fg3\":null,\"fsdev3\":null,\"f4\":null,\"fg4\":null,\"fsdev4\":null,\"f5\":null,\"fg5\":null,\"fsdev5\":null,\"ts\":null,\"sal\":null,\"ract\":null,\"traffic\":null,\"volt\":null,\"created_time\":\"2026-11-17T07:20:37.465438\"},{\"station\":4380,\"name\":\"Bakkagerði\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-0.16,\"tx\":-0.05,\"tn\":-0.33,\"rh\":null,\"vp\":null,\"td\":null,\"f\":null,\"fg\":null,\"fsdev\":null,\"d\":null,\"d_txt\":null,\"dsdev\":null,\"ps\":null,\"p\":null,\"r\":null,\"r_raw\":627.89,\"snd\":null,\"tg\":null,\"tgn\":null,\"t0\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":null,\"t2\":null,\"f2\":null,\"fg2\":null,\"fsdev2\":null,\"d2\":null,\"dsdev2\":null,\"f3\":null,\"fg3\":null,\"fsdev3\":null,\"f4\":null,\"fg4\":null,\"fsdev4\":null,\"f5\":null,\"fg5\":null,\"fsdev5\":null,\"ts\":null,\"sal\":null,\"ract\":null,\"traffic\":null,\"volt\":null,\"created_time\":\"2026-11-17T07:20:37.465438\"},{\"station\":5960,\"name\":\"Hallormsstaðaháls\",\"time\":\"2026-11-17T07:20:00\",\"year\":2026,\"month\":11,\"day\":17,\"hour\":7,\"minute\":20,\"t\":-5.2,\"tx\":-5.2,\"tn\":-5.35,\"rh\":82,\"vp\":3.4,\"td\":-7.79,\"f\":7.12,\"fg\":8.77,\"fsdev\":0.6,\"d\":127,\"d_txt\":\"SE\",\"dsdev\":7.1,\"ps\":928.68,\"p\":998.84,\"r\":null,\"r_raw\":null,\"snd\":null,\"tg\":null,\"tgn\":null,\"t0\":null,\"tug5\":null,\"tug10\":null,\"tug15\":null,\"tug20\":null,\"tug50\":null,\"tug100\":null,\"radgl\":null,\"radglx\":null,\"radsc\":null,\"radscx\":null,\"radsws\":null,\"radswsx\":null,\"radlwi\":null,\"radlwix\":null,\"radlws\":null,\"radlwsx\":null,\"raduv\":null,\"raduvx\":null,\"rsun\":null,\"t2\":-5.0,\"f2\":null,\"fg2\":null,\"fsdev2\":null,\"d2\":null,\"dsdev2\":null,\"f3\":null,\"fg3\":null,\"fsdev3\":null,\"f4\":null,\"fg4\":null,\"fsdev4\":null,\"f5\":null,\"fg5\":null,\"fsdev5\":null,\"ts\":null,\"sal\":null,\"ract\":null,\"traffic\":null,\"volt\":null,\"created_time\":\"2026-11-17T07:20:37.465438\"}]"
+    },
+    "assessment": {
+      "1470": {
+        "metadata_matches": true,
+        "matching_batches": [
+          "before",
+          "after"
+        ]
+      },
+      "3471": {
+        "metadata_matches": true,
+        "matching_batches": [
+          "before",
+          "after"
+        ]
+      },
+      "4380": {
+        "metadata_matches": true,
+        "matching_batches": [
+          "before",
+          "after"
+        ]
+      },
+      "5960": {
+        "metadata_matches": true,
+        "matching_batches": [
+          "before",
+          "after"
+        ]
+      }
+    }
+  },
+  "archive": [
+    {
+      "request_id": 1,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-01T22:58:27.182575+00:00",
+      "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+      "row": {
+        "station": 1470,
+        "time": "2026-11-01T22:50:00",
+        "t": 8.75,
+        "rh": 96,
+        "td": 8.21,
+        "f": 4.7,
+        "fg": 7.51,
+        "d": 191,
+        "d_txt": "S",
+        "p": 1025.78,
+        "ps": 1018.16
+      }
+    },
+    {
+      "request_id": 1,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-01T22:58:27.182575+00:00",
+      "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+      "row": {
+        "station": 3471,
+        "time": "2026-11-01T22:50:00",
+        "t": 9.48,
+        "rh": 63,
+        "td": 2.69,
+        "f": 2.7,
+        "fg": 4.64,
+        "d": 195,
+        "d_txt": "SSW",
+        "p": 1024.0,
+        "ps": 1020.13
+      }
+    },
+    {
+      "request_id": 1,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-01T22:58:27.182575+00:00",
+      "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+      "row": {
+        "station": 4380,
+        "time": "2026-11-01T22:50:00",
+        "t": 7.23,
+        "rh": null,
+        "td": null,
+        "f": null,
+        "fg": null,
+        "d": null,
+        "d_txt": null,
+        "p": null,
+        "ps": null
+      }
+    },
+    {
+      "request_id": 1,
+      "url": "https://api.vedur.is/weather/observations/aws/10min/latest?parameters=all&station_id=1470&station_id=1474&station_id=3471&station_id=3470&station_id=1868&station_id=6222&station_id=6472&station_id=2631&station_id=2693&station_id=4380&station_id=6459&station_id=6430&station_id=6975&station_id=3229&station_id=5960&station_id=3292&station_id=1679&station_id=31475&station_id=31109&station_id=31640&station_id=31392&station_id=34326&station_id=35116&station_id=1453&station_id=5993&station_id=2862&station_id=51350&station_id=51351&station_id=26400&station_id=4921&station_id=1&station_id=293&station_id=178&station_id=931&station_id=5316&station_id=4271",
+      "received_utc": "2026-11-01T22:58:27.182575+00:00",
+      "body_sha256": "076687e07a0bf4af7b5aee65f75ebc556a9263bdf6131d493a8c26cdb2f18793",
+      "row": {
+        "station": 5960,
+        "time": "2026-11-01T22:50:00",
+        "t": 5.36,
+        "rh": 71,
+        "td": 0.52,
+        "f": 6.17,
+        "fg": 6.94,
+        "d": 204,
+        "d_txt": "SSW",
+        "p": 1025.36,
+        "ps": 956.06
+      }
+    }
+  ]
+}

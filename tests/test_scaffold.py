@@ -63,7 +63,7 @@ class ScaffoldTests(unittest.IsolatedAsyncioTestCase):
             {"source_entity_id": "person."},
             {"source_entity_id": None},
             {"observation_override": True},
-            {"observation_override": 1470},
+            {"observation_override": 2862},
             {"forecast_override": "1474"},
             {"forecast_override": 99999},
             {"station_ids": [1474]},

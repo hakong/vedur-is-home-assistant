@@ -7,10 +7,13 @@ upstream reliability or safe migration.
 November 17 priority update: further UI acceptance is deferred while milestones
 2-7 receive expanded core validation. The [36-station final-campaign replay](OBSERVATION_COVERAGE.md)
 does not change the four-station runtime admission or constitute release approval.
+Subsequent [individual-query checks and location regressions](STATION_ADMISSION.md)
+admit four more observation stations (eight total), with expiry unchanged and
+forecast admission still separate (five stations).
 
 | Gate | Evidence / finding | Remaining work |
 | --- | --- | --- |
-| Measurement meaning | Eight reviewed fields; independent age/quality; no field filling | Keep four-station admission; broader coverage requires evidence |
+| Measurement meaning | Eight reviewed fields at eight admitted stations; independent age/quality; no field filling | Further stations require evidence; slower-station policy remains deferred |
 | Forecast meaning | Separate hourly product; known preceding-hour rain amounts only | Keep current condition/temperature unknown; no observed rain or daily totals |
 | HA units | Fixed-entity tests plus new location sharing, movement and reload tests | Browser check labels and rounding; test supported HA versions explicitly |
 | Rejected values | Fixed diagnostics were clearer than location diagnostics; corrected in 9A | Verify rejection explanation is understandable in HA |

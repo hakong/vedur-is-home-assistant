@@ -8,7 +8,6 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-from custom_components.vedur_is.stations import PILOT_STATIONS
 from custom_components.vedur_is.temperature import (
     FIELDS,
     MeasurementState,
@@ -20,12 +19,14 @@ from .moisture_study import excerpt
 from .wind_study import response_problem
 
 CASE_REQUESTS = {1, 1202, 1242, 10118, 10215, 71966, 125682}
+# Preserve this historical study's scope when runtime admission expands.
+REVIEWED_STATIONS = (1474, 31475, 3470, 3229)
 
 
 def replay(snapshot, archive):
     states = {
         (station, field): MeasurementState()
-        for station in PILOT_STATIONS
+        for station in REVIEWED_STATIONS
         for field in FIELDS
     }
     counts = {key: Counter() for key in states}
@@ -42,7 +43,7 @@ def replay(snapshot, archive):
         station_rows = [
             row
             for row in json.loads(read_response(metadata, archive))
-            if row["station"] in PILOT_STATIONS
+            if row["station"] in REVIEWED_STATIONS
         ]
         for request in db.execute(
             "SELECT r.*,b.path,b.raw_bytes FROM requests r LEFT JOIN blobs b ON b.sha256=r.blob_sha256 "
@@ -58,7 +59,7 @@ def replay(snapshot, archive):
                     pass
             problem = response_problem(request, payload)
             now = request["finished"]
-            for station in PILOT_STATIONS:
+            for station in REVIEWED_STATIONS:
                 readings = parse_observations(payload, station) if not problem else {}
                 if request["id"] in CASE_REQUESTS and not problem:
                     examples.extend(
@@ -101,7 +102,7 @@ def replay(snapshot, archive):
     return {
         "cutoff_utc": datetime.fromtimestamp(cutoff, UTC).isoformat(),
         "polls": polls,
-        "stations": list(PILOT_STATIONS),
+        "stations": list(REVIEWED_STATIONS),
         "method": "Actual observation parser and per-field state, archived receipt-time replay. "
         "20-minute current / 30-minute expiry; no rescheduled requests or simulated HA timer. "
         "Counts include repeated polls, not time-weighted availability. Same-field lineage and age asserted. "

@@ -252,12 +252,29 @@ Ruff and formatting checks. Existing framework/research resource warnings remain
 No live requests, runtime admission/policy changes, collector changes, production
 deployment or GitHub push. Local progress commit only.
 
-Next: small, evidence-backed station admission expansion after individual
-parameters=basic/metadata parity checks and location regressions. Decide slower
-station policy separately, then examine full forecast horizon/period semantics
-with the final snapshot and revisit observed rain's evidence gaps. Statistics,
-optional fields and core-readiness review follow; production, release and any
-sustained deployment remain explicit approval points.
+Subsequent handoff November 17: [station admission expansion](STATION_ADMISSION.md)
+adds observations at 1470, 3471, 4380 and 5960 after ten bounded live requests
+establish individual-basic/batch-all parity for every used field and metadata
+agreement with the campaign catalogue. Exact public responses and hashes are
+retained. Fixed-station HTTP-to-HA tests preserve source values/times/IDs and owner
+metadata, including temperature-only 4380. Location regressions cover the new
+Akureyri backup, shared ownership, recovery, no humidity borrowing, movement and
+out-of-range products. Forecast admission remains its original five stations;
+its dictionary no longer inherits new observation admissions automatically.
+The older four-station replay now freezes its historical scope rather than
+following the runtime allowlist. Thirty/sixty-minute stations remain explicitly
+deferred; no expiry relaxation or added sources. Only setup wording was corrected
+to avoid the obsolete station count; UI development remains deferred.
+Verification: **373 tests pass** in offline HA 2026.11.0, plus successful changed
+Python lint/format and translation JSON checks. Existing framework/research
+resource warnings remain. Ten live read-only probe requests; no persistent pilot,
+collector changes, production deployment or GitHub push. Local progress commit.
+
+Next: examine full forecast horizon/period semantics with the final snapshot and
+then revisit observed rain's evidence gaps. Statistics, optional fields and a
+core-readiness review follow. Further station admissions need equivalent evidence;
+do not treat this eight-station increment as national coverage. Production, release
+and any sustained deployment remain explicit approval points.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),

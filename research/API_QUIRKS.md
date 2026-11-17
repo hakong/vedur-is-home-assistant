@@ -176,7 +176,7 @@ core boundaries are expanded and reviewed.
 
 | Known trap(s) | Current protection / explicit gap | Validation or next evidence |
 | --- | --- | --- |
-| Aliases, duplicate names/WIGOS, metadata-active versus available | Key by product/station ID; validated metadata, live field age; four reviewed observation stations only | `test_temperature_runtime.py`, `test_source_study.py`; new admissions need metadata/individual-query parity |
+| Aliases, duplicate names/WIGOS, metadata-active versus available | Key by product/station ID; validated metadata, live field age; eight reviewed observation stations only | `test_temperature_runtime.py`, `test_source_study.py`, [admission parity evidence](STATION_ADMISSION.md); further admissions need equivalent checks |
 | Catalogue churn, virtual/staffed/automatic ambiguity | No automatic catalogue-wide admission or alias merging | `PRODUCTS.md`; no claim that catalogue type resolves instrument provenance |
 | Null, absent fields/stations, late same-time fields, numeric revisions and withdrawals | Independent field states; reparse contents; preserve time; same-time null removes that sample | `test_observation_coverage.py`, `test_temperature_runtime.py`; [full-campaign replay](OBSERVATION_COVERAGE.md) |
 | Fresh fetch of stale data, outages, mixed cadence | Hard measurement-age expiry independent of fetches; no adaptive extension during outage | Full-campaign replay; 30/60-minute station admission still deferred |

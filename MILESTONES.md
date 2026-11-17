@@ -6,11 +6,11 @@ Done means the documented, bounded scope is complete, not production readiness.
 | # | Description | Status | Result / next work |
 | --- | --- | --- | --- |
 | 1 | Audit collected API evidence and known bugs | Done | [Capture integrity, quirks and evidence gaps](research/REVIEW.md) |
-| 2 | Classify APIs, stations and measurement meanings | Broader evidence review resumed | [Final-campaign observation classification](research/OBSERVATION_COVERAGE.md); individual-query parity and slower-station policy next |
+| 2 | Classify APIs, stations and measurement meanings | Broader observation review complete for eight stations | [Final-campaign classification](research/OBSERVATION_COVERAGE.md) and [individual-query parity](research/STATION_ADMISSION.md); slower stations explicitly deferred |
 | 3 | Compare sources and dynamic-location feasibility | Done: study | [Separate products; no silent field filling](research/SOURCE_STRATEGY.md) |
 | 4 | Define HA entities, units and freshness behaviour | Done: temperature | [Temperature, observation time and status design](research/HA_PRESENTATION.md) |
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
-| 6 | Expand validated basic observations | Four-station runtime; 36-station replay complete | [1,161,216 field/poll checks and captured withdrawal/revision tests](research/OBSERVATION_COVERAGE.md); broader admission remains gated |
+| 6 | Expand validated basic observations | Eight-station runtime; 36-station replay complete | [Four additional stations, sparse fields, independent forecast admission and location regressions](research/STATION_ADMISSION.md); expiry unchanged |
 | 7 | Validate forecasts and precipitation separately | Done: bounded hourly forecast pilot | [HA forecast actions, expiry, units and 291 tests](research/FORECAST_PILOT.md); observed rain, longer intervals/daily/probability explicitly deferred |
 | 8 | Add dynamic locations and CAP alerts | Done: bounded backend pilot | [Location acceptance and lifecycle fixes](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); countrywide CAP; broader stations/geographic alerts deferred |
 | 9 | Validate release scope and migration | Paused for core work | [Release gates and browser findings](research/RELEASE_READINESS.md); further UI deferred at user's request; pilot/migration still require approval |

@@ -1437,6 +1437,64 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             field = "data_status"
         return self.hass.states.get(self.station_ids[station][field])
 
+    async def test_new_stations_individual_basic_responses_through_ha(self):
+        from custom_components.vedur_is.temperature import FIELDS
+
+        probe = json.loads(
+            (ROOT / "tests/fixtures/station-admission.json").read_text()
+        )["probe"]
+        for sid in probe["station_ids"]:
+            with self.subTest(station=sid):
+                self.station_rows[sid] = json.loads(probe["metadata"][str(sid)]["body"])
+                result = await self.station_flow(sid)
+                self.assertEqual(result["type"], "create_entry")
+                await self.hass.async_block_till_done()
+                entry = result["result"]
+                coordinator = entry.runtime_data
+                case = probe["individual"][str(sid)]
+                now = datetime.fromisoformat(case["received_utc"]).timestamp()
+                coordinator.now = lambda now=now: now
+                self.station_responses[sid] = json.loads(case["body"])
+                coordinator.gate.next_allowed = 0
+                await coordinator.async_refresh()
+                await self.hass.async_block_till_done()
+                row = self.station_responses[sid][0]
+                entries = er.async_entries_for_config_entry(
+                    er.async_get(self.hass), entry.entry_id
+                )
+                self.assertEqual(len(entries), 24)
+                for field, key in FIELDS.items():
+                    entity_id = next(
+                        e.entity_id
+                        for e in entries
+                        if e.unique_id == f"pilot_{sid}_official_aws_10min_{field}"
+                    )
+                    state = self.hass.states.get(entity_id)
+                    self.assertEqual(state.attributes["station_id"], sid)
+                    self.assertEqual(
+                        state.attributes["station_owner"],
+                        self.station_rows[sid]["owner"],
+                    )
+                    if row[key] is None:
+                        self.assertEqual(state.state, "unknown")
+                    else:
+                        self.assertEqual(float(state.state), row[key])
+                        self.assertEqual(
+                            state.attributes["observation_time"], row["time"] + "+00:00"
+                        )
+                ids = {e.unique_id: e.entity_id for e in entries}
+                await self.hass.config_entries.async_reload(entry.entry_id)
+                await self.hass.async_block_till_done()
+                self.assertEqual(
+                    ids,
+                    {
+                        e.unique_id: e.entity_id
+                        for e in er.async_entries_for_config_entry(
+                            er.async_get(self.hass), entry.entry_id
+                        )
+                    },
+                )
+
     async def test_four_real_station_rows_providers_and_fields_without_remapping(self):
         from custom_components.vedur_is.temperature import FIELDS
 

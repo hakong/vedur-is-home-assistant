@@ -3,6 +3,10 @@
 Milestones 2/6 reopened, November 17, 2026. **Core validation, not new station
 admission.** Further UI work is deferred. Production is unchanged.
 
+Follow-up: [four candidates passed individual-query and runtime admission checks](STATION_ADMISSION.md),
+bringing runtime observation coverage to eight without changing expiry. The
+study results below remain the original broader evidence, not blanket admission.
+
 ## Scope and result
 
 The collector completed its planned campaign on November 15 at 22:58 UTC. A
