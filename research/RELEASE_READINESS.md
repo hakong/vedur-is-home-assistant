@@ -4,6 +4,10 @@ Initial audit, November 16, 2026. This is a bounded pilot, **not ready to replac
 production**. Passing backend tests does not establish card compatibility, current
 upstream reliability or safe migration.
 
+November 17 priority update: further UI acceptance is deferred while milestones
+2-7 receive expanded core validation. The [36-station final-campaign replay](OBSERVATION_COVERAGE.md)
+does not change the four-station runtime admission or constitute release approval.
+
 | Gate | Evidence / finding | Remaining work |
 | --- | --- | --- |
 | Measurement meaning | Eight reviewed fields; independent age/quality; no field filling | Keep four-station admission; broader coverage requires evidence |

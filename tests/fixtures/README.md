@@ -16,3 +16,12 @@ measurement values were not changed. The hash identifies the full archived wire
 body, not the excerpt. These cases cover actual partial/revised records, product
 period differences, error envelopes and coded values. Synthetic faults are
 created explicitly in `test_audit.py`, not presented as provider captures.
+
+`observation-coverage.json` adds original-row excerpts from the completed
+November 1-15 campaign. The full-campaign official ten-minute replay selected
+17 field/reason examples, including paired wind withdrawals and a numeric bearing
+revision discovered beyond the earlier snapshot cutoff. Values, source timestamps,
+receipt times, request URLs/IDs and full-body hashes are preserved. Rows contain
+only the eight studied fields and bearing text; hashes identify the full archived
+response, not this reserialized excerpt. Model tests keep original station IDs;
+the two HTTP-to-HA regressions explicitly remap the ID to their fixed 1474 harness.

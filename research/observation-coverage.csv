@@ -1,0 +1,289 @@
+station,name,owner,field,distinct_times,median_step_min,max_step_min,first_value_lag_p95_min,current_polls,retained_polls,stale_polls,missing_polls,quality_rejected_polls,error_polls
+1,Reykjavík,Veðurstofa Íslands,temperature,0,,,,0,0,0,4031,0,1
+1,Reykjavík,Veðurstofa Íslands,humidity,0,,,,0,0,0,4031,0,1
+1,Reykjavík,Veðurstofa Íslands,dew_point,0,,,,0,0,0,4031,0,1
+1,Reykjavík,Veðurstofa Íslands,wind_speed,0,,,,0,0,0,4031,0,1
+1,Reykjavík,Veðurstofa Íslands,wind_gust,0,,,,0,0,0,4031,0,1
+1,Reykjavík,Veðurstofa Íslands,wind_direction,0,,,,0,0,0,4031,0,1
+1,Reykjavík,Veðurstofa Íslands,sea_level_pressure,0,,,,0,0,0,4031,0,1
+1,Reykjavík,Veðurstofa Íslands,station_pressure,0,,,,0,0,0,4031,0,1
+178,Stykkishólmur,Veðurstofa Íslands,temperature,0,,,,0,0,0,4031,0,1
+178,Stykkishólmur,Veðurstofa Íslands,humidity,0,,,,0,0,0,4031,0,1
+178,Stykkishólmur,Veðurstofa Íslands,dew_point,0,,,,0,0,0,4031,0,1
+178,Stykkishólmur,Veðurstofa Íslands,wind_speed,0,,,,0,0,0,4031,0,1
+178,Stykkishólmur,Veðurstofa Íslands,wind_gust,0,,,,0,0,0,4031,0,1
+178,Stykkishólmur,Veðurstofa Íslands,wind_direction,0,,,,0,0,0,4031,0,1
+178,Stykkishólmur,Veðurstofa Íslands,sea_level_pressure,0,,,,0,0,0,4031,0,1
+178,Stykkishólmur,Veðurstofa Íslands,station_pressure,0,,,,0,0,0,4031,0,1
+293,Litla-Ávík,Veðurstofa Íslands,temperature,0,,,,0,0,0,4031,0,1
+293,Litla-Ávík,Veðurstofa Íslands,humidity,0,,,,0,0,0,4031,0,1
+293,Litla-Ávík,Veðurstofa Íslands,dew_point,0,,,,0,0,0,4031,0,1
+293,Litla-Ávík,Veðurstofa Íslands,wind_speed,0,,,,0,0,0,4031,0,1
+293,Litla-Ávík,Veðurstofa Íslands,wind_gust,0,,,,0,0,0,4031,0,1
+293,Litla-Ávík,Veðurstofa Íslands,wind_direction,0,,,,0,0,0,4031,0,1
+293,Litla-Ávík,Veðurstofa Íslands,sea_level_pressure,0,,,,0,0,0,4031,0,1
+293,Litla-Ávík,Veðurstofa Íslands,station_pressure,0,,,,0,0,0,4031,0,1
+931,Hjarðarland,", Veðurstofa Íslands",temperature,0,,,,0,0,0,4031,0,1
+931,Hjarðarland,", Veðurstofa Íslands",humidity,0,,,,0,0,0,4031,0,1
+931,Hjarðarland,", Veðurstofa Íslands",dew_point,0,,,,0,0,0,4031,0,1
+931,Hjarðarland,", Veðurstofa Íslands",wind_speed,0,,,,0,0,0,4031,0,1
+931,Hjarðarland,", Veðurstofa Íslands",wind_gust,0,,,,0,0,0,4031,0,1
+931,Hjarðarland,", Veðurstofa Íslands",wind_direction,0,,,,0,0,0,4031,0,1
+931,Hjarðarland,", Veðurstofa Íslands",sea_level_pressure,0,,,,0,0,0,4031,0,1
+931,Hjarðarland,", Veðurstofa Íslands",station_pressure,0,,,,0,0,0,4031,0,1
+1453,Garðskagaviti,"Siglingastofnun, Vegagerðin",temperature,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+1453,Garðskagaviti,"Siglingastofnun, Vegagerðin",humidity,2010,10.0,30.0,9.06771426598231,4023,6,1,0,2,0
+1453,Garðskagaviti,"Siglingastofnun, Vegagerðin",dew_point,2009,10.0,30.0,9.06771426598231,4021,10,1,0,0,0
+1453,Garðskagaviti,"Siglingastofnun, Vegagerðin",wind_speed,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+1453,Garðskagaviti,"Siglingastofnun, Vegagerðin",wind_gust,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+1453,Garðskagaviti,"Siglingastofnun, Vegagerðin",wind_direction,2003,10.0,30.0,9.06771426598231,4009,6,1,0,16,0
+1453,Garðskagaviti,"Siglingastofnun, Vegagerðin",sea_level_pressure,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+1453,Garðskagaviti,"Siglingastofnun, Vegagerðin",station_pressure,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+1470,Reykjavík,Veðurstofa Íslands,temperature,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+1470,Reykjavík,Veðurstofa Íslands,humidity,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+1470,Reykjavík,Veðurstofa Íslands,dew_point,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+1470,Reykjavík,Veðurstofa Íslands,wind_speed,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+1470,Reykjavík,Veðurstofa Íslands,wind_gust,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+1470,Reykjavík,Veðurstofa Íslands,wind_direction,2016,10.0,20.0,4.068303346633911,4029,1,0,0,2,0
+1470,Reykjavík,Veðurstofa Íslands,sea_level_pressure,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+1470,Reykjavík,Veðurstofa Íslands,station_pressure,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+1474,Garðabær Urriðaholt,Veðurstofa Íslands,temperature,1998,10.0,70.0,4.068329628308614,4003,7,22,0,0,0
+1474,Garðabær Urriðaholt,Veðurstofa Íslands,humidity,1998,10.0,70.0,4.068329628308614,4003,7,22,0,0,0
+1474,Garðabær Urriðaholt,Veðurstofa Íslands,dew_point,1998,10.0,70.0,4.068329628308614,4003,7,22,0,0,0
+1474,Garðabær Urriðaholt,Veðurstofa Íslands,wind_speed,1998,10.0,70.0,4.068329628308614,4003,7,22,0,0,0
+1474,Garðabær Urriðaholt,Veðurstofa Íslands,wind_gust,1998,10.0,70.0,4.068329628308614,4003,7,22,0,0,0
+1474,Garðabær Urriðaholt,Veðurstofa Íslands,wind_direction,1929,10.0,70.0,4.068114419778188,3866,7,22,0,137,0
+1474,Garðabær Urriðaholt,Veðurstofa Íslands,sea_level_pressure,1998,10.0,70.0,4.068329628308614,4003,7,22,0,0,0
+1474,Garðabær Urriðaholt,Veðurstofa Íslands,station_pressure,1998,10.0,70.0,4.068329628308614,4003,7,22,0,0,0
+1679,Skarðsheiði Miðfitjahóll,Landsnet,temperature,1860,10.0,610.0,4.068364822864533,3760,32,240,0,0,0
+1679,Skarðsheiði Miðfitjahóll,Landsnet,humidity,1860,10.0,610.0,4.068364822864533,3760,32,240,0,0,0
+1679,Skarðsheiði Miðfitjahóll,Landsnet,dew_point,1858,10.0,610.0,4.068369996547699,3756,36,240,0,0,0
+1679,Skarðsheiði Miðfitjahóll,Landsnet,wind_speed,1860,10.0,610.0,4.068364822864533,3760,32,240,0,0,0
+1679,Skarðsheiði Miðfitjahóll,Landsnet,wind_gust,1860,10.0,610.0,4.068364822864533,3760,32,240,0,0,0
+1679,Skarðsheiði Miðfitjahóll,Landsnet,wind_direction,1857,10.0,610.0,4.068369996547699,3754,32,240,0,6,0
+1679,Skarðsheiði Miðfitjahóll,Landsnet,sea_level_pressure,0,,,,0,0,0,4031,0,1
+1679,Skarðsheiði Miðfitjahóll,Landsnet,station_pressure,0,,,,0,0,0,4031,0,1
+1868,Fíflholt á Mýrum,Veðurstofa Íslands,temperature,1671,10.0,30.0,4.037804063161214,3344,5,683,0,0,0
+1868,Fíflholt á Mýrum,Veðurstofa Íslands,humidity,1671,10.0,30.0,4.037804063161214,3344,5,683,0,0,0
+1868,Fíflholt á Mýrum,Veðurstofa Íslands,dew_point,1671,10.0,30.0,4.037804063161214,3344,5,683,0,0,0
+1868,Fíflholt á Mýrum,Veðurstofa Íslands,wind_speed,1671,10.0,30.0,4.037804063161214,3344,5,683,0,0,0
+1868,Fíflholt á Mýrum,Veðurstofa Íslands,wind_gust,1671,10.0,30.0,4.037804063161214,3344,5,683,0,0,0
+1868,Fíflholt á Mýrum,Veðurstofa Íslands,wind_direction,1670,10.0,30.0,4.037325211366018,3342,5,683,0,2,0
+1868,Fíflholt á Mýrum,Veðurstofa Íslands,sea_level_pressure,1670,10.0,30.0,4.037325211366018,3340,7,685,0,0,0
+1868,Fíflholt á Mýrum,Veðurstofa Íslands,station_pressure,1670,10.0,30.0,4.037325211366018,3340,7,685,0,0,0
+2631,Flateyri,", Veðurstofa Íslands - Ofanflóð",temperature,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+2631,Flateyri,", Veðurstofa Íslands - Ofanflóð",humidity,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+2631,Flateyri,", Veðurstofa Íslands - Ofanflóð",dew_point,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+2631,Flateyri,", Veðurstofa Íslands - Ofanflóð",wind_speed,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+2631,Flateyri,", Veðurstofa Íslands - Ofanflóð",wind_gust,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+2631,Flateyri,", Veðurstofa Íslands - Ofanflóð",wind_direction,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+2631,Flateyri,", Veðurstofa Íslands - Ofanflóð",sea_level_pressure,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+2631,Flateyri,", Veðurstofa Íslands - Ofanflóð",station_pressure,2017,10.0,10.0,4.068303346633911,4031,1,0,0,0,0
+2693,Gjögur,Veðurstofa Íslands - Ofanflóð,temperature,604,10.0,4270.0,4.07465492884318,1262,24,2746,0,0,0
+2693,Gjögur,Veðurstofa Íslands - Ofanflóð,humidity,604,10.0,4270.0,4.07465492884318,1262,24,2746,0,0,0
+2693,Gjögur,Veðurstofa Íslands - Ofanflóð,dew_point,604,10.0,4270.0,4.07465492884318,1262,24,2746,0,0,0
+2693,Gjögur,Veðurstofa Íslands - Ofanflóð,wind_speed,0,,,,0,0,0,4031,0,1
+2693,Gjögur,Veðurstofa Íslands - Ofanflóð,wind_gust,0,,,,0,0,0,4031,0,1
+2693,Gjögur,Veðurstofa Íslands - Ofanflóð,wind_direction,0,,,,0,0,0,0,4032,0
+2693,Gjögur,Veðurstofa Íslands - Ofanflóð,sea_level_pressure,604,10.0,4270.0,4.07465492884318,1262,24,2746,0,0,0
+2693,Gjögur,Veðurstofa Íslands - Ofanflóð,station_pressure,604,10.0,4270.0,4.07465492884318,1262,24,2746,0,0,0
+2862,Hornbjargsviti,"Siglingastofnun, Vegagerðin",temperature,670,30.0,60.0,9.06780948638916,2006,1338,688,0,0,0
+2862,Hornbjargsviti,"Siglingastofnun, Vegagerðin",humidity,664,30.0,150.0,9.06780948638916,1988,1326,682,0,36,0
+2862,Hornbjargsviti,"Siglingastofnun, Vegagerðin",dew_point,663,30.0,240.0,9.067735620339711,1985,1324,723,0,0,0
+2862,Hornbjargsviti,"Siglingastofnun, Vegagerðin",wind_speed,670,30.0,60.0,9.06780948638916,2006,1338,688,0,0,0
+2862,Hornbjargsviti,"Siglingastofnun, Vegagerðin",wind_gust,670,30.0,60.0,9.06780948638916,2006,1338,688,0,0,0
+2862,Hornbjargsviti,"Siglingastofnun, Vegagerðin",wind_direction,669,30.0,60.0,9.06780948638916,2003,1336,687,0,6,0
+2862,Hornbjargsviti,"Siglingastofnun, Vegagerðin",sea_level_pressure,670,30.0,60.0,9.06780948638916,2006,1338,688,0,0,0
+2862,Hornbjargsviti,"Siglingastofnun, Vegagerðin",station_pressure,670,30.0,60.0,9.06780948638916,2006,1338,688,0,0,0
+3229,Blönduvirkjun,Landsvirkjun,temperature,2016,10.0,10.0,9.066937530040741,4031,1,0,0,0,0
+3229,Blönduvirkjun,Landsvirkjun,humidity,2016,10.0,10.0,9.066937530040741,4031,1,0,0,0,0
+3229,Blönduvirkjun,Landsvirkjun,dew_point,2016,10.0,10.0,9.066937530040741,4031,1,0,0,0,0
+3229,Blönduvirkjun,Landsvirkjun,wind_speed,2016,10.0,10.0,9.066937530040741,4031,1,0,0,0,0
+3229,Blönduvirkjun,Landsvirkjun,wind_gust,0,,,,0,0,0,4031,0,1
+3229,Blönduvirkjun,Landsvirkjun,wind_direction,2000,10.0,50.0,9.066841260592144,4000,1,0,0,31,0
+3229,Blönduvirkjun,Landsvirkjun,sea_level_pressure,2016,10.0,10.0,9.066937530040741,4031,1,0,0,0,0
+3229,Blönduvirkjun,Landsvirkjun,station_pressure,2016,10.0,10.0,9.066937530040741,4031,1,0,0,0,0
+3292,Svartárkot,Landsnet,temperature,1924,10.0,730.0,4.069189715385437,3857,12,163,0,0,0
+3292,Svartárkot,Landsnet,humidity,1924,10.0,730.0,4.069189715385437,3857,12,163,0,0,0
+3292,Svartárkot,Landsnet,dew_point,1923,10.0,730.0,4.069189715385437,3855,14,163,0,0,0
+3292,Svartárkot,Landsnet,wind_speed,1924,10.0,730.0,4.069189715385437,3857,12,163,0,0,0
+3292,Svartárkot,Landsnet,wind_gust,1924,10.0,730.0,4.069189715385437,3857,12,163,0,0,0
+3292,Svartárkot,Landsnet,wind_direction,1899,10.0,730.0,4.069273320833842,3805,10,157,0,60,0
+3292,Svartárkot,Landsnet,sea_level_pressure,1920,10.0,730.0,4.069189715385437,3849,20,163,0,0,0
+3292,Svartárkot,Landsnet,station_pressure,1924,10.0,730.0,4.069189715385437,3857,12,163,0,0,0
+3470,Akureyri lögreglustöð,Veðurstofa Íslands,temperature,1949,10.0,80.0,8.453109844525654,3788,207,37,0,0,0
+3470,Akureyri lögreglustöð,Veðurstofa Íslands,humidity,1949,10.0,80.0,8.453109844525654,3788,207,37,0,0,0
+3470,Akureyri lögreglustöð,Veðurstofa Íslands,dew_point,1949,10.0,80.0,8.453109844525654,3788,207,37,0,0,0
+3470,Akureyri lögreglustöð,Veðurstofa Íslands,wind_speed,1985,10.0,30.0,4.068604572614034,3957,74,1,0,0,0
+3470,Akureyri lögreglustöð,Veðurstofa Íslands,wind_gust,1985,10.0,30.0,4.068604572614034,3957,74,1,0,0,0
+3470,Akureyri lögreglustöð,Veðurstofa Íslands,wind_direction,1985,10.0,30.0,4.068604572614034,3957,1,0,0,74,0
+3470,Akureyri lögreglustöð,Veðurstofa Íslands,sea_level_pressure,1949,10.0,80.0,8.453109844525654,3788,207,37,0,0,0
+3470,Akureyri lögreglustöð,Veðurstofa Íslands,station_pressure,1949,10.0,80.0,8.453109844525654,3788,207,37,0,0,0
+3471,Akureyri - Krossanesbraut,Veðurstofa Íslands,temperature,2016,10.0,20.0,4.068303346633911,4031,1,0,0,0,0
+3471,Akureyri - Krossanesbraut,Veðurstofa Íslands,humidity,2016,10.0,20.0,4.068303346633911,4031,1,0,0,0,0
+3471,Akureyri - Krossanesbraut,Veðurstofa Íslands,dew_point,2013,10.0,20.0,4.068303346633911,4025,7,0,0,0,0
+3471,Akureyri - Krossanesbraut,Veðurstofa Íslands,wind_speed,2016,10.0,20.0,4.068303346633911,4031,1,0,0,0,0
+3471,Akureyri - Krossanesbraut,Veðurstofa Íslands,wind_gust,2016,10.0,20.0,4.068303346633911,4031,1,0,0,0,0
+3471,Akureyri - Krossanesbraut,Veðurstofa Íslands,wind_direction,2016,10.0,20.0,4.068303346633911,4031,1,0,0,0,0
+3471,Akureyri - Krossanesbraut,Veðurstofa Íslands,sea_level_pressure,2016,10.0,20.0,4.068303346633911,4031,1,0,0,0,0
+3471,Akureyri - Krossanesbraut,Veðurstofa Íslands,station_pressure,2016,10.0,20.0,4.068303346633911,4031,1,0,0,0,0
+4271,Egilsstaðaflugvöllur,Veðurstofa Íslands,temperature,2017,10.0,10.0,4.068369996547699,4031,1,0,0,0,0
+4271,Egilsstaðaflugvöllur,Veðurstofa Íslands,humidity,2017,10.0,10.0,4.068369996547699,4031,1,0,0,0,0
+4271,Egilsstaðaflugvöllur,Veðurstofa Íslands,dew_point,2017,10.0,10.0,4.068369996547699,4031,1,0,0,0,0
+4271,Egilsstaðaflugvöllur,Veðurstofa Íslands,wind_speed,2017,10.0,10.0,4.068369996547699,4031,1,0,0,0,0
+4271,Egilsstaðaflugvöllur,Veðurstofa Íslands,wind_gust,2017,10.0,10.0,4.068369996547699,4031,1,0,0,0,0
+4271,Egilsstaðaflugvöllur,Veðurstofa Íslands,wind_direction,2008,10.0,40.0,4.068364822864533,4013,1,0,0,18,0
+4271,Egilsstaðaflugvöllur,Veðurstofa Íslands,sea_level_pressure,2017,10.0,10.0,4.068369996547699,4031,1,0,0,0,0
+4271,Egilsstaðaflugvöllur,Veðurstofa Íslands,station_pressure,2017,10.0,10.0,4.068369996547699,4031,1,0,0,0,0
+4380,Bakkagerði,Veðurstofa Íslands - Ofanflóð,temperature,2013,10.0,20.0,4.068329628308614,4031,1,0,0,0,0
+4380,Bakkagerði,Veðurstofa Íslands - Ofanflóð,humidity,0,,,,0,0,0,4031,0,1
+4380,Bakkagerði,Veðurstofa Íslands - Ofanflóð,dew_point,0,,,,0,0,0,4031,0,1
+4380,Bakkagerði,Veðurstofa Íslands - Ofanflóð,wind_speed,0,,,,0,0,0,4031,0,1
+4380,Bakkagerði,Veðurstofa Íslands - Ofanflóð,wind_gust,0,,,,0,0,0,4031,0,1
+4380,Bakkagerði,Veðurstofa Íslands - Ofanflóð,wind_direction,0,,,,0,0,0,0,4032,0
+4380,Bakkagerði,Veðurstofa Íslands - Ofanflóð,sea_level_pressure,0,,,,0,0,0,4031,0,1
+4380,Bakkagerði,Veðurstofa Íslands - Ofanflóð,station_pressure,0,,,,0,0,0,4031,0,1
+4921,Rif á Melrakkasléttu,Rannsóknastöðin Rif,temperature,2014,10.0,20.0,4.068344803651174,4028,4,0,0,0,0
+4921,Rif á Melrakkasléttu,Rannsóknastöðin Rif,humidity,2014,10.0,20.0,4.068344803651174,4028,4,0,0,0,0
+4921,Rif á Melrakkasléttu,Rannsóknastöðin Rif,dew_point,2014,10.0,20.0,4.068344803651174,4028,4,0,0,0,0
+4921,Rif á Melrakkasléttu,Rannsóknastöðin Rif,wind_speed,2014,10.0,20.0,4.068344803651174,4028,4,0,0,0,0
+4921,Rif á Melrakkasléttu,Rannsóknastöðin Rif,wind_gust,2014,10.0,20.0,4.068344803651174,4028,4,0,0,0,0
+4921,Rif á Melrakkasléttu,Rannsóknastöðin Rif,wind_direction,2012,10.0,20.0,4.068344803651174,4024,1,0,0,7,0
+4921,Rif á Melrakkasléttu,Rannsóknastöðin Rif,sea_level_pressure,0,,,,0,0,0,4031,0,1
+4921,Rif á Melrakkasléttu,Rannsóknastöðin Rif,station_pressure,0,,,,0,0,0,4031,0,1
+5316,Kvísker,", Veðurstofa Íslands",temperature,2001,10.0,30.0,4.068344712257385,4029,3,0,0,0,0
+5316,Kvísker,", Veðurstofa Íslands",humidity,0,,,,0,0,0,4031,0,1
+5316,Kvísker,", Veðurstofa Íslands",dew_point,0,,,,0,0,0,4031,0,1
+5316,Kvísker,", Veðurstofa Íslands",wind_speed,0,,,,0,0,0,4031,0,1
+5316,Kvísker,", Veðurstofa Íslands",wind_gust,0,,,,0,0,0,4031,0,1
+5316,Kvísker,", Veðurstofa Íslands",wind_direction,0,,,,0,0,0,0,4032,0
+5316,Kvísker,", Veðurstofa Íslands",sea_level_pressure,0,,,,0,0,0,4031,0,1
+5316,Kvísker,", Veðurstofa Íslands",station_pressure,0,,,,0,0,0,4031,0,1
+5960,Hallormsstaðaháls,Landsnet,temperature,1998,10.0,20.0,4.068315398693085,4031,1,0,0,0,0
+5960,Hallormsstaðaháls,Landsnet,humidity,1998,10.0,20.0,4.068315398693085,4031,1,0,0,0,0
+5960,Hallormsstaðaháls,Landsnet,dew_point,1998,10.0,20.0,4.068315398693085,4031,1,0,0,0,0
+5960,Hallormsstaðaháls,Landsnet,wind_speed,1925,10.0,750.0,4.068344803651174,3883,5,144,0,0,0
+5960,Hallormsstaðaháls,Landsnet,wind_gust,1964,10.0,360.0,4.068329628308614,3963,3,66,0,0,0
+5960,Hallormsstaðaháls,Landsnet,wind_direction,1890,10.0,1100.0,4.068364485104879,3811,1,0,0,220,0
+5960,Hallormsstaðaháls,Landsnet,sea_level_pressure,1990,10.0,20.0,4.068259751796722,4015,17,0,0,0,0
+5960,Hallormsstaðaháls,Landsnet,station_pressure,1998,10.0,20.0,4.068315398693085,4031,1,0,0,0,0
+5993,Seley,"Siglingastofnun, Vegagerðin",temperature,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+5993,Seley,"Siglingastofnun, Vegagerðin",humidity,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+5993,Seley,"Siglingastofnun, Vegagerðin",dew_point,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+5993,Seley,"Siglingastofnun, Vegagerðin",wind_speed,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+5993,Seley,"Siglingastofnun, Vegagerðin",wind_gust,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+5993,Seley,"Siglingastofnun, Vegagerðin",wind_direction,2004,10.0,30.0,9.067735620339711,4011,6,1,0,14,0
+5993,Seley,"Siglingastofnun, Vegagerðin",sea_level_pressure,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+5993,Seley,"Siglingastofnun, Vegagerðin",station_pressure,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+6222,Sámsstaðir,Veðurstofa Íslands,temperature,2015,10.0,30.0,4.068303346633911,4029,3,0,0,0,0
+6222,Sámsstaðir,Veðurstofa Íslands,humidity,2015,10.0,30.0,4.068303346633911,4029,3,0,0,0,0
+6222,Sámsstaðir,Veðurstofa Íslands,dew_point,2015,10.0,30.0,4.068303346633911,4029,3,0,0,0,0
+6222,Sámsstaðir,Veðurstofa Íslands,wind_speed,2015,10.0,30.0,4.068303346633911,4029,3,0,0,0,0
+6222,Sámsstaðir,Veðurstofa Íslands,wind_gust,2015,10.0,30.0,4.068303346633911,4029,3,0,0,0,0
+6222,Sámsstaðir,Veðurstofa Íslands,wind_direction,2007,10.0,40.0,4.068303346633911,4013,3,0,0,16,0
+6222,Sámsstaðir,Veðurstofa Íslands,sea_level_pressure,0,,,,0,0,0,4031,0,1
+6222,Sámsstaðir,Veðurstofa Íslands,station_pressure,0,,,,0,0,0,4031,0,1
+6430,Búrfell,Landsvirkjun,temperature,2016,10.0,10.0,9.066894348462423,4031,1,0,0,0,0
+6430,Búrfell,Landsvirkjun,humidity,2016,10.0,10.0,9.066894348462423,4031,1,0,0,0,0
+6430,Búrfell,Landsvirkjun,dew_point,1824,10.0,1590.0,9.067113753159841,3637,29,366,0,0,0
+6430,Búrfell,Landsvirkjun,wind_speed,2016,10.0,10.0,9.066894348462423,4031,1,0,0,0,0
+6430,Búrfell,Landsvirkjun,wind_gust,2016,10.0,10.0,9.066894348462423,4031,1,0,0,0,0
+6430,Búrfell,Landsvirkjun,wind_direction,2016,10.0,10.0,9.066894348462423,4031,1,0,0,0,0
+6430,Búrfell,Landsvirkjun,sea_level_pressure,2016,10.0,10.0,9.066894348462423,4021,11,0,0,0,0
+6430,Búrfell,Landsvirkjun,station_pressure,2016,10.0,10.0,9.066894348462423,4031,1,0,0,0,0
+6459,Lónakvísl,Landsvirkjun,temperature,2016,10.0,10.0,9.066841260592144,4031,1,0,0,0,0
+6459,Lónakvísl,Landsvirkjun,humidity,2016,10.0,10.0,9.066841260592144,4031,1,0,0,0,0
+6459,Lónakvísl,Landsvirkjun,dew_point,2016,10.0,10.0,9.066841260592144,4020,12,0,0,0,0
+6459,Lónakvísl,Landsvirkjun,wind_speed,1861,10.0,1560.0,9.067051335175831,3721,4,307,0,0,0
+6459,Lónakvísl,Landsvirkjun,wind_gust,1861,10.0,1560.0,9.067051335175831,3721,4,307,0,0,0
+6459,Lónakvísl,Landsvirkjun,wind_direction,1794,10.0,1920.0,9.06701991558075,3585,1,0,0,446,0
+6459,Lónakvísl,Landsvirkjun,sea_level_pressure,2016,10.0,10.0,9.066841260592144,4020,12,0,0,0,0
+6459,Lónakvísl,Landsvirkjun,station_pressure,2016,10.0,10.0,9.066841260592144,4031,1,0,0,0,0
+6472,Laufbali,Veðurstofa Íslands,temperature,1999,10.0,70.0,4.0686736861864725,4003,7,22,0,0,0
+6472,Laufbali,Veðurstofa Íslands,humidity,0,,,,0,0,0,4031,0,1
+6472,Laufbali,Veðurstofa Íslands,dew_point,0,,,,0,0,0,4031,0,1
+6472,Laufbali,Veðurstofa Íslands,wind_speed,1980,10.0,200.0,4.0686736424764,3965,11,56,0,0,0
+6472,Laufbali,Veðurstofa Íslands,wind_gust,1981,10.0,190.0,4.0686736424764,3967,11,54,0,0,0
+6472,Laufbali,Veðurstofa Íslands,wind_direction,1778,10.0,560.0,4.068825236956278,3560,7,22,0,443,0
+6472,Laufbali,Veðurstofa Íslands,sea_level_pressure,1999,10.0,70.0,4.0686736861864725,4003,7,22,0,0,0
+6472,Laufbali,Veðurstofa Íslands,station_pressure,1999,10.0,70.0,4.0686736861864725,4003,7,22,0,0,0
+6975,Sandbúðir,Landsvirkjun,temperature,337,60.0,60.0,9.067206211884816,1099,673,2260,0,0,0
+6975,Sandbúðir,Landsvirkjun,humidity,53,60.0,5760.0,9.067206211884816,185,106,343,670,2727,1
+6975,Sandbúðir,Landsvirkjun,dew_point,47,60.0,5820.0,9.06780948638916,157,94,3587,194,0,0
+6975,Sandbúðir,Landsvirkjun,wind_speed,201,60.0,4980.0,8.999302343527477,579,347,2162,944,0,0
+6975,Sandbúðir,Landsvirkjun,wind_gust,202,60.0,4980.0,8.999302343527477,580,347,2162,943,0,0
+6975,Sandbúðir,Landsvirkjun,wind_direction,168,60.0,60.0,8.999302343527477,530,335,1140,0,2027,0
+6975,Sandbúðir,Landsvirkjun,sea_level_pressure,337,60.0,60.0,9.06780948638916,1072,673,2287,0,0,0
+6975,Sandbúðir,Landsvirkjun,station_pressure,337,60.0,60.0,9.067206211884816,1099,673,2260,0,0,0
+26400,Markalækur,", Einkastöð, Reykjavíkurflugvöllur",temperature,533,10.0,1440.0,9.068928285439808,1076,23,2933,0,0,0
+26400,Markalækur,", Einkastöð, Reykjavíkurflugvöllur",humidity,533,10.0,1440.0,9.068928285439808,1076,23,2933,0,0,0
+26400,Markalækur,", Einkastöð, Reykjavíkurflugvöllur",dew_point,533,10.0,1440.0,9.068928285439808,1076,23,2933,0,0,0
+26400,Markalækur,", Einkastöð, Reykjavíkurflugvöllur",wind_speed,533,10.0,1440.0,9.068928285439808,1076,23,2933,0,0,0
+26400,Markalækur,", Einkastöð, Reykjavíkurflugvöllur",wind_gust,533,10.0,1440.0,9.068928285439808,1076,23,2933,0,0,0
+26400,Markalækur,", Einkastöð, Reykjavíkurflugvöllur",wind_direction,528,10.0,1440.0,9.068928285439808,1066,23,2933,0,10,0
+26400,Markalækur,", Einkastöð, Reykjavíkurflugvöllur",sea_level_pressure,533,10.0,1440.0,9.068928285439808,1076,23,2933,0,0,0
+26400,Markalækur,", Einkastöð, Reykjavíkurflugvöllur",station_pressure,533,10.0,1440.0,9.068928285439808,1076,23,2933,0,0,0
+31109,Arnarnesvegur,Vegagerðin,temperature,0,,,,0,0,0,4031,0,1
+31109,Arnarnesvegur,Vegagerðin,humidity,0,,,,0,0,0,4031,0,1
+31109,Arnarnesvegur,Vegagerðin,dew_point,0,,,,0,0,0,4031,0,1
+31109,Arnarnesvegur,Vegagerðin,wind_speed,0,,,,0,0,0,4031,0,1
+31109,Arnarnesvegur,Vegagerðin,wind_gust,0,,,,0,0,0,4031,0,1
+31109,Arnarnesvegur,Vegagerðin,wind_direction,0,,,,0,0,0,4031,0,1
+31109,Arnarnesvegur,Vegagerðin,sea_level_pressure,0,,,,0,0,0,4031,0,1
+31109,Arnarnesvegur,Vegagerðin,station_pressure,0,,,,0,0,0,4031,0,1
+31392,Hellisheiði,Vegagerðin,temperature,2009,10.0,30.0,9.067735620339711,4022,8,2,0,0,0
+31392,Hellisheiði,Vegagerðin,humidity,1005,10.0,2200.0,9.068994283676147,2014,6,2,1218,792,0
+31392,Hellisheiði,Vegagerðin,dew_point,982,10.0,2940.0,9.068994283676147,1968,66,1544,454,0,0
+31392,Hellisheiði,Vegagerðin,wind_speed,2009,10.0,30.0,9.067735620339711,4022,8,2,0,0,0
+31392,Hellisheiði,Vegagerðin,wind_gust,2009,10.0,30.0,9.067735620339711,4022,8,2,0,0,0
+31392,Hellisheiði,Vegagerðin,wind_direction,2000,10.0,30.0,9.067735620339711,4004,8,2,0,18,0
+31392,Hellisheiði,Vegagerðin,sea_level_pressure,0,,,,0,0,0,4031,0,1
+31392,Hellisheiði,Vegagerðin,station_pressure,0,,,,0,0,0,4031,0,1
+31475,Garðabær - Kauptún,Vegagerðin,temperature,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+31475,Garðabær - Kauptún,Vegagerðin,humidity,1990,10.0,90.0,9.067735620339711,3983,6,1,0,42,0
+31475,Garðabær - Kauptún,Vegagerðin,dew_point,1977,10.0,130.0,9.06780948638916,3957,20,55,0,0,0
+31475,Garðabær - Kauptún,Vegagerðin,wind_speed,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+31475,Garðabær - Kauptún,Vegagerðin,wind_gust,2011,10.0,30.0,9.067735620339711,4025,6,1,0,0,0
+31475,Garðabær - Kauptún,Vegagerðin,wind_direction,2002,10.0,30.0,9.067648792266846,4007,6,1,0,18,0
+31475,Garðabær - Kauptún,Vegagerðin,sea_level_pressure,0,,,,0,0,0,4031,0,1
+31475,Garðabær - Kauptún,Vegagerðin,station_pressure,0,,,,0,0,0,4031,0,1
+31640,Reykjanesviti,Vegagerðin,temperature,2010,10.0,30.0,9.067735620339711,4024,7,1,0,0,0
+31640,Reykjanesviti,Vegagerðin,humidity,1687,10.0,1020.0,9.068278630574545,3377,7,1,0,647,0
+31640,Reykjanesviti,Vegagerðin,dew_point,1642,10.0,1050.0,9.068284165859222,3288,26,600,118,0,0
+31640,Reykjanesviti,Vegagerðin,wind_speed,2010,10.0,30.0,9.067735620339711,4024,7,1,0,0,0
+31640,Reykjanesviti,Vegagerðin,wind_gust,2010,10.0,30.0,9.067735620339711,4024,7,1,0,0,0
+31640,Reykjanesviti,Vegagerðin,wind_direction,2008,10.0,30.0,9.067735620339711,4020,7,1,0,4,0
+31640,Reykjanesviti,Vegagerðin,sea_level_pressure,2010,10.0,30.0,9.067735620339711,4024,7,1,0,0,0
+31640,Reykjanesviti,Vegagerðin,station_pressure,2010,10.0,30.0,9.067735620339711,4024,7,1,0,0,0
+34326,Biskupsháls,Vegagerðin,temperature,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+34326,Biskupsháls,Vegagerðin,humidity,0,,,,0,0,0,4031,0,1
+34326,Biskupsháls,Vegagerðin,dew_point,0,,,,0,0,0,4031,0,1
+34326,Biskupsháls,Vegagerðin,wind_speed,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+34326,Biskupsháls,Vegagerðin,wind_gust,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+34326,Biskupsháls,Vegagerðin,wind_direction,2011,10.0,30.0,9.06771426598231,4025,6,1,0,0,0
+34326,Biskupsháls,Vegagerðin,sea_level_pressure,0,,,,0,0,0,4031,0,1
+34326,Biskupsháls,Vegagerðin,station_pressure,0,,,,0,0,0,4031,0,1
+35116,Borgarhöfn,Vegagerðin,temperature,1974,10.0,30.0,9.067591472466786,3985,43,4,0,0,0
+35116,Borgarhöfn,Vegagerðin,humidity,1750,10.0,920.0,9.067857726414998,3531,36,3,0,462,0
+35116,Borgarhöfn,Vegagerðin,dew_point,1708,10.0,940.0,9.067863992849986,3446,119,467,0,0,0
+35116,Borgarhöfn,Vegagerðin,wind_speed,1974,10.0,30.0,9.067591472466786,3985,43,4,0,0,0
+35116,Borgarhöfn,Vegagerðin,wind_gust,1974,10.0,30.0,9.067591472466786,3985,43,4,0,0,0
+35116,Borgarhöfn,Vegagerðin,wind_direction,1918,10.0,60.0,9.067591472466786,3872,42,4,0,114,0
+35116,Borgarhöfn,Vegagerðin,sea_level_pressure,0,,,,0,0,0,4031,0,1
+35116,Borgarhöfn,Vegagerðin,station_pressure,0,,,,0,0,0,4031,0,1
+51350,BIKF braut 10,ISAVIA,temperature,0,,,,0,0,0,4031,0,1
+51350,BIKF braut 10,ISAVIA,humidity,0,,,,0,0,0,4031,0,1
+51350,BIKF braut 10,ISAVIA,dew_point,0,,,,0,0,0,4031,0,1
+51350,BIKF braut 10,ISAVIA,wind_speed,0,,,,0,0,0,4031,0,1
+51350,BIKF braut 10,ISAVIA,wind_gust,0,,,,0,0,0,4031,0,1
+51350,BIKF braut 10,ISAVIA,wind_direction,0,,,,0,0,0,4031,0,1
+51350,BIKF braut 10,ISAVIA,sea_level_pressure,0,,,,0,0,0,4031,0,1
+51350,BIKF braut 10,ISAVIA,station_pressure,0,,,,0,0,0,4031,0,1
+51351,BIKF braut 19,ISAVIA,temperature,0,,,,0,0,0,4031,0,1
+51351,BIKF braut 19,ISAVIA,humidity,0,,,,0,0,0,4031,0,1
+51351,BIKF braut 19,ISAVIA,dew_point,0,,,,0,0,0,4031,0,1
+51351,BIKF braut 19,ISAVIA,wind_speed,0,,,,0,0,0,4031,0,1
+51351,BIKF braut 19,ISAVIA,wind_gust,0,,,,0,0,0,4031,0,1
+51351,BIKF braut 19,ISAVIA,wind_direction,0,,,,0,0,0,4031,0,1
+51351,BIKF braut 19,ISAVIA,sea_level_pressure,0,,,,0,0,0,4031,0,1
+51351,BIKF braut 19,ISAVIA,station_pressure,0,,,,0,0,0,4031,0,1

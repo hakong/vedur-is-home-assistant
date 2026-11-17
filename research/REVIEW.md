@@ -234,10 +234,30 @@ from that count. No runtime product code, persistent pilot, production, collecto
 or GitHub changes. Browser setup/reconfigure and expanded diagnostic inspection
 remain; mobile emulation does not establish companion-app compatibility.
 
-Next: finish milestone 9B workflow/diagnostic UI acceptance, then sustained isolated pilot
-with explicit deployment approval. Broader observation stations,
-statistics, location-filtered alerts and milestone 9 live/browser/migration checks
-remain. Daily/longer-period rain, probability and forecast pressure are deferred.
+Latest handoff November 17: [broader observation evidence](OBSERVATION_COVERAGE.md)
+returns to core milestones 2/6; further UI work is deferred at the user's request.
+The collector completed its 14-day campaign normally November 15. A consistent
+final snapshot has 256,268 requests; this work replays all 4,032 official ten-minute
+batch polls, 36 stations/eight fields, through actual parsing and field state.
+All 1,161,216 field/poll checks preserve visible-value provenance and freshness.
+The final days add real same-time wind withdrawals and a numeric bearing revision;
+new HTTP-to-HA tests confirm the existing model handles them without hiding other
+fields or renewing expiry. No runtime policy/admission changes were needed.
+The report separates regular 30/60-minute stations from interrupted ten-minute
+stations; a median alone must not set expiry. The quirk register now links each
+group to implemented protections, tests or explicit exclusions. Captured versus
+synthetic coverage is distinguished; no exhaustive all-endpoint claim.
+Verification: **364 tests pass** in offline HA 2026.11.0; changed Python passes
+Ruff and formatting checks. Existing framework/research resource warnings remain.
+No live requests, runtime admission/policy changes, collector changes, production
+deployment or GitHub push. Local progress commit only.
+
+Next: small, evidence-backed station admission expansion after individual
+parameters=basic/metadata parity checks and location regressions. Decide slower
+station policy separately, then examine full forecast horizon/period semantics
+with the final snapshot and revisit observed rain's evidence gaps. Statistics,
+optional fields and core-readiness review follow; production, release and any
+sustained deployment remain explicit approval points.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),

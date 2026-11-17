@@ -1104,6 +1104,68 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
                 else:
                     self.assertEqual(self.sensor(field).state, "unknown")
 
+    async def test_captured_zero_wind_withdrawal_preserves_other_fields(self):
+        evidence = json.loads(
+            (ROOT / "tests/fixtures/observation-coverage.json").read_text()
+        )
+        cases = evidence["wind_speed:value_to_null"]
+        self.response = []
+        await self.setup_pilot()
+        self.coordinator.now = lambda: self.test_now
+        for index, case in enumerate(cases):
+            # Original 6975 values and receipt/source times. Remap only the ID
+            # to exercise the fixed-pilot HTTP/HA harness, not admit the station.
+            self.response = [dict(case["row"], station=1474)]
+            self.test_now = datetime.fromisoformat(case["received_utc"]).timestamp()
+            await self.fetch()
+            for field in ("wind_speed", "wind_gust"):
+                self.assertEqual(
+                    self.sensor(field).state, "unknown" if index else "0.0"
+                )
+                self.assertEqual(
+                    self.sensor(field + "_data_status").state,
+                    "missing" if index else "current",
+                )
+            self.assertEqual(float(self.sensor().state), -7.75)
+            self.assertEqual(float(self.sensor("station_pressure").state), 913.12)
+            self.assertEqual(self.sensor("humidity").state, "unknown")
+            self.assertEqual(
+                self.sensor("humidity_data_status").state, "quality_rejected"
+            )
+            if index:
+                self.assertEqual(
+                    float(self.sensor("sea_level_pressure").state), 1014.13
+                )
+            else:
+                self.assertEqual(self.sensor("sea_level_pressure").state, "unknown")
+
+    async def test_captured_numeric_bearing_revision_keeps_original_expiry(self):
+        evidence = json.loads(
+            (ROOT / "tests/fixtures/observation-coverage.json").read_text()
+        )
+        cases = evidence["wind_direction:value_revision"]
+        self.response = []
+        await self.setup_pilot()
+        self.coordinator.now = lambda: self.test_now
+        expiry = None
+        for case, expected in zip(cases, (42, 43), strict=True):
+            # Original 6430 values/times; only route through pilot station 1474.
+            self.response = [dict(case["row"], station=1474)]
+            self.test_now = datetime.fromisoformat(case["received_utc"]).timestamp()
+            await self.fetch()
+            sensor = self.sensor("wind_direction")
+            self.assertEqual(float(sensor.state), expected)
+            self.assertEqual(
+                sensor.attributes["observation_time"], "2026-11-12T16:00:00+00:00"
+            )
+            if expiry is not None:
+                self.assertEqual(sensor.attributes["expires_at"], expiry)
+            expiry = sensor.attributes["expires_at"]
+        self.test_now = datetime(2026, 11, 12, 16, 30, tzinfo=UTC).timestamp()
+        self.coordinator._publish()
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.sensor("wind_direction").state, "unavailable")
+
     async def test_wind_missing_mean_does_not_remove_gust_or_borrow_cached_speed(self):
         await self.setup_pilot()
         row = self.response[0]

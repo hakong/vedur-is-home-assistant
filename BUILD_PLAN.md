@@ -2,6 +2,13 @@
 
 Current progress: [milestone tracker](MILESTONES.md).
 
+Current direction (November 17): defer further UI work and return to milestones
+2-7. First broaden observation evidence/admission, then examine the full forecast
+horizon without inventing resolution, then revisit observed rain only where new
+evidence closes its known gaps. Optional fields/statistics follow a core-readiness
+review. [Full-campaign observation replay](research/OBSERVATION_COVERAGE.md) now
+covers 36 stations; this is not automatic admission or a broader expiry policy.
+
 ## Purpose and boundaries
 
 Rebuild `vedur_is` incrementally, prioritising accurate presentation over feature
@@ -371,10 +378,12 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: finish milestone 9B setup/reconfigure UI and diagnostic inspection.
-Stock-card desktop/mobile-emulation checks are complete. Milestones 7 and 8 are
-complete for their bounded backend scopes; browser/card compatibility and
-sustained live forecast validation remain milestone 9 gates.
-Investigate provider daily summaries before
-deriving ours; observed precipitation remains explicitly deferred.
+Next step: verify individual-query/metadata parity for a small expansion of
+ten-minute observation candidates, then add justified stations with location
+selection regressions. Decide slower-station retention explicitly; never learn
+longer expiry from outages. Next revisit forecast horizon/intervals using the
+final archive, and observed precipitation's missing finalisation evidence.
+Further UI is deferred; browser/card compatibility and sustained live validation
+remain milestone 9 gates. Investigate provider daily summaries before deriving
+ours; observed precipitation remains explicitly deferred.
 Production deployment and release remain explicit approval points.

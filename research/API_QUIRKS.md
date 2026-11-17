@@ -166,6 +166,34 @@ and optional modes, plus CAP RSS/geographic/Meteoalarm alternatives have no gene
 "works correctly" verdict. Their individual dispositions remain in the product
 catalogue; untested is not the same as bug-free or unsupported.
 
+## Core validation disposition
+
+Updated November 17. This groups the register above by the boundary that prevents
+incorrect HA values. **Excluded** is a deliberate lack of support, not a tested
+implementation. Captured examples do not cover every combination; synthetic tests
+exercise faults not seen in the selected product. UI work is deferred while these
+core boundaries are expanded and reviewed.
+
+| Known trap(s) | Current protection / explicit gap | Validation or next evidence |
+| --- | --- | --- |
+| Aliases, duplicate names/WIGOS, metadata-active versus available | Key by product/station ID; validated metadata, live field age; four reviewed observation stations only | `test_temperature_runtime.py`, `test_source_study.py`; new admissions need metadata/individual-query parity |
+| Catalogue churn, virtual/staffed/automatic ambiguity | No automatic catalogue-wide admission or alias merging | `PRODUCTS.md`; no claim that catalogue type resolves instrument provenance |
+| Null, absent fields/stations, late same-time fields, numeric revisions and withdrawals | Independent field states; reparse contents; preserve time; same-time null removes that sample | `test_observation_coverage.py`, `test_temperature_runtime.py`; [full-campaign replay](OBSERVATION_COVERAGE.md) |
+| Fresh fetch of stale data, outages, mixed cadence | Hard measurement-age expiry independent of fetches; no adaptive extension during outage | Full-campaign replay; 30/60-minute station admission still deferred |
+| Backfill, future timestamps, ordering and clock correction | Reject out-of-order and >120-second future rows; small skew cannot extend life; expiry cannot be undone by clock rewind | `test_temperature_runtime.py`; selected processed replay had no future/out-of-order rows, so those fault tests remain synthetic |
+| Evolving future-labelled hourly aggregates, raw 2140 dates, raw strings, raw cloud timing | These products are not current-observation sources in the rewrite | `test_audit.py`, `PRODUCTS.md`; do not infer compatibility from shared field names |
+| Per-product averaging/gust periods; p versus ps | Explicit ten-minute product contracts and separate pressure sensors; no cross-product field fill | `test_temperature_runtime.py`, wind/pressure contract studies |
+| Humidity >100, dew point above temperature, gust below mean, ambiguous zero/Calm bearing | Reject out-of-domain humidity; flag specified relationships without recalculating; require same-row usable wind for bearing | `test_temperature_runtime.py`, moisture/wind studies; archive and synthetic cases distinguished |
+| Null corrected rain, counter r_raw, detail gaps/late finalisation, individual null versus batch zero | Observed rain deliberately absent; no counter conversion, zero filling or retrospective join | `test_observed_precipitation.py`; targeted wet/finalisation evidence still required |
+| Coded visibility/cloud cover, date hour=24 | Do not expose unvalidated coded fields; admitted observations use ISO time, not component reconstruction | `test_audit.py`, `PRODUCTS.md`; these products remain excluded |
+| Gottvedur HTTP-200 application errors, batch/individual differences | No observation fallback to Gottvedur; forecast transport validates selected chart envelope | `test_forecast_runtime.py`, `test_audit.py`; batch observation/forecast support not implied |
+| XML valid=0/omission, mixed manual/automatic, anytime age, absent observed condition | XML observations/forecasts are not runtime fallbacks; no invented observed condition | `test_audit.py`, `SOURCE_STRATEGY.md`; new products need separate validation |
+| Forecast overlap/revisions, missing fields, sentinel bearing, icon vocabulary | Product-specific parser, exact mappings, unknown remains unknown; no filling from other models/sources | `test_forecast.py`, `test_forecast_runtime.py`; incomplete real-world vocabulary remains explicit |
+| Forecast 1/3/6-hour steps, longer rain periods, partial daily summaries, no probability | Only verified contiguous hourly prefix/amounts exposed; no resampling, daily totals or probability | `test_forecast_precipitation.py`; longer horizon and provider daily semantics remain core work |
+| No forecast issue time; HTTP caches not measurement/model age | Separate check/content freshness, no invented run time or renewed measurement timestamp | `test_forecast.py`, `test_forecast_runtime.py`, `test_temperature_runtime.py`; exact upstream run age remains unknowable from this payload |
+| CAP 204 versus failure, updates/references, missing predecessors, no real Cancel/Test captures | Countrywide lifecycle/expiry and explicit failed-check state; geography/notifications excluded | `test_cap.py`, `test_cap_runtime.py`; Cancel/Test/Exercise coverage is synthetic, not claimed archive evidence |
+| Collection backoff/gaps, sampling lag, naive timestamps, retrospective look-ahead | Preserve receipt order and UTC evidence, distinguish collection from provider gaps | `test_collector.py`, `test_audit.py`, observed-rain study; no exact publication-second or year-round coverage claims |
+
 ## Evidence references
 
 - [Captured examples](../tests/fixtures/review_cases.json) and
