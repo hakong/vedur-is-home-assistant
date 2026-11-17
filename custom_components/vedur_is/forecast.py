@@ -248,18 +248,23 @@ class ForecastView:
     @property
     def hourly_points(self):
         """Stop at the first non-hourly gap; do not fill or resample later points."""
-        if not self.points:
-            return ()
-        result = [self.points[0]]
-        for first, second in pairwise(self.points):
-            if (second.time - first.time).total_seconds() != 3600:
-                break
-            result.append(second)
-        return tuple(result)
+        return hourly_prefix(self.points)
+
+
+def hourly_prefix(points):
+    """The publishable sequence, shared by the view and its content-age check."""
+    if not points:
+        return ()
+    result = [points[0]]
+    for first, second in pairwise(points):
+        if (second.time - first.time).total_seconds() != 3600:
+            break
+        result.append(second)
+    return tuple(result)
 
 
 class ForecastCache:
-    """In-memory station-local lease, not a claim of known model/run freshness.
+    """Station-local hourly-content lease, not known model/run freshness.
 
     Allocate increasing request IDs when requests START, including failures.
     Late completions cannot replace newer results. No persistence/HA scheduling
@@ -328,14 +333,18 @@ class ForecastCache:
         self._check_deadline = self._effective_now + CHECK_SECONDS
         self._check_mono_deadline = monotonic + CHECK_SECONDS
         self._check_expired = False
-        future = {
-            point.time: point.meaning()
+        future_points = tuple(
+            point
             for point in batch.points
             if point.time.timestamp() >= self._effective_now
-        }
-        # Removing old points or changing excluded fields cannot renew the lease.
+        )
+        future = {point.time: point.meaning() for point in future_points}
+        # Only the published hourly sequence can renew its content lease. Keep
+        # the full baseline below so a previously known later point becoming
+        # the first point cannot masquerade as newly supplied content.
         changed = any(
-            self._reference.get(stamp) != value for stamp, value in future.items()
+            self._reference.get(point.time) != point.meaning()
+            for point in hourly_prefix(future_points)
         )
         if changed:
             self.content_changed_at = now.astimezone(UTC)

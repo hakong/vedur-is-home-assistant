@@ -51,7 +51,9 @@ def synthetic(hours=8):
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
 class ForecastParserTests(unittest.TestCase):
-    def test_captured_overlap_preserves_units_source_and_unknown_first_rain_period(self):
+    def test_captured_overlap_preserves_units_source_and_unknown_first_rain_period(
+        self,
+    ):
         batch = parse_forecast(EXAMPLES["overlap"]["rows"], 1474)
         self.assertEqual(batch.station_id, 1474)
         self.assertEqual(batch.source, "gottvedur_highchart")
@@ -331,6 +333,41 @@ class ForecastCacheTests(unittest.TestCase):
         self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
         self.update(synthetic(hours=9), seconds=CACHE_SECONDS + 1, sequence=1)
         self.assertEqual(self.view(CACHE_SECONDS + 1).status, "available")
+
+    def test_later_nonhourly_revisions_cannot_refresh_unchanged_hourly_forecast(self):
+        data = synthetic()
+        data["nextDays"] = [
+            {
+                **data["today"][-1],
+                "model": "ecm-is",
+                "time": (START + timedelta(hours=11)).isoformat(),
+            }
+        ]
+        self.update(data)
+        for step in range(1, 17):
+            data["nextDays"][0]["temperature"] += 1
+            self.update(data, seconds=step * 900, sequence=step)
+        view = self.view(CACHE_SECONDS)
+        self.assertEqual(view.status, "expired")
+        self.assertEqual(view.expiry_reason, "content_unchanged")
+        self.assertEqual(view.content_changed_at, START)
+        data["today"][-1]["temperature"] += 1
+        self.update(data, seconds=CACHE_SECONDS + 1, sequence=17)
+        self.assertEqual(self.view(CACHE_SECONDS + 1).status, "available")
+
+    def test_known_later_point_becoming_first_does_not_restart_content_age(self):
+        data = synthetic(hours=2)
+        data["nextDays"] = [
+            {
+                **data["today"][-1],
+                "model": "ecm-is",
+                "time": (START + timedelta(hours=5)).isoformat(),
+            }
+        ]
+        self.update(data)
+        self.update(data, seconds=CACHE_SECONDS, sequence=1)
+        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
+        self.assertEqual(self.view(CACHE_SECONDS).content_changed_at, START)
 
     def test_hourly_prefix_stops_at_gap_not_interpolated(self):
         data = synthetic()

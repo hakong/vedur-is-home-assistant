@@ -1,0 +1,468 @@
+{
+  "cutoff_utc": "2026-11-15T22:58:25.733338+00:00",
+  "method": "All individual chart polls in fixed snapshot. Contents/fields/steps count distinct station-body pairs, not uptime or independent model runs. Identical overlapping points count once for fields; source series stay separate for steps. Changes compare consecutive successful differing bodies; model labels are NOT run identities. Naive times interpreted UTC.",
+  "counts": {
+    "body_transitions": 16335,
+    "changed_points_between_responses": 286798,
+    "changed_points_same_model_label": 282950,
+    "consecutive_identical_body": 37421,
+    "distinct_valid_station_bodies": 16332,
+    "identical_overlap": 342846,
+    "polls": 53760,
+    "revisited_body": 3,
+    "suspect_windDirection": 252,
+    "transport_failure": 4
+  },
+  "stations": {
+    "1": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "178": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "293": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "931": {
+      "polls": 1344,
+      "body_transitions": 1,
+      "empty_response_polls": 1344,
+      "distinct_valid_bodies": 1,
+      "empty_bodies": 1,
+      "consecutive_identical_body": 1343
+    },
+    "1453": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "1470": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1343,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 866,
+      "transport_failure": 1
+    },
+    "1474": {
+      "polls": 1344,
+      "body_transitions": 479,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 479,
+      "nonempty_bodies": 479,
+      "consecutive_identical_body": 865
+    },
+    "1679": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "1868": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "2631": {
+      "polls": 1344,
+      "body_transitions": 476,
+      "nonempty_response_polls": 1343,
+      "distinct_valid_bodies": 476,
+      "nonempty_bodies": 476,
+      "consecutive_identical_body": 867,
+      "transport_failure": 1
+    },
+    "2693": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "2862": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "3229": {
+      "polls": 1344,
+      "body_transitions": 1,
+      "empty_response_polls": 1344,
+      "distinct_valid_bodies": 1,
+      "empty_bodies": 1,
+      "consecutive_identical_body": 1343
+    },
+    "3292": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "3470": {
+      "polls": 1344,
+      "body_transitions": 104,
+      "empty_response_polls": 1057,
+      "distinct_valid_bodies": 103,
+      "empty_bodies": 1,
+      "consecutive_identical_body": 1240,
+      "nonempty_response_polls": 287,
+      "nonempty_bodies": 102
+    },
+    "3471": {
+      "polls": 1344,
+      "body_transitions": 475,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 475,
+      "nonempty_bodies": 475,
+      "consecutive_identical_body": 869
+    },
+    "4271": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "4380": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1343,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 866,
+      "transport_failure": 1
+    },
+    "4921": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "5316": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "5960": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "5993": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "6222": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "6430": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1343,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 866,
+      "transport_failure": 1
+    },
+    "6459": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "6472": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "6975": {
+      "polls": 1344,
+      "body_transitions": 479,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 865
+    },
+    "9012": {
+      "polls": 1344,
+      "body_transitions": 476,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 476,
+      "nonempty_bodies": 476,
+      "consecutive_identical_body": 868
+    },
+    "9017": {
+      "polls": 1344,
+      "body_transitions": 476,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 476,
+      "nonempty_bodies": 476,
+      "consecutive_identical_body": 868
+    },
+    "9020": {
+      "polls": 1344,
+      "body_transitions": 476,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 476,
+      "nonempty_bodies": 476,
+      "consecutive_identical_body": 868
+    },
+    "9081": {
+      "polls": 1344,
+      "body_transitions": 476,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 476,
+      "nonempty_bodies": 476,
+      "consecutive_identical_body": 868
+    },
+    "26400": {
+      "polls": 1344,
+      "body_transitions": 1,
+      "empty_response_polls": 1344,
+      "distinct_valid_bodies": 1,
+      "empty_bodies": 1,
+      "consecutive_identical_body": 1343
+    },
+    "31109": {
+      "polls": 1344,
+      "body_transitions": 476,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 476,
+      "nonempty_bodies": 476,
+      "consecutive_identical_body": 868
+    },
+    "31392": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "31475": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "31640": {
+      "polls": 1344,
+      "body_transitions": 477,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 477,
+      "nonempty_bodies": 477,
+      "consecutive_identical_body": 867
+    },
+    "34326": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "35116": {
+      "polls": 1344,
+      "body_transitions": 478,
+      "nonempty_response_polls": 1344,
+      "distinct_valid_bodies": 478,
+      "nonempty_bodies": 478,
+      "consecutive_identical_body": 866
+    },
+    "51350": {
+      "polls": 1344,
+      "body_transitions": 1,
+      "empty_response_polls": 1344,
+      "distinct_valid_bodies": 1,
+      "empty_bodies": 1,
+      "consecutive_identical_body": 1343
+    },
+    "51351": {
+      "polls": 1344,
+      "body_transitions": 1,
+      "empty_response_polls": 1344,
+      "distinct_valid_bodies": 1,
+      "empty_bodies": 1,
+      "consecutive_identical_body": 1343
+    }
+  },
+  "envelope_keys": {
+    "today": 16332,
+    "nextDays": 16332
+  },
+  "point_keys": {
+    "model": 1576003,
+    "time": 1576003,
+    "icon": 1576003,
+    "temperature": 1576003,
+    "windSpeed": 1576003,
+    "windDirection": 1576003,
+    "precipitation": 1576003,
+    "humidity": 1576003,
+    "pressure": 1576003,
+    "dewPoint": 1576003
+  },
+  "icons": {
+    "ClearSky": 74473,
+    "ClearSkyNight": 169136,
+    "Cloudy": 51924,
+    "CloudyNight": 144929,
+    "LightRain": 125154,
+    "LightSleet": 16608,
+    "LightSnow": 81286,
+    "Overcast": 559321,
+    "PartlyCloudy": 46643,
+    "PartlyCloudyNight": 112101,
+    "Rain": 129355,
+    "RainShowers": 3552,
+    "RainShowersNight": 7196,
+    "Sleet": 8641,
+    "SleetShowers": 504,
+    "SleetShowersNight": 1148,
+    "Snow": 30080,
+    "SnowShowers": 3064,
+    "SnowShowersNight": 10888
+  },
+  "models": {
+    "ig": 1117959,
+    "ecm-is": 458044
+  },
+  "series_steps_hours": {
+    "nextDays:1": 1101633,
+    "nextDays:3": 340976,
+    "nextDays:6": 117068,
+    "today:1": 326520
+  },
+  "model_steps_hours": {
+    "ecm-is->ecm-is:3": 324650,
+    "ecm-is->ecm-is:6": 117068,
+    "ig->ecm-is:3": 16326,
+    "ig->ig:1": 1428153
+  },
+  "fields": {
+    "ecm-is:dewPoint": {
+      "numeric": 458044
+    },
+    "ecm-is:humidity": {
+      "null": 458044
+    },
+    "ecm-is:precipitation": {
+      "numeric": 458044
+    },
+    "ecm-is:precipitationProbability": {
+      "absent": 458044
+    },
+    "ecm-is:pressure": {
+      "numeric": 458044
+    },
+    "ecm-is:temperature": {
+      "numeric": 458044
+    },
+    "ecm-is:windDirection": {
+      "numeric": 458044
+    },
+    "ecm-is:windSpeed": {
+      "numeric": 458044
+    },
+    "ig:dewPoint": {
+      "numeric": 1117959
+    },
+    "ig:humidity": {
+      "numeric": 1117959
+    },
+    "ig:precipitation": {
+      "numeric": 1117959
+    },
+    "ig:precipitationProbability": {
+      "absent": 1117959
+    },
+    "ig:pressure": {
+      "numeric": 1117959
+    },
+    "ig:temperature": {
+      "numeric": 1117959
+    },
+    "ig:windDirection": {
+      "numeric": 1117959
+    },
+    "ig:windSpeed": {
+      "numeric": 1117959
+    }
+  },
+  "first_valid_time_hours_from_receipt": {
+    "count": 16326,
+    "min": 0.24683322389920553,
+    "median": 0.9768968175186051,
+    "p95": 0.9977314196030299,
+    "max": 0.9999740460183886
+  },
+  "last_valid_time_hours_from_receipt": {
+    "count": 16326,
+    "min": 162.46184590869478,
+    "median": 173.9983004765047,
+    "p95": 184.98034104751216,
+    "max": 185.9999740460184
+  },
+  "nonempty_body_change_gap_minutes": {
+    "count": 16293,
+    "min": 9.810239513715109,
+    "median": 45.00715486605962,
+    "p95": 60.01792964537938,
+    "max": 75.00999066034953
+  }
+}

@@ -33,3 +33,11 @@ unaltered values/times/IDs. New fixed-station HTTP-to-HA tests use the individua
 basic responses; location tests use the archived rows with controlled clocks and
 explicitly synthetic movement/failures/recovery. Probe numbers are not promises
 of ongoing availability or forecasts.
+
+`forecast-horizon.json` contains complete decoded chart bodies for requests
+240233/240428 (1474, final-day revision) and 75087 (6975, shortened future hourly
+horizon). Original times, values and request identities are unchanged. Archive
+hashes identify the saved wire bodies; `decoded_sha256` verifies each fixture's
+UTF-8 `raw_body` after HTTP content decoding. Parser tests use all three without
+station remapping. HTTP-to-HA tests replay the 1474 pair with receiving clocks;
+separate labelled tests deliberately mutate missing rain or only the ECM tail.

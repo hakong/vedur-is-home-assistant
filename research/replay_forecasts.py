@@ -13,6 +13,7 @@ from custom_components.vedur_is.forecast import (
     CACHE_SECONDS,
     CHECK_SECONDS,
     ForecastCache,
+    parse_forecast,
     valid_time,
 )
 
@@ -22,14 +23,32 @@ from .forecast_study import provenance
 STATIONS = (1474, 31475, 3470, 3229)
 
 
-def replay(snapshot, archive, content_max_age=CACHE_SECONDS):
+def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=False):
+    stations = STATIONS
+    if all_stations:
+        with closing(
+            sqlite3.connect(f"{snapshot.resolve().as_uri()}?mode=ro", uri=True)
+        ) as db:
+            stations = tuple(
+                sorted(
+                    {
+                        job["station_ids"][0]
+                        for (definition,) in db.execute("SELECT definition FROM jobs")
+                        if (job := json.loads(definition))["kind"] == "gott_forecast"
+                    }
+                )
+            )
     caches = {
-        sid: ForecastCache(sid, content_max_age=content_max_age) for sid in STATIONS
+        sid: ForecastCache(sid, content_max_age=content_max_age) for sid in stations
     }
-    counts = {sid: Counter() for sid in STATIONS}
-    results = {sid: Counter() for sid in STATIONS}
-    changed = {sid: [] for sid in STATIONS}
-    hourly_lengths = {sid: [] for sid in STATIONS}
+    counts = {sid: Counter() for sid in stations}
+    results = {sid: Counter() for sid in stations}
+    changed = {sid: [] for sid in stations}
+    hourly_lengths = {sid: [] for sid in stations}
+    horizons = {sid: [] for sid in stations}
+    fields, intervals, overlaps = Counter(), Counter(), Counter()
+    audited = set()
+    boundary_examples = {}
     examples = {}
     sources = {}
     with closing(
@@ -39,7 +58,7 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS):
         jobs = {}
         for row in db.execute("SELECT * FROM jobs"):
             job = json.loads(row["definition"])
-            if job["kind"] == "gott_forecast" and job["station_ids"][0] in STATIONS:
+            if job["kind"] == "gott_forecast" and job["station_ids"][0] in stations:
                 jobs[row["id"]] = job["station_ids"][0]
         for request in db.execute(
             "SELECT r.*,b.path,b.raw_bytes FROM requests r LEFT JOIN blobs b "
@@ -88,6 +107,39 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS):
                     for series in ("today", "nextDays")
                     for row in data[series]
                 }
+                identity = (station, request["blob_sha256"])
+                if identity not in audited:
+                    audited.add(identity)
+                    batch = parse_forecast(data, station)
+                    overlaps["identical_duplicate_rows"] += batch.identical_duplicates
+                    overlaps["nonempty_bodies" if batch.points else "empty_bodies"] += 1
+                    for point in batch.points:
+                        for field in (
+                            "temperature",
+                            "dew_point",
+                            "humidity",
+                            "wind_speed",
+                            "wind_direction",
+                            "condition",
+                            "precipitation",
+                        ):
+                            reading = getattr(point, field)
+                            fields[f"{point.model}:{field}:{reading.status}"] += 1
+                    for first, second in pairwise(batch.points):
+                        hours = (second.time - first.time).total_seconds() / 3600
+                        key = f"{first.model}->{second.model}:{hours:g}h"
+                        intervals[key] += 1
+                        if hours != 1 or first.model != second.model:
+                            boundary_examples.setdefault(
+                                key,
+                                {
+                                    **provenance(request),
+                                    "station_id": station,
+                                    "previous": sources[station][first.time],
+                                    "point": sources[station][second.time],
+                                    "rain_status": second.precipitation.status,
+                                },
+                            )
             if view.points:
                 assert view.model_issue_time is None
                 assert (now - view.content_changed_at).total_seconds() < content_max_age
@@ -120,6 +172,9 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS):
                     for a, b in pairwise(view.hourly_points)
                 )
                 hourly_lengths[station].append(len(view.hourly_points))
+                horizons[station].append(
+                    (view.points[-1].time - now).total_seconds() / 3600
+                )
             if view.status not in {"available", "missing"}:
                 examples.setdefault(
                     f"{station}:{view.status}",
@@ -136,6 +191,17 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS):
         "cutoff_utc": datetime.fromtimestamp(cutoff, UTC).isoformat(),
         "cache_seconds": content_max_age,
         "check_seconds": CHECK_SECONDS,
+        "station_count": len(stations),
+        "full_horizon": {
+            "method": "All parsed points, including past and non-hourly points; "
+            "each station/body pair counted once. Not independent forecasts or uptime. "
+            "Repeated responses still traverse the cache at every poll.",
+            "distinct_successful_station_bodies": len(audited),
+            "bodies_and_duplicates": dict(overlaps),
+            "field_status_counts": dict(sorted(fields.items())),
+            "adjacent_model_steps": dict(sorted(intervals.items())),
+            "boundary_examples": boundary_examples,
+        },
         "method": "Full archived bodies, every poll, actual forecast parser/cache. "
         "Receipt-time replay; epoch elapsed time stands in for monotonic time. "
         "Counts are poll samples, not time-weighted uptime or meteorological accuracy. "
@@ -147,8 +213,9 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS):
                 "result_counts": dict(results[sid]),
                 "substantive_change_gap_hours": distribution(changed[sid]),
                 "hourly_prefix_point_count": distribution(hourly_lengths[sid]),
+                "available_horizon_hours": distribution(horizons[sid]),
             }
-            for sid in STATIONS
+            for sid in stations
         },
         "examples": examples,
     }
@@ -159,9 +226,18 @@ def main():
     for name in ("snapshot", "archive", "output"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--content-max-age", type=float, default=CACHE_SECONDS)
+    parser.add_argument("--all-stations", action="store_true")
     args = parser.parse_args()
     args.output.write_text(
-        json.dumps(replay(args.snapshot, args.archive, args.content_max_age), indent=2)
+        json.dumps(
+            replay(
+                args.snapshot,
+                args.archive,
+                args.content_max_age,
+                all_stations=args.all_stations,
+            ),
+            indent=2,
+        )
         + "\n"
     )
 

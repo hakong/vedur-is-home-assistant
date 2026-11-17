@@ -270,11 +270,25 @@ Python lint/format and translation JSON checks. Existing framework/research
 resource warnings remain. Ten live read-only probe requests; no persistent pilot,
 collector changes, production deployment or GitHub push. Local progress commit.
 
-Next: examine full forecast horizon/period semantics with the final snapshot and
-then revisit observed rain's evidence gaps. Statistics, optional fields and a
-core-readiness review follow. Further station admissions need equivalent evidence;
-do not treat this eight-station increment as national coverage. Production, release
-and any sustained deployment remain explicit approval points.
+Latest handoff November 17: [full-campaign forecast validation](FORECAST_HORIZON.md)
+replays all 53,760 chart polls at 40 locations through the actual parser/cache.
+The 1/3/6-hour boundaries, missing ECM humidity and 19 icons remain consistent;
+6975 has a real shortened hourly horizon, preserved in a complete response fixture.
+Synthetic regression exposed and fixed ECM-only updates renewing unchanged hourly
+content. Only the publishable hourly sequence now renews that lease; the full
+baseline prevents known later points looking new. Replay after the fix introduces
+no availability gaps: 45,979 available, 7,777 missing and four retained. Complete
+captured revisions pass HTTP-to-HA tests; missing rain mutations remain labelled
+synthetic. **383 tests pass**, changed Python passes Ruff/format checks; existing
+framework/research warnings remain. No new source, station admission, UI, live API
+requests, production/persistent pilot changes or GitHub push. Local commit only.
+
+Next: revisit observed rain's receipt-time evidence gaps using the final snapshot.
+If they remain, preserve the deferral and proceed to core-readiness review before
+optional fields/statistics. Longer forecasts need their own truthful presentation
+and content-age policy; do not label them hourly or derive daily totals by default.
+Further station admissions need equivalent evidence; this is not national runtime
+coverage. Production, release and sustained deployment require explicit approval.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),

@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests.test_forecast import HA_AVAILABLE, START, payload, synthetic
+from tests.test_forecast_horizon import CAPTURES as HORIZON_CAPTURES
 
 if HA_AVAILABLE:
     from aiohttp import ClientSession, web
@@ -159,6 +160,89 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HomeAssistantError):
                 await self.forecasts(kind)
         self.assertEqual(len(self.requests), 1, "Forecast actions must use cache")
+
+    async def test_complete_archived_revision_through_http_and_ha_hourly_action(self):
+        from datetime import datetime
+
+        first, second = HORIZON_CAPTURES
+        self.wall = datetime.fromisoformat(first["received_utc"])
+        self.raw = first["raw_body"].encode()
+        await self.setup_entry("1474")
+        rows = await self.forecasts()
+        self.assertEqual(len(rows), 67)
+        self.assertEqual(rows[0]["temperature"], -6)
+        self.assertNotIn("precipitation", rows[0])
+        self.assertEqual(rows[-1]["datetime"], "2026-11-17T21:00:00+00:00")
+        updates = []
+        unsubscribe = self.entity.async_subscribe_forecast("hourly", updates.append)
+        self.addCleanup(unsubscribe)
+        await self.advance(
+            (datetime.fromisoformat(second["received_utc"]) - self.wall).total_seconds()
+        )
+        self.raw = second["raw_body"].encode()
+        await self.fetch()
+        rows = await self.forecasts()
+        self.assertEqual(len(rows), 70)
+        self.assertEqual(rows[0]["temperature"], -5)
+        self.assertEqual(rows[0]["humidity"], 62)
+        self.assertEqual(rows[-1]["datetime"], "2026-11-18T00:00:00+00:00")
+        self.assertEqual(updates[-1], rows)
+        self.assertEqual(self.state().state, "unknown")
+        self.assertIsNone(self.state().attributes["model_issue_time"])
+        self.assertEqual(self.state().attributes["forecast_models"], ["ig"])
+        self.assertEqual(len(self.requests), 2)
+
+    async def test_complete_capture_synthetic_missing_rain_stays_unknown_not_zero(self):
+        from datetime import datetime
+
+        capture = HORIZON_CAPTURES[1]
+        self.wall = datetime.fromisoformat(capture["received_utc"])
+        self.response = json.loads(capture["raw_body"])
+        # Synthetic mutation: every duplicate of the same point must agree.
+        target = self.response["nextDays"][1]["time"]
+        for key in ("today", "nextDays"):
+            for row in self.response[key]:
+                if row["time"] == target:
+                    row["precipitation"] = None
+        await self.setup_entry("1474")
+        rows = await self.forecasts()
+        self.assertEqual(len(rows), 70)
+        self.assertNotIn("precipitation", rows[1])
+        self.assertEqual(rows[2]["precipitation"], 0)
+        self.assertIsNotNone(rows[1]["temperature"])
+
+    async def test_synthetic_ecm_only_changes_cannot_keep_ha_hourly_forecast_alive(
+        self,
+    ):
+        from datetime import datetime
+
+        capture = HORIZON_CAPTURES[1]
+        self.wall = datetime.fromisoformat(capture["received_utc"])
+        self.response = json.loads(capture["raw_body"])
+        await self.setup_entry("1474")
+        original_change = self.state().attributes["content_changed_at"]
+        updates = []
+        unsubscribe = self.entity.async_subscribe_forecast("hourly", updates.append)
+        self.addCleanup(unsubscribe)
+        for _ in range(16):
+            await self.advance(900)
+            for row in self.response["nextDays"]:
+                if row["model"] == "ecm-is":
+                    row["temperature"] += 1
+            await self.fetch()
+        self.assertEqual(self.state().state, "unavailable")
+        self.assertIsNone(updates[-1])
+        diagnostic = self.hass.states.get(self.status_id)
+        self.assertEqual(diagnostic.attributes["expiry_reason"], "content_unchanged")
+        self.assertEqual(diagnostic.attributes["content_changed_at"], original_change)
+        self.assertEqual(diagnostic.attributes["last_result"], "success")
+        # A real hourly-content change recovers, without relaxing the lease.
+        for row in self.response["nextDays"]:
+            if row["model"] == "ig" and row["time"] == "2026-11-18T00:00:00":
+                row["temperature"] += 1
+        await self.fetch()
+        self.assertEqual(self.state().state, "unknown")
+        self.assertTrue(await self.forecasts())
 
     async def test_user_unit_overrides_are_converted_by_ha(self):
         await self.setup_entry()

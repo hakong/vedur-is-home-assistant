@@ -91,6 +91,11 @@ too, with unchanged availability and content-change gaps.
 
 ## Next
 
+November 17 follow-up: [full-campaign validation](FORECAST_HORIZON.md) supersedes
+the four-station evidence scope above. Content changes now renew the hourly lease
+only when they affect its publishable sequence; later ECM-only revisions cannot
+mask frozen hourly data. All other limits remain unchanged.
+
 7C2: establish observed precipitation intervals/units independently; retain unknown
 where the evidence cannot establish a contract. Before HA exposure, implement and test
 transport/backoff, independent expiry scheduling and forecast-only presentation

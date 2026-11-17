@@ -1,0 +1,94 @@
+# Full-campaign forecast validation
+
+November 17, 2026. Core follow-up to milestone 7; no UI, deployment or new source.
+
+## Evidence
+
+The completed November 1-15 campaign contains **53,760 chart polls at 40
+locations**, 1,344 per location. All polls replay through the actual parser/cache
+in receipt order, including repeats, empty replies and failures. Raw archive
+bodies are checked against their saved sizes/hashes. The separate structural
+audit counts each distinct station/body pair once and deduplicates overlapping
+rows: **16,332 bodies, 1,576,003 points**. These are overlapping forecasts across
+revisions, not independent predictions or an accuracy score.
+
+Results: [parser/cache replay](forecast-full-replay.json),
+[raw-field inventory](forecast-full-inventory.json). Earlier November 12 reports
+remain unchanged. Reproduce with `research.replay_forecasts --all-stations` and
+`research.forecast_study`, using the final local snapshot
+`data/2026-11-16-core-review/index.sqlite3` and collector archive.
+
+| Question | Captured result | Decision |
+| --- | --- | --- |
+| Does every selected location have a forecast? | 34 locations supplied forecasts throughout, apart from four transport failures. 3470 alternated between 287 populated and 1,057 empty replies. 931, 3229, 26400, 51350 and 51351 were always empty. | Empty withdraws the product; no neighbouring/source substitution. This is not automatic station admission. |
+| Is the full horizon hourly? | 1,117,959 IG points, followed by 458,044 ECM points. Adjacent steps are IG 1h, IG-to-ECM 3h, then ECM 3h/6h. | Keep actual times; publish only the contiguous hourly prefix. No interpolation or repeated values. |
+| How long is that prefix? | Usually 67-70 future points. Sandbudir 6975 reaches 46. | Determine it from each response, never a fixed three-day count. |
+| Can later humidity be filled? | Every ECM humidity is null; IG humidity is numeric in this sample. | No carry-forward or calculation from other fields. |
+| Are conditions/bearings complete? | Same 19 reviewed icon codes. 252 ECM bearings are out of range; 9,168 other bearings have zero wind. | Exact icon mapping; unsupported remains unknown. Suppress invalid/calm bearings, retain speed and other fields. |
+| Are there a run time or rain probability? | Neither is supplied in these chart payloads. | Check/content times are not model issue time; probability remains unsupported. |
+| Can all rain numbers be exposed? | Numbers are present, but presence does not establish their accumulation window. | Only adjacent whole-hour IG amounts are admitted; longer/first periods remain unknown. No daily totals. |
+| Were outages exercised? | Connection reset, two read timeouts and a TLS hostname mismatch: requests 70866, 96521, 173511 and 219543. | Retain only within existing age limits, preserve failure status; never bypass TLS verification. |
+
+No malformed-success bodies or conflicting overlaps appeared in this selected
+chart campaign. Synthetic tests remain necessary for those cases; the other
+products' observed error envelopes must not be attributed to this endpoint.
+
+## Concrete boundary and revision
+
+Two complete responses for [station 1474](https://www.gottvedur.is/api/forecasts/highChart/?stationId=1474)
+are preserved in [the fixture](../tests/fixtures/forecast-horizon.json):
+
+| Archive request | Future point | Temperature / wind / RH | Last hourly IG point |
+| --- | --- | --- | --- |
+| 240233, November 15 about 02:00 UTC | November 15 03:00 | -6 C / 2 m/s / 65% | November 17 21:00 |
+| 240428, November 15 about 02:15 UTC | Same valid time/model | -5 C / 3 m/s / 62% | November 18 00:00 |
+
+The latter response starts ECM at November 18 03:00. Its rain amount cannot fill
+the missing 01:00/02:00 hours, and its null humidity cannot inherit the last IG
+value. The hourly prefix grows from 67 to 70 points; 68 existing future points
+also change. The model name is not an immutable run identity.
+
+Request **75087**, 6975 at November 6 02:30 UTC, still includes points beginning
+November 5 05:00. After elapsed points are removed, only 46 hourly points remain,
+ending November 8 00:00; ECM starts at 03:00. This is not by itself proof of stale
+values: IG content was still changing. Do not infer model age from the first row
+or manufacture the missing horizon.
+
+## Cache correction
+
+Review exposed a **synthetic but real code defect**, not a demonstrated archive
+failure: changes solely to the later non-hourly ECM points could renew the lease
+on an unchanged hourly forecast. Now only substantive changes in the publishable
+hourly sequence renew its four-hour content allowance. Successful checks still
+have their independent one-hour allowance. The complete comparison baseline is
+retained so an already-known later point becoming first cannot appear new.
+
+Tests hold hourly values unchanged while revising ECM repeatedly. HA must expire
+the hourly product after four hours, notify subscribers and recover only after a
+meaningful hourly change. Full-response tests separately validate captured
+revisions, moving model boundaries, native-to-HA values and no fake current state.
+The null-rain mutation is explicitly synthetic: unknown stays absent, while a
+neighbouring genuine zero remains zero.
+
+Verification: **383 tests pass** in offline pinned HA 2026.11.0, including ten
+new regressions. Ruff and changed-file formatting checks pass; existing HA/research
+warnings remain. Replaying all 53,760 polls after the fix yields **45,979 available,
+7,777 missing and four retained** results, with no content-expired gaps. Per-station
+availability counts are unchanged from before the fix; the maximum interval
+between substantive hourly changes is about 3.26 hours. Parser field counts agree
+with the independently audited raw model-point counts. This verifies replayed
+behaviour, not future availability, real-world weather accuracy or model issue age.
+
+## Remaining boundary
+
+Longer-period temperature/wind/conditions are parsed without invented resolution,
+but are not published as hourly or derived daily forecasts. There is no finding
+here that HA could never display irregular timestamps; this is the conservative
+contract of this pilot. Before expanding, define a truthful longer-period product,
+its own content-age policy, accumulation boundaries and presentation. The chart
+still cannot prove model-run age, especially at startup or after a rollback.
+
+Next: revisit observed precipitation against the final archive, concentrating on
+what was available together at receipt time. If its completion/interval gaps
+remain, keep it deferred and proceed to a core-readiness review. No new UI or
+forecast admission is required by this result.

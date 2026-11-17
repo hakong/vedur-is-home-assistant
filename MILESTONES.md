@@ -11,7 +11,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 4 | Define HA entities, units and freshness behaviour | Done: temperature | [Temperature, observation time and status design](research/HA_PRESENTATION.md) |
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
 | 6 | Expand validated basic observations | Eight-station runtime; 36-station replay complete | [Four additional stations, sparse fields, independent forecast admission and location regressions](research/STATION_ADMISSION.md); expiry unchanged |
-| 7 | Validate forecasts and precipitation separately | Done: bounded hourly forecast pilot | [HA forecast actions, expiry, units and 291 tests](research/FORECAST_PILOT.md); observed rain, longer intervals/daily/probability explicitly deferred |
+| 7 | Validate forecasts and precipitation separately | Full-campaign forecast validation complete | [40-location replay and hourly-content lease correction](research/FORECAST_HORIZON.md); longer periods/daily/probability deferred; next revisit observed rain evidence |
 | 8 | Add dynamic locations and CAP alerts | Done: bounded backend pilot | [Location acceptance and lifecycle fixes](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); countrywide CAP; broader stations/geographic alerts deferred |
 | 9 | Validate release scope and migration | Paused for core work | [Release gates and browser findings](research/RELEASE_READINESS.md); further UI deferred at user's request; pilot/migration still require approval |
 

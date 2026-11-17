@@ -1,0 +1,1326 @@
+{
+  "cutoff_utc": "2026-11-15T22:58:25.733338+00:00",
+  "cache_seconds": 14400,
+  "check_seconds": 3600,
+  "station_count": 40,
+  "full_horizon": {
+    "method": "All parsed points, including past and non-hourly points; each station/body pair counted once. Not independent forecasts or uptime. Repeated responses still traverse the cache at every poll.",
+    "distinct_successful_station_bodies": 16332,
+    "bodies_and_duplicates": {
+      "identical_duplicate_rows": 342846,
+      "nonempty_bodies": 16326,
+      "empty_bodies": 6
+    },
+    "field_status_counts": {
+      "ecm-is:condition:value": 458044,
+      "ecm-is:dew_point:value": 458044,
+      "ecm-is:humidity:null": 458044,
+      "ecm-is:precipitation:unverified_model_period": 458044,
+      "ecm-is:temperature:value": 458044,
+      "ecm-is:wind_direction:direction_without_wind": 4487,
+      "ecm-is:wind_direction:out_of_range": 252,
+      "ecm-is:wind_direction:value": 453305,
+      "ecm-is:wind_speed:value": 458044,
+      "ig:condition:value": 1117959,
+      "ig:dew_point:value": 1117959,
+      "ig:humidity:value": 1117959,
+      "ig:precipitation:no_previous_point": 16326,
+      "ig:precipitation:value": 1101633,
+      "ig:temperature:value": 1117959,
+      "ig:wind_direction:direction_without_wind": 4681,
+      "ig:wind_direction:value": 1113278,
+      "ig:wind_speed:value": 1117959
+    },
+    "adjacent_model_steps": {
+      "ecm-is->ecm-is:3h": 324650,
+      "ecm-is->ecm-is:6h": 117068,
+      "ig->ecm-is:3h": 16326,
+      "ig->ig:1h": 1101633
+    },
+    "boundary_examples": {
+      "ig->ecm-is:3h": {
+        "request_id": 46,
+        "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1470",
+        "received_utc": "2026-11-01T23:00:08.905757+00:00",
+        "body_sha256": "9e9911567e53e79b002e25e24c4fe3a2f17becfa24582b65a6088921fe0ac7c0",
+        "station_id": 1470,
+        "previous": {
+          "model": "ig",
+          "time": "2026-11-04T18:00:00",
+          "icon": "PartlyCloudyNight",
+          "temperature": 5,
+          "windSpeed": 3,
+          "windDirection": 159,
+          "precipitation": 0,
+          "humidity": 85,
+          "pressure": 1027,
+          "dewPoint": 4
+        },
+        "point": {
+          "model": "ecm-is",
+          "time": "2026-11-04T21:00:00",
+          "icon": "CloudyNight",
+          "temperature": 5,
+          "windSpeed": 4,
+          "windDirection": 117,
+          "precipitation": 0.1,
+          "humidity": null,
+          "pressure": 1028,
+          "dewPoint": 4
+        },
+        "rain_status": "unverified_model_period"
+      },
+      "ecm-is->ecm-is:3h": {
+        "request_id": 46,
+        "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1470",
+        "received_utc": "2026-11-01T23:00:08.905757+00:00",
+        "body_sha256": "9e9911567e53e79b002e25e24c4fe3a2f17becfa24582b65a6088921fe0ac7c0",
+        "station_id": 1470,
+        "previous": {
+          "model": "ecm-is",
+          "time": "2026-11-04T21:00:00",
+          "icon": "CloudyNight",
+          "temperature": 5,
+          "windSpeed": 4,
+          "windDirection": 117,
+          "precipitation": 0.1,
+          "humidity": null,
+          "pressure": 1028,
+          "dewPoint": 4
+        },
+        "point": {
+          "model": "ecm-is",
+          "time": "2026-11-05T00:00:00",
+          "icon": "CloudyNight",
+          "temperature": 6,
+          "windSpeed": 4,
+          "windDirection": 124,
+          "precipitation": 0,
+          "humidity": null,
+          "pressure": 1028,
+          "dewPoint": 4
+        },
+        "rain_status": "unverified_model_period"
+      },
+      "ecm-is->ecm-is:6h": {
+        "request_id": 46,
+        "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1470",
+        "received_utc": "2026-11-01T23:00:08.905757+00:00",
+        "body_sha256": "9e9911567e53e79b002e25e24c4fe3a2f17becfa24582b65a6088921fe0ac7c0",
+        "station_id": 1470,
+        "previous": {
+          "model": "ecm-is",
+          "time": "2026-11-07T12:00:00",
+          "icon": "Rain",
+          "temperature": 8,
+          "windSpeed": 11,
+          "windDirection": 204,
+          "precipitation": 2.7,
+          "humidity": null,
+          "pressure": 1011,
+          "dewPoint": 7
+        },
+        "point": {
+          "model": "ecm-is",
+          "time": "2026-11-07T18:00:00",
+          "icon": "Rain",
+          "temperature": 7,
+          "windSpeed": 11,
+          "windDirection": 186,
+          "precipitation": 5.9,
+          "humidity": null,
+          "pressure": 1004,
+          "dewPoint": 6
+        },
+        "rain_status": "unverified_model_period"
+      }
+    }
+  },
+  "method": "Full archived bodies, every poll, actual forecast parser/cache. Receipt-time replay; epoch elapsed time stands in for monotonic time. Counts are poll samples, not time-weighted uptime or meteorological accuracy. Numeric lineage, valid times, lease age and hourly spacing asserted. No HTTP/HA timers exercised.",
+  "stations": {
+    "1": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.2469639402777778,
+        "median": 2.999984376527778,
+        "p95": 3.250316631388889,
+        "max": 3.2542176647222223
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.22415265333333,
+        "median": 174.09971033416667,
+        "p95": 184.9752754447222,
+        "max": 185.97835735694443
+      }
+    },
+    "178": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24694778833333333,
+        "median": 2.999979030833333,
+        "p95": 3.2510411430555557,
+        "max": 3.2554793344444444
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.22223907833333,
+        "median": 174.0978005686111,
+        "p95": 184.97336266583332,
+        "max": 185.97706906805556
+      }
+    },
+    "293": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.246945495,
+        "median": 2.999987024027778,
+        "p95": 3.2503632219444443,
+        "max": 3.2548619175
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.2228770388889,
+        "median": 174.09843553416667,
+        "p95": 184.97399648361113,
+        "max": 185.97772045694444
+      }
+    },
+    "931": {
+      "polls": 1344,
+      "status_counts": {
+        "missing": 1344
+      },
+      "result_counts": {
+        "empty": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 0
+      },
+      "hourly_prefix_point_count": {
+        "count": 0
+      },
+      "available_horizon_hours": {
+        "count": 0
+      }
+    },
+    "1453": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24705186638888887,
+        "median": 2.9999941831944446,
+        "p95": 3.2500832161111113,
+        "max": 3.2504628775000004
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23295364527777,
+        "median": 174.10851833527778,
+        "p95": 184.98353984250002,
+        "max": 185.98422934944443
+      }
+    },
+    "1470": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1343,
+        "retained": 1
+      },
+      "result_counts": {
+        "success": 1343,
+        "transport_failure": 1
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24733907083333334,
+        "median": 3.0000023877777777,
+        "p95": 3.2500173813888886,
+        "max": 3.2501050325
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24866207305556,
+        "median": 174.1243566263889,
+        "p95": 184.99895600305555,
+        "max": 185.9999740461111
+      }
+    },
+    "1474": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.2473253172222222,
+        "median": 2.999992531527778,
+        "p95": 3.250024901666667,
+        "max": 3.250115314722222
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24802566638888,
+        "median": 174.12372267305557,
+        "p95": 184.99830800611113,
+        "max": 185.99933595694444
+      }
+    },
+    "1679": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24734395166666667,
+        "median": 2.9999812333333336,
+        "p95": 3.2500452769444443,
+        "max": 3.2503137405555558
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23798784722223,
+        "median": 174.1134128601389,
+        "p95": 184.98853152722225,
+        "max": 185.9888620525
+      }
+    },
+    "1868": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24731896222222222,
+        "median": 2.9999860116666666,
+        "p95": 3.250012731388889,
+        "max": 3.2501267444444446
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24614521833334,
+        "median": 174.12180575972224,
+        "p95": 184.99639042972223,
+        "max": 185.9974005072222
+      }
+    },
+    "2631": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1343,
+        "retained": 1
+      },
+      "result_counts": {
+        "success": 1343,
+        "transport_failure": 1
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24732833333333332,
+        "median": 2.999987706666667,
+        "p95": 3.2500229975000003,
+        "max": 3.250142678888889
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.2442209175,
+        "median": 174.11975562791667,
+        "p95": 184.99429358555557,
+        "max": 185.99550190388888
+      }
+    },
+    "2693": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24733482611111113,
+        "median": 2.9999816936111108,
+        "p95": 3.2500527775,
+        "max": 3.250241469166667
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24358517555555,
+        "median": 174.1191219461111,
+        "p95": 184.99365598305556,
+        "max": 185.99486420111108
+      }
+    },
+    "2862": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24704288444444444,
+        "median": 3.0000062665277776,
+        "p95": 3.2500838358333333,
+        "max": 3.2508721947222226
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23111151555557,
+        "median": 174.10602396541668,
+        "p95": 184.98163707777778,
+        "max": 185.98227191805555
+      }
+    },
+    "3229": {
+      "polls": 1344,
+      "status_counts": {
+        "missing": 1344
+      },
+      "result_counts": {
+        "empty": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 0
+      },
+      "hourly_prefix_point_count": {
+        "count": 0
+      },
+      "available_horizon_hours": {
+        "count": 0
+      }
+    },
+    "3292": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24733750722222222,
+        "median": 2.9999801116666664,
+        "p95": 3.2500316658333332,
+        "max": 3.250309456666667
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23861756444444,
+        "median": 174.11405179430557,
+        "p95": 184.98916780250002,
+        "max": 185.98951351722224
+      }
+    },
+    "3470": {
+      "polls": 1344,
+      "status_counts": {
+        "missing": 1057,
+        "available": 287
+      },
+      "result_counts": {
+        "empty": 1057,
+        "success": 287
+      },
+      "substantive_change_gap_hours": {
+        "count": 24,
+        "min": 0.7497174325000001,
+        "median": 2.999972308888889,
+        "p95": 3.2499907741666667,
+        "max": 3.2499911797222225
+      },
+      "hourly_prefix_point_count": {
+        "count": 287,
+        "min": 67,
+        "median": 69,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 287,
+        "min": 162.24678026222222,
+        "median": 174.24680682444443,
+        "p95": 184.99680332388888,
+        "max": 185.9980382536111
+      }
+    },
+    "3471": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.2473332413888889,
+        "median": 2.999995786388889,
+        "p95": 3.2500266130555553,
+        "max": 3.2501345766666665
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24740344694445,
+        "median": 174.12308921333334,
+        "p95": 184.99767299472222,
+        "max": 185.9986831711111
+      }
+    },
+    "4271": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24697117277777778,
+        "median": 2.999999706527778,
+        "p95": 3.250967937222222,
+        "max": 3.2573880716666666
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.21846487194446,
+        "median": 174.09401272069445,
+        "p95": 184.96953900333332,
+        "max": 185.97515443583333
+      }
+    },
+    "4380": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1343,
+        "retained": 1
+      },
+      "result_counts": {
+        "success": 1343,
+        "transport_failure": 1
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24733129555555555,
+        "median": 2.999987755,
+        "p95": 3.2500534113888886,
+        "max": 3.2502498952777774
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24294699027777,
+        "median": 174.11848570611113,
+        "p95": 184.99301616416665,
+        "max": 185.9942260336111
+      }
+    },
+    "4921": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24696400777777777,
+        "median": 2.999993642222222,
+        "p95": 3.2503133897222223,
+        "max": 3.2535924
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.22541353638888,
+        "median": 174.10097231930555,
+        "p95": 184.97654371277778,
+        "max": 185.9792058877778
+      }
+    },
+    "5316": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24696728527777778,
+        "median": 2.999997696805555,
+        "p95": 3.250974774722222,
+        "max": 3.2567635777777775
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.21973813305553,
+        "median": 174.09527664694446,
+        "p95": 184.97081062194445,
+        "max": 185.97579912194445
+      }
+    },
+    "5960": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24733039138888888,
+        "median": 2.9999794533333333,
+        "p95": 3.2500317819444446,
+        "max": 3.2503163519444445
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23926109222222,
+        "median": 174.11468504722222,
+        "p95": 184.9897929486111,
+        "max": 185.99014932777777
+      }
+    },
+    "5993": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24704587583333332,
+        "median": 3.0000076786111114,
+        "p95": 3.2500786744444445,
+        "max": 3.2504668819444444
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23174622805556,
+        "median": 174.10728270569444,
+        "p95": 184.98290956305556,
+        "max": 185.9835451663889
+      }
+    },
+    "6222": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24732085361111109,
+        "median": 2.999986028611111,
+        "p95": 3.2500195713888886,
+        "max": 3.250126855
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24549631,
+        "median": 174.12103102472224,
+        "p95": 184.99557175305554,
+        "max": 185.9967597997222
+      }
+    },
+    "6430": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1343,
+        "retained": 1
+      },
+      "result_counts": {
+        "success": 1343,
+        "transport_failure": 1
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.2473438861111111,
+        "median": 2.9999753994444442,
+        "p95": 3.2500401580555556,
+        "max": 3.250264230833333
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.241161505,
+        "median": 174.11657994722222,
+        "p95": 184.9916849611111,
+        "max": 185.99232488944443
+      }
+    },
+    "6459": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24733631416666668,
+        "median": 2.9999809961111112,
+        "p95": 3.2500414275,
+        "max": 3.250262860277778
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24231279777777,
+        "median": 174.11785289583332,
+        "p95": 184.99238114833335,
+        "max": 185.99359188083332
+      }
+    },
+    "6472": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24732291,
+        "median": 2.999985663611111,
+        "p95": 3.250013917222222,
+        "max": 3.2501244283333337
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.24486295305556,
+        "median": 174.12038607319445,
+        "p95": 184.99494007666667,
+        "max": 185.99613673722223
+      }
+    },
+    "6975": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 115,
+        "min": 0.24734674611111113,
+        "median": 2.9999687580555556,
+        "p95": 3.250033932777778,
+        "max": 3.2502620194444445
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 46,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 159.49134915388888,
+        "median": 173.9915175986111,
+        "p95": 184.99105191694443,
+        "max": 185.99140579
+      }
+    },
+    "9012": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 112,
+        "min": 0.24696152861111112,
+        "median": 3.000016993611111,
+        "p95": 3.251261022777778,
+        "max": 3.257994418888889
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.2172082338889,
+        "median": 174.09274992555555,
+        "p95": 184.9682767172222,
+        "max": 185.97452122694443
+      }
+    },
+    "9017": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 112,
+        "min": 0.24688645666666667,
+        "median": 3.000004719444444,
+        "p95": 3.251215298611111,
+        "max": 3.260043055277778
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.21278555166666,
+        "median": 174.08865355986111,
+        "p95": 184.96416775444445,
+        "max": 185.97259445833333
+      }
+    },
+    "9020": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 112,
+        "min": 0.24699578472222222,
+        "median": 3.000018317222222,
+        "p95": 3.2512387122222224,
+        "max": 3.2595537266666668
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.21406454583334,
+        "median": 174.0899253670833,
+        "p95": 184.96543244083335,
+        "max": 185.97323826666667
+      }
+    },
+    "9081": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 112,
+        "min": 0.24696721666666668,
+        "median": 3.000010868055556,
+        "p95": 3.2512477205555554,
+        "max": 3.2589197086111112
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.21592531388887,
+        "median": 174.09147177555553,
+        "p95": 184.96700265194445,
+        "max": 185.97387540638888
+      }
+    },
+    "26400": {
+      "polls": 1344,
+      "status_counts": {
+        "missing": 1344
+      },
+      "result_counts": {
+        "empty": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 0
+      },
+      "hourly_prefix_point_count": {
+        "count": 0
+      },
+      "available_horizon_hours": {
+        "count": 0
+      }
+    },
+    "31109": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 112,
+        "min": 0.24734296166666667,
+        "median": 2.999983827638889,
+        "p95": 3.250085091388889,
+        "max": 3.2504514416666668
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23614499888888,
+        "median": 174.11169079333334,
+        "p95": 184.98726608500002,
+        "max": 185.98754371861114
+      }
+    },
+    "31392": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.24735638555555556,
+        "median": 2.999981585138889,
+        "p95": 3.250033417222222,
+        "max": 3.2504594838888887
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23485053555555,
+        "median": 174.11041379375,
+        "p95": 184.98600132472222,
+        "max": 185.98627568777778
+      }
+    },
+    "31475": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.24735616500000002,
+        "median": 2.9999888116666664,
+        "p95": 3.2500342975,
+        "max": 3.250303986388889
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23735067444446,
+        "median": 174.11277516555555,
+        "p95": 184.9878983097222,
+        "max": 185.98816811249998
+      }
+    },
+    "31640": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 113,
+        "min": 0.2473418161111111,
+        "median": 2.999984092777778,
+        "p95": 3.250086013055556,
+        "max": 3.2504616802777777
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.235508,
+        "median": 174.1110489365278,
+        "p95": 184.98663206777778,
+        "max": 185.98690943916668
+      }
+    },
+    "34326": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.2470689636111111,
+        "median": 2.9999807008333335,
+        "p95": 3.250046339166667,
+        "max": 3.250466911666667
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23421643166668,
+        "median": 174.1097838226389,
+        "p95": 184.98536637805555,
+        "max": 185.98562577416666
+      }
+    },
+    "35116": {
+      "polls": 1344,
+      "status_counts": {
+        "available": 1344
+      },
+      "result_counts": {
+        "success": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 114,
+        "min": 0.2470607622222222,
+        "median": 2.999994192222222,
+        "p95": 3.2500666902777775,
+        "max": 3.2504735708333334
+      },
+      "hourly_prefix_point_count": {
+        "count": 1344,
+        "min": 67,
+        "median": 69.0,
+        "p95": 70,
+        "max": 70
+      },
+      "available_horizon_hours": {
+        "count": 1344,
+        "min": 162.23358532777777,
+        "median": 174.1091506225,
+        "p95": 184.98474285666666,
+        "max": 185.98499405555557
+      }
+    },
+    "51350": {
+      "polls": 1344,
+      "status_counts": {
+        "missing": 1344
+      },
+      "result_counts": {
+        "empty": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 0
+      },
+      "hourly_prefix_point_count": {
+        "count": 0
+      },
+      "available_horizon_hours": {
+        "count": 0
+      }
+    },
+    "51351": {
+      "polls": 1344,
+      "status_counts": {
+        "missing": 1344
+      },
+      "result_counts": {
+        "empty": 1344
+      },
+      "substantive_change_gap_hours": {
+        "count": 0
+      },
+      "hourly_prefix_point_count": {
+        "count": 0
+      },
+      "available_horizon_hours": {
+        "count": 0
+      }
+    }
+  },
+  "examples": {
+    "4380:retained": {
+      "request_id": 70866,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=4380",
+      "received_utc": "2026-11-05T21:00:24.099495+00:00",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "transport_failure",
+      "content_changed_at": "2026-11-05T20:30:24.400419+00:00"
+    },
+    "1470:retained": {
+      "request_id": 96521,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=1470",
+      "received_utc": "2026-11-07T06:30:33.439384+00:00",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "transport_failure",
+      "content_changed_at": "2026-11-07T05:15:03.597720+00:00"
+    },
+    "6430:retained": {
+      "request_id": 173511,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=6430",
+      "received_utc": "2026-11-11T11:02:42.050460+00:00",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "transport_failure",
+      "content_changed_at": "2026-11-11T08:15:30.161897+00:00"
+    },
+    "2631:retained": {
+      "request_id": 219543,
+      "url": "https://www.gottvedur.is/api/forecasts/highChart/?stationId=2631",
+      "received_utc": "2026-11-13T23:00:20.447345+00:00",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "transport_failure",
+      "content_changed_at": "2026-11-13T20:30:20.649698+00:00"
+    }
+  }
+}
