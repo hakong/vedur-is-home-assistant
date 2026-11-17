@@ -4,6 +4,9 @@ Milestone 7C2, November 15, 2026. **Defer observed rain from the bounded pilot.*
 Forecast amounts have a separate [contract](FORECAST_PRECIPITATION.md). Neither
 forecast rain nor an accumulation counter may fill a missing measured amount.
 
+The [final-campaign follow-up](OBSERVED_PRECIPITATION_FINAL.md) extends this
+historical snapshot and retains the deferral. Counts below describe November 1-12.
+
 ## What the archive establishes
 
 The [receipt-ordered study](observed-precipitation-inventory.json) replays 39,924

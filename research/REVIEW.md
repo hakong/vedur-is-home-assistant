@@ -283,9 +283,21 @@ synthetic. **383 tests pass**, changed Python passes Ruff/format checks; existin
 framework/research warnings remain. No new source, station admission, UI, live API
 requests, production/persistent pilot changes or GitHub push. Local commit only.
 
-Next: revisit observed rain's receipt-time evidence gaps using the final snapshot.
-If they remain, preserve the deferral and proceed to core-readiness review before
-optional fields/statistics. Longer forecasts need their own truthful presentation
+Latest handoff November 17: [final observed-rain review](OBSERVED_PRECIPITATION_FINAL.md)
+replays 53,384 relevant requests. Corrected official rain remains null. Receipt-time
+six-reading sums match latest in 335 polls, but only 198 distinct station/end times
+(80 wet); retrospective joining adds 681 matches unavailable at receipt. The
+collection timing still leaves finalisation/completeness unresolved. Captured
+same-time null-to-amount revisions, old numeric zero, backwards latest time and
+raw counter decreases now have regression fixtures. Synthetic omission/late/null
+cases exercise the research algorithm separately; omitted rows in a replacement
+hour no longer survive as false completeness. No observed-rain feature is added.
+**396 tests pass** in offline HA 2026.11.0; no live requests, production, collector,
+persistent pilot or GitHub changes. Local progress commit only.
+
+Next: core-readiness review before optional fields/statistics. Reconcile admitted
+products, runtime behaviour, captured versus synthetic coverage and remaining
+correctness blockers; UI remains deferred. Longer forecasts need truthful presentation
 and content-age policy; do not label them hourly or derive daily totals by default.
 Further station admissions need equivalent evidence; this is not national runtime
 coverage. Production, release and sustained deployment require explicit approval.

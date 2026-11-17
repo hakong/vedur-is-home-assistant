@@ -41,3 +41,12 @@ hashes identify the saved wire bodies; `decoded_sha256` verifies each fixture's
 UTF-8 `raw_body` after HTTP content decoding. Parser tests use all three without
 station remapping. HTTP-to-HA tests replay the 1474 pair with receiving clocks;
 separate labelled tests deliberately mutate missing rain or only the ECM tail.
+
+`observed-precipitation-final.json` contains selected unchanged public response
+rows from the completed campaign: receipt-time wet/incomplete windows, same-time
+rain revisions, a backwards latest timestamp, old numeric rain and raw counter
+decreases. Each source includes request ID/URL, receipt time and full archived wire
+body hash (not an excerpt hash). Derived ages/sums are explicitly separate from
+provider rows. `test_observed_precipitation_final.py` tests these captured cases;
+its synthetic audit events separately exercise late arrivals, omissions and null
+corrections. Neither fixture nor tests imply observed-rain support in HA.

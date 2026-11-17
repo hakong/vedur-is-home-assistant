@@ -90,8 +90,11 @@ production and collector are not changed.
 
 ## Next bounded task
 
-Finish browser setup/reconfigure and expanded quality/expiry-attribute inspection;
-the existing flow tests are backend acceptance, not proof of the UI workflow.
-Then agree a sustained live pilot: duration alone is insufficient without
+Further UI work is deferred at the user's request. Review core readiness first:
+reconcile admitted product contracts, actual runtime behaviour, captured/synthetic
+test coverage and remaining correctness blockers. Observed rain remains explicitly
+deferred after the final-campaign review. Later browser setup/reconfigure and
+expanded attribute inspection remain open; backend flow tests do not prove those
+UI workflows. Then agree a sustained live pilot: duration alone is insufficient without
 freshness transitions, failures/recovery and raw-to-HA comparisons. No release,
 persistent-pilot deployment or production migration is authorized by this document.

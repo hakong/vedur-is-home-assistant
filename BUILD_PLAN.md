@@ -11,8 +11,11 @@ covers 36 stations; this is not automatic admission or a broader expiry policy.
 The [bounded admission expansion](research/STATION_ADMISSION.md) adds four verified
 stations for eight total; slower stations remain deferred. The [full forecast
 replay](research/FORECAST_HORIZON.md) validates all 40 collected locations and fixes
-hourly-content expiry masking by later-model updates. Next is observed rain's
-receipt-time evidence, not more UI or automatic national admission.
+hourly-content expiry masking by later-model updates. The [final observed-rain
+review](research/OBSERVED_PRECIPITATION_FINAL.md) retains its deferral: receipt-time
+matches do not close interval completeness/finalisation gaps. Next is a concise
+core-readiness review of admitted products, remaining correctness gaps and tests,
+before optional fields/statistics, more UI or automatic national admission.
 
 ## Purpose and boundaries
 

@@ -1,0 +1,416 @@
+{
+  "cutoff_utc": "2026-11-15T22:58:25.733338+00:00",
+  "method": "Official batch polls plus Gottvedur latest/detail polls for the eight collected detail stations, in receipt order. Six exact ten-minute detail timestamps, including endpoint; no missing-to-zero. Replacements of a queried detail hour withdraw omitted readings. Retrospective comparisons are separate and cannot justify runtime filling. Poll counts include repetitions; unique periods count station/end time, not independent rain events. Ages describe latest row, not per-field publication time. The 30/60-minute age bins are evidence summaries, not proposed expiry policy. Counter decreases compare successive nonnegative numeric samples with advancing source times, not inferred resets. Collector sampling gaps remain.",
+  "counts": {
+    "polls": 53384,
+    "official_response_polls": 8062,
+    "latest_response_polls": 32254,
+    "provider_error_in_http_200": 6790,
+    "detail_response_polls": 6274,
+    "counter_decrease_on_newer_time": 1613,
+    "transport_or_capture_failure": 4
+  },
+  "official_fields": {
+    "official_10min:r:null_or_invalid": 114870,
+    "official_10min:r_raw:null_or_invalid": 52398,
+    "official_10min:r_raw:number": 62472,
+    "official_hour:r:null_or_invalid": 114867,
+    "official_hour:r_raw:null_or_invalid": 114867
+  },
+  "value_kinds": {
+    "gott_details:accumulatedPrecipitation:positive": 20761,
+    "gott_details:precipitation:null": 574,
+    "gott_details:precipitation:positive": 3710,
+    "gott_details:precipitation:zero": 16477,
+    "gott_latest:precipitation:null": 3135,
+    "gott_latest:precipitation:positive": 8953,
+    "gott_latest:precipitation:zero": 20166,
+    "official_10min:r:null": 114870,
+    "official_10min:r_raw:null": 52398,
+    "official_10min:r_raw:positive": 62414,
+    "official_10min:r_raw:zero": 58,
+    "official_hour:r:null": 114867,
+    "official_hour:r_raw:missing": 114867
+  },
+  "detail_response_lengths": {
+    "rows:1": 323,
+    "rows:2": 1870,
+    "rows:3": 1755,
+    "rows:4": 325,
+    "rows:5": 1873,
+    "rows:6": 128
+  },
+  "successful_detail_query_minutes_after_requested_end": {
+    "current": {
+      "count": 4198,
+      "min": -43.44780265490214,
+      "median": -27.79580247600873,
+      "p95": -12.960305051008861,
+      "max": -12.375209494431813
+    },
+    "previous": {
+      "count": 2076,
+      "min": 1.591670568784078,
+      "median": 2.2946267426013947,
+      "p95": 32.20993914604187,
+      "max": 33.01189101934433
+    }
+  },
+  "raw_counter_decreases": {
+    "count": 1613,
+    "min": 0.009999999999990905,
+    "median": 0.03999999999996362,
+    "p95": 0.39999999999997726,
+    "max": 54066.99
+  },
+  "stations": {
+    "1470": {
+      "latest_polls": 4031,
+      "incomplete_at_receipt": 3988,
+      "latest_unknown": 43,
+      "latest_same_time_rain_revisions": 25,
+      "latest_revision:null->positive": 5,
+      "latest_revision:null->zero": 20,
+      "latest_age_minutes": {
+        "count": 4031,
+        "min": 3.761279809474945,
+        "median": 40.12383727232615,
+        "p95": 68.75933084487914,
+        "max": 78.76320939858755
+      },
+      "matching_row_age_minutes": {
+        "count": 0
+      },
+      "numeric_rain_row_age_minutes": {
+        "count": 3988,
+        "min": 3.761279809474945,
+        "median": 40.126483553647994,
+        "p95": 68.75939603646596,
+        "max": 78.76320939858755
+      },
+      "unknown_rain_row_age_minutes": {
+        "count": 43,
+        "min": 5.122187646230062,
+        "median": 10.122467339038849,
+        "p95": 18.759573006629942,
+        "max": 18.763160506884258
+      },
+      "retrospectively_complete_row_age_minutes": {
+        "count": 0
+      },
+      "unique_periods": {
+        "latest_end_times": 337
+      }
+    },
+    "1474": {
+      "latest_polls": 4032,
+      "incomplete_at_receipt": 3905,
+      "latest_unknown": 55,
+      "match_at_receipt": 72,
+      "dry_matches": 46,
+      "latest_same_time_rain_revisions": 2,
+      "latest_revision:null->positive": 1,
+      "wet_matches": 26,
+      "latest_revision:null->zero": 1,
+      "latest_time_regressions": 1,
+      "retrospective_complete_polls": 146,
+      "retrospective_matching_polls": 146,
+      "only_complete_later": 74,
+      "latest_age_minutes": {
+        "count": 4032,
+        "min": 3.7886279463768004,
+        "median": 13.804229160149891,
+        "p95": 18.808510128657023,
+        "max": 178.79300419886906
+      },
+      "matching_row_age_minutes": {
+        "count": 72,
+        "min": 3.79086195230484,
+        "median": 13.798182394107183,
+        "p95": 18.80134489138921,
+        "max": 18.824701809883116
+      },
+      "numeric_rain_row_age_minutes": {
+        "count": 3977,
+        "min": 3.7886279463768004,
+        "median": 13.804710384209951,
+        "p95": 18.80881677468618,
+        "max": 178.79300419886906
+      },
+      "unknown_rain_row_age_minutes": {
+        "count": 55,
+        "min": 3.793502708276113,
+        "median": 8.798901744683583,
+        "p95": 18.796916687488554,
+        "max": 18.80104400316874
+      },
+      "retrospectively_complete_row_age_minutes": {
+        "count": 146,
+        "min": 3.7906881014506024,
+        "median": 13.79461643298467,
+        "p95": 18.813726445039112,
+        "max": 18.833444233735403
+      },
+      "unique_periods": {
+        "latest_end_times": 1953,
+        "matching_end_times": 43,
+        "dry_matching_end_times": 28,
+        "wet_matching_end_times": 15
+      }
+    },
+    "2631": {
+      "latest_polls": 4032,
+      "incomplete_at_receipt": 3965,
+      "latest_unknown": 67,
+      "latest_age_minutes": {
+        "count": 4032,
+        "min": 4.000885804494222,
+        "median": 14.098901410897573,
+        "p95": 19.1021897037824,
+        "max": 24.107479099432627
+      },
+      "matching_row_age_minutes": {
+        "count": 0
+      },
+      "numeric_rain_row_age_minutes": {
+        "count": 3965,
+        "min": 4.000885804494222,
+        "median": 14.09972216685613,
+        "p95": 19.102205328146617,
+        "max": 24.107479099432627
+      },
+      "unknown_rain_row_age_minutes": {
+        "count": 67,
+        "min": 4.001983205477397,
+        "median": 9.099109307924907,
+        "p95": 19.04101714293162,
+        "max": 19.10771099726359
+      },
+      "retrospectively_complete_row_age_minutes": {
+        "count": 0
+      },
+      "unique_periods": {
+        "latest_end_times": 1957
+      }
+    },
+    "1868": {
+      "latest_polls": 4032,
+      "incomplete_at_receipt": 4001,
+      "latest_unknown": 31,
+      "latest_same_time_rain_revisions": 1,
+      "latest_revision:positive->null": 1,
+      "latest_age_minutes": {
+        "count": 4032,
+        "min": 3.8883026361465456,
+        "median": 18.88923295934995,
+        "p95": 2438.9248338898024,
+        "max": 3443.916711874803
+      },
+      "matching_row_age_minutes": {
+        "count": 0
+      },
+      "numeric_rain_row_age_minutes": {
+        "count": 4001,
+        "min": 3.8883026361465456,
+        "median": 18.889329008261363,
+        "p95": 2443.918945960204,
+        "max": 3443.916711874803
+      },
+      "unknown_rain_row_age_minutes": {
+        "count": 31,
+        "min": 3.8892831206321716,
+        "median": 8.896579519907634,
+        "p95": 18.890561485290526,
+        "max": 18.893044809500378
+      },
+      "retrospectively_complete_row_age_minutes": {
+        "count": 0
+      },
+      "unique_periods": {
+        "latest_end_times": 1628
+      }
+    },
+    "6222": {
+      "latest_polls": 4032,
+      "incomplete_at_receipt": 3983,
+      "latest_unknown": 49,
+      "latest_same_time_rain_revisions": 2,
+      "latest_revision:zero->null": 1,
+      "latest_revision:null->zero": 1,
+      "latest_age_minutes": {
+        "count": 4032,
+        "min": 3.9253979762395224,
+        "median": 13.957938758532206,
+        "p95": 18.95979123512904,
+        "max": 33.95177680651347
+      },
+      "matching_row_age_minutes": {
+        "count": 0
+      },
+      "numeric_rain_row_age_minutes": {
+        "count": 3983,
+        "min": 3.9253979762395224,
+        "median": 13.958222977320354,
+        "p95": 18.95984481573105,
+        "max": 33.95177680651347
+      },
+      "unknown_rain_row_age_minutes": {
+        "count": 49,
+        "min": 3.9272440870602927,
+        "median": 8.9352995912234,
+        "p95": 18.927240006128947,
+        "max": 18.956031560897827
+      },
+      "retrospectively_complete_row_age_minutes": {
+        "count": 0
+      },
+      "unique_periods": {
+        "latest_end_times": 1955
+      }
+    },
+    "6459": {
+      "latest_polls": 4031,
+      "incomplete_at_receipt": 4019,
+      "latest_unknown": 12,
+      "latest_age_minutes": {
+        "count": 4031,
+        "min": 4.120226645469666,
+        "median": 19.11594219605128,
+        "p95": 19.714561684926352,
+        "max": 29.702428257465364
+      },
+      "matching_row_age_minutes": {
+        "count": 0
+      },
+      "numeric_rain_row_age_minutes": {
+        "count": 4019,
+        "min": 4.120226645469666,
+        "median": 19.115964539845784,
+        "p95": 19.714626483122508,
+        "max": 29.702428257465364
+      },
+      "unknown_rain_row_age_minutes": {
+        "count": 12,
+        "min": 9.695621248086294,
+        "median": 14.428200622399649,
+        "p95": 19.156932862599692,
+        "max": 19.156932862599692
+      },
+      "retrospectively_complete_row_age_minutes": {
+        "count": 0
+      },
+      "unique_periods": {
+        "latest_end_times": 1966
+      }
+    },
+    "6472": {
+      "latest_polls": 4032,
+      "incomplete_at_receipt": 3911,
+      "latest_unknown": 65,
+      "latest_same_time_rain_revisions": 7,
+      "latest_revision:null->positive": 4,
+      "match_at_receipt": 56,
+      "wet_matches": 47,
+      "latest_revision:null->zero": 3,
+      "dry_matches": 9,
+      "retrospective_complete_polls": 99,
+      "retrospective_matching_polls": 99,
+      "only_complete_later": 43,
+      "latest_age_minutes": {
+        "count": 4032,
+        "min": 3.9634876251220703,
+        "median": 13.999098656574885,
+        "p95": 19.029713316758475,
+        "max": 24.02725268602371
+      },
+      "matching_row_age_minutes": {
+        "count": 56,
+        "min": 3.965590071678162,
+        "median": 13.983327406644822,
+        "p95": 19.029928056399026,
+        "max": 23.981060961882275
+      },
+      "numeric_rain_row_age_minutes": {
+        "count": 3967,
+        "min": 3.9634876251220703,
+        "median": 14.002345716953277,
+        "p95": 19.029816464583078,
+        "max": 24.02725268602371
+      },
+      "unknown_rain_row_age_minutes": {
+        "count": 65,
+        "min": 3.9646560311317445,
+        "median": 8.968344048659008,
+        "p95": 18.963543780644734,
+        "max": 19.02804178794225
+      },
+      "retrospectively_complete_row_age_minutes": {
+        "count": 99,
+        "min": 3.9634876251220703,
+        "median": 13.970676898956299,
+        "p95": 19.026645199457803,
+        "max": 23.981060961882275
+      },
+      "unique_periods": {
+        "latest_end_times": 1946,
+        "matching_end_times": 29,
+        "wet_matching_end_times": 25,
+        "dry_matching_end_times": 4
+      }
+    },
+    "2693": {
+      "latest_polls": 4032,
+      "latest_unknown": 2813,
+      "incomplete_at_receipt": 1012,
+      "match_at_receipt": 207,
+      "dry_matches": 145,
+      "wet_matches": 62,
+      "latest_same_time_rain_revisions": 2,
+      "latest_revision:null->zero": 2,
+      "retrospective_complete_polls": 771,
+      "retrospective_matching_polls": 771,
+      "only_complete_later": 564,
+      "latest_age_minutes": {
+        "count": 4032,
+        "min": 4.04058598279953,
+        "median": 1386.5444677372775,
+        "p95": 5754.104614031315,
+        "max": 6759.108356618881
+      },
+      "matching_row_age_minutes": {
+        "count": 207,
+        "min": 9.100701097647349,
+        "median": 19.106229289372763,
+        "p95": 24.142205460866293,
+        "max": 29.150342007478077
+      },
+      "numeric_rain_row_age_minutes": {
+        "count": 1219,
+        "min": 4.102438290913899,
+        "median": 14.145709923903148,
+        "p95": 19.150787778695424,
+        "max": 49.14011077483495
+      },
+      "unknown_rain_row_age_minutes": {
+        "count": 2813,
+        "min": 4.04058598279953,
+        "median": 2504.0466767708463,
+        "p95": 6059.103604300817,
+        "max": 6759.108356618881
+      },
+      "retrospectively_complete_row_age_minutes": {
+        "count": 771,
+        "min": 4.102438290913899,
+        "median": 14.144489455223084,
+        "p95": 19.148576243718466,
+        "max": 39.1413693467776
+      },
+      "unique_periods": {
+        "latest_end_times": 582,
+        "matching_end_times": 126,
+        "dry_matching_end_times": 86,
+        "wet_matching_end_times": 40
+      }
+    }
+  }
+}
