@@ -8,7 +8,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import OfficialApi
 from .cap_api import CapApi
-from .cap_coordinator import CapCoordinator
+from .cap_coordinator import CapCoordinator, CapHistory
 from .const import DOMAIN
 from .coordinator import RequestGate
 from .forecast_api import ForecastApi
@@ -88,7 +88,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         api = shared.get("cap_api")
         if api is None:
             api = shared["cap_api"] = CapApi(async_get_clientsession(hass))
-        entry.runtime_data = coordinator = CapCoordinator(hass, entry, api, gate)
+        history = shared.get("cap_history")
+        if history is None:
+            history = shared["cap_history"] = CapHistory()
+        entry.runtime_data = coordinator = CapCoordinator(
+            hass, entry, api, gate, history
+        )
         try:
             await coordinator.start()
             await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

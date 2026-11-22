@@ -2,6 +2,7 @@
 
 import asyncio
 import random
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -12,22 +13,29 @@ from .cap import visible
 FRESH_SECONDS = 900
 
 
+@dataclass
+class CapHistory:
+    """Supersession and the last evaluated clock survive entry reloads only."""
+
+    retired: set[tuple[str, str, datetime]] = field(default_factory=set)
+    clock_high: float = 0
+
+
 class CapCoordinator:
-    def __init__(self, hass, entry, api, gate):
+    def __init__(self, hass, entry, api, gate, history):
         self.hass, self.entry, self.api, self.gate = hass, entry, api, gate
+        self.history = history
         self.language = entry.data["language"]
         self.now = lambda: datetime.now(UTC).timestamp()
         self.monotonic = hass.loop.time
         self.jitter = lambda: random.uniform(0, 30)
         self.messages = ()
-        self.retired = set()
         self.listeners = set()
         self.last_success = None
         self.last_attempt = None
         self.error = None
         self._deadline = 0
         self._stale = False
-        self._clock_high = 0
         self._timer = None
         self._task = None
         self._stop_listener = None
@@ -52,12 +60,12 @@ class CapCoordinator:
     @property
     def alerts(self):
         # Do not reactivate expired alerts after a backwards wall-clock correction.
-        self._clock_high = max(self._clock_high, self.now())
+        self.history.clock_high = max(self.history.clock_high, self.now())
         return visible(
             self.messages,
-            self.retired,
+            self.history.retired,
             self.language,
-            datetime.fromtimestamp(self._clock_high, UTC),
+            datetime.fromtimestamp(self.history.clock_high, UTC),
         )
 
     async def start(self):
@@ -76,7 +84,7 @@ class CapCoordinator:
             return
         if self._timer:
             self._timer.cancel()
-        self._clock_high = max(self._clock_high, self.now())
+        self.history.clock_high = max(self.history.clock_high, self.now())
         delays = [30.0]  # Clock changes and request gate checks, no HTTP every tick.
         if self.last_success is not None and self.status == "current":
             delays.extend(
@@ -90,7 +98,7 @@ class CapCoordinator:
                 delays.extend(
                     value.timestamp() - self.now()
                     for value in (info.effective, info.onset, info.expires)
-                    if value is not None and value.timestamp() > self._clock_high
+                    if value is not None and value.timestamp() > self.history.clock_high
                 )
         self._timer = self.hass.loop.call_later(max(0.01, min(delays)), self._tick)
         for listener in tuple(self.listeners):
@@ -128,7 +136,7 @@ class CapCoordinator:
             messages = await self.api.snapshot()
             if any(msg.key[2].timestamp() > self.now() + 120 for msg in messages):
                 raise ApiError("future_sent_time")
-            retired = self.retired | {
+            retired = self.history.retired | {
                 ref
                 for msg in messages
                 if msg.public_actual and msg.kind in {"Update", "Cancel"}
@@ -141,7 +149,7 @@ class CapCoordinator:
             self.gate.failures += 1
             retry = err.retry_after
         else:
-            self.messages, self.retired = messages, retired
+            self.messages, self.history.retired = messages, retired
             self.last_success = datetime.fromtimestamp(self.now(), UTC)
             self._deadline = self.monotonic() + FRESH_SECONDS
             self._stale = False

@@ -228,6 +228,47 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.fetch()
         self.assertEqual(self.state("active").state, "0")
 
+    async def test_reload_does_not_revive_captured_superseded_message(self):
+        previous = CAPTURE["predecessor"]["body"]
+        current = CAPTURE["messages"][0]["body"]
+        self.install(previous)
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "1")
+        self.install(previous, current)
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "1")
+
+        # Synthetic stale index after reload; the messages themselves are captures.
+        self.install(previous)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.coordinator = self.entry.runtime_data
+        await self.fetch()
+        self.assertEqual(self.state("feed_status").state, "current")
+        self.assertEqual(self.state("active").state, "0")
+
+    async def test_reload_after_clock_rollback_does_not_revive_expired_message(self):
+        original = synthetic()
+        expires = datetime.fromtimestamp(self.wall + 60, UTC).isoformat()
+        for info in original["alert"]["info"]:
+            info["expires"] = expires
+        self.install(original)
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "1")
+        self.wall += 90
+        self.mono += 90
+        self.coordinator._tick()
+        self.assertEqual(self.state("active").state, "0")
+
+        self.wall -= 90
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.coordinator = self.entry.runtime_data
+        await self.fetch()
+        self.assertEqual(self.state("feed_status").state, "current")
+        self.assertEqual(self.state("active").state, "0")
+
     async def test_empty_success_is_zero_but_null_partial_or_error_is_unavailable(self):
         await self.setup_cap()
         self.index = []

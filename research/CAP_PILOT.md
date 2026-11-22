@@ -52,7 +52,7 @@ exclude Test/Exercise or non-public messages reliably.
   last successful check remain visibly labelled. Without another valid check,
   counts also expire after 15 minutes, independently of polling. Message onset and
   expiry continue advancing during a hung fetch. Clock rollback cannot revive an
-  expired warning within the running coordinator.
+  expired warning within the HA process, including entry reloads.
 
 ## Request budget and bounds
 
@@ -65,7 +65,7 @@ There is no immediate retry loop, and reload respects the in-process request gat
 
 Requests have a 20-second timeout and 2 MiB decoded-body limit; a whole snapshot
 has a 90-second deadline and 128-message limit. Overflow fails, never truncates a
-warning list. Superseded identities are remembered during the entry's lifetime
+warning list. Superseded identities are remembered during the HA process lifetime
 (maximum 4,096; exceeding that fails explicitly). This is not a historical CAP
 archive: references to absent predecessors are not recursively downloaded.
 Restart does not restore counts as current; it requires a new successful check.
@@ -78,6 +78,22 @@ preserved with URLs, receipt times and hashes of the original response bytes.
 At capture time: **6 active, 8 upcoming**. The tests freeze that time; these counts
 are not a claim about today's warnings. The fixture supplies a real Update chain,
 both languages, areas, provider colour and the surprising AllClear response type.
+
+November 22 core review checked all 88 full archived JSON messages (32 Alert,
+56 Update) against the original request identities, after verifying archive
+body sizes and hashes. English and Icelandic agree on effective, onset and
+expiry across these captures. Of 4,028 active-index polls, 3,071 returned empty
+HTTP 204, 925 had all details already archived, 31 had details collected only
+after receipt, and one failed. The later captures establish message shape, not
+what a live client already knew at the earlier index fetch.
+
+A regression replays a captured Update and predecessor, then simulates the
+index listing only the predecessor after an HA entry reload. The predecessor
+previously reappeared as active. The reload now retains the bounded supersession
+and clock high-water state in memory but requires a fresh snapshot before any
+count is displayed. A separate synthetic test covers clock rollback after
+expiry followed by reload. All 22 isolated CAP tests pass; there is no
+supersession persistence across a full HA restart.
 
 [End-to-end tests](../tests/test_cap_runtime.py) use actual HA config flows,
 registries and sensor entities with a real loopback HTTP server. They exercise
