@@ -88,7 +88,19 @@ contract of this pilot. Before expanding, define a truthful longer-period produc
 its own content-age policy, accumulation boundaries and presentation. The chart
 still cannot prove model-run age, especially at startup or after a rollback.
 
-Next: revisit observed precipitation against the final archive, concentrating on
-what was available together at receipt time. If its completion/interval gaps
-remain, keep it deferred and proceed to a core-readiness review. No new UI or
-forecast admission is required by this result.
+November 22: core review reproduced two additional synthetic paths that renewed
+unchanged hourly content: a partial reply dropped valid times from the comparison
+baseline, and a changed raw rain number could count despite its unknown interval.
+Omitted future points are still withdrawn immediately from display, but remembered
+for comparison until their valid time passes. Rain can renew the lease only when
+two readings for the same verified interval differ. The baseline is bounded;
+overflow is a failed check rather than a partial replacement. A final-owner
+reload or reacquisition also preserves the comparison and its age, but needs a
+new successful check before showing any forecast. Full restart still loses
+that in-memory comparison.
+
+The 53,760-poll replay has the same per-station availability counts and raw field
+inventory after the content comparison fixes. The new reload regression uses
+synthetic time progression and unchanged weather replies, not claimed as a
+captured provider incident. The [core review](CORE_READINESS.md) tracks coverage
+and release gates. Observed rain remains [deferred](OBSERVED_PRECIPITATION_FINAL.md).

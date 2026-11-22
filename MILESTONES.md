@@ -13,7 +13,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 6 | Expand validated basic observations | Eight-station runtime; 36-station replay complete | [Four additional stations, sparse fields, independent forecast admission and location regressions](research/STATION_ADMISSION.md); expiry unchanged |
 | 7 | Validate forecasts and precipitation separately | Full-campaign forecast and observed-rain reviews complete | [Hourly-content lease correction](research/FORECAST_HORIZON.md); [final rain evidence](research/OBSERVED_PRECIPITATION_FINAL.md) retains deferral; next core-readiness review |
 | 8 | Add dynamic locations and CAP alerts | Done: bounded backend pilot | [Location acceptance and lifecycle fixes](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); countrywide CAP; broader stations/geographic alerts deferred |
-| 9 | Validate release scope and migration | Paused for core work | [Release gates and browser findings](research/RELEASE_READINESS.md); further UI deferred at user's request; pilot/migration still require approval |
+| 9 | Validate release scope and migration | Backend review underway | [Core evidence and regressions](research/CORE_READINESS.md); [release gates](research/RELEASE_READINESS.md); UI deferred |
 
 Production remains unchanged. Update this table with each completed work package;
 keep detailed evidence and limitations in the linked reports.

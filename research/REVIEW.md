@@ -302,9 +302,13 @@ official weather schema now documents precise time bounds for history. A separat
 28-day archive preserves post-launch responses and adds delayed observation-detail
 checks; the November 1-15 archive remains the pre-launch baseline.
 
-Next: core-readiness review before optional fields/statistics. Reconcile admitted
-products, runtime behaviour, captured versus synthetic coverage and remaining
-correctness blockers; UI remains deferred. Longer forecasts need truthful presentation
+November 22: [core readiness](CORE_READINESS.md) traces admitted products to HA
+and records the forecast lease and CAP reload regressions. Forecast replay kept
+the previous availability counts across all 53,760 archived polls. CAP review
+validated 88 complete captured messages against their requested identities.
+
+Next: transport failure/provenance and core diagnostic review before optional
+fields/statistics; UI remains deferred. Longer forecasts need truthful presentation
 and content-age policy; do not label them hourly or derive daily totals by default.
 Further station admissions need equivalent evidence; this is not national runtime
 coverage. Production, release and sustained deployment require explicit approval.

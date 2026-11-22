@@ -52,10 +52,11 @@ station/product runtime. This is the first part of 8B, not dynamic entities yet.
   Observations and forecasts never share a cache, even for the same station ID.
 - Unloading/reloading one entry cannot stop another consumer's request. Reload
   reuses existing data only while another owner remains; original age is unchanged.
-- Final release cancels requests/timers and drops the cache. The request gate
-  survives within the HA process, including Retry-After. A subsequent owner can
-  therefore remain unavailable until the quiet interval ends, rather than fetch
-  too soon or restore a value with a false fresh timestamp.
+- Final release cancels requests/timers and discards the publishable response.
+  The request gate survives within the HA process, including Retry-After. The
+  forecast content comparison also survives so an unchanged response cannot
+  regain freshness on reacquisition. A new owner must check again before data
+  is available.
 - Cancelled startup/teardown, failed platform setup and HA shutdown clean up
   ownership; a replacement waits for previous teardown. Only reviewed IDs are
   admitted. No new station coverage, private coordinates or external calls added.

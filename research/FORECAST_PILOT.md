@@ -49,10 +49,11 @@ can guarantee from action-level tests.
   subscribers without fetching. Service reads check validity immediately;
   displayed-state invalidation can lag a boundary by at most 30 seconds while
   the HA event loop is operating normally.
-- Reload preserves the request gate but starts with an empty forecast cache.
-  Restart also starts empty. No restored values masquerade as fresh; a reload
-  may remain unavailable until its quiet period ends. Unload/shutdown cancels
-  pending work, timers and subscriptions.
+- Final-owner reload preserves the request gate and original content comparison,
+  but starts without a publishable response. A new successful check is required,
+  and an unchanged response cannot extend the content's lifetime. A full HA
+  restart starts empty. Reload may remain unavailable until its quiet period ends.
+  Unload/shutdown cancels pending work, timers and subscriptions.
 
 ## Deliberate deferrals
 

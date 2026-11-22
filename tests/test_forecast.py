@@ -5,6 +5,7 @@ import json
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     from custom_components.vedur_is.forecast import (
@@ -451,12 +452,60 @@ class ForecastCacheTests(unittest.TestCase):
             self.assertEqual(self.view(seconds).status, "available")
         self.assertEqual(self.view(seconds).content_changed_at, START)
 
-    def test_partial_response_removal_takes_effect_and_cache_remains_bounded(self):
+    def test_partial_response_withdraws_points_without_renewing_identical_return(self):
         self.update()
         self.update(payload(*self.data["today"][:2]), seconds=900, sequence=1)
         self.assertEqual(len(self.view(900).points), 2)
-        self.assertEqual(len(self.cache._reference), 2)
         self.assertEqual(self.view(900).content_changed_at, START)
+        self.update(seconds=CACHE_SECONDS, sequence=2)
+        view = self.view(CACHE_SECONDS)
+        self.assertEqual(view.status, "expired")
+        self.assertEqual(view.content_changed_at, START)
+
+    def test_unverified_first_point_rain_change_cannot_renew_content(self):
+        self.update()
+        data = payload(*self.data["today"][4:])
+        data["today"][0]["precipitation"] = 123.4
+        self.update(data, seconds=CACHE_SECONDS + 1, sequence=1)
+        self.assertEqual(self.view(CACHE_SECONDS + 1).status, "expired")
+        self.assertEqual(self.view(CACHE_SECONDS + 1).content_changed_at, START)
+
+    def test_verified_rain_revision_can_recover_content_after_missing_context(self):
+        self.update()
+        previous, first = self.data["today"][3:5]
+        later = payload(first, *self.data["today"][5:])
+        self.update(later, seconds=CACHE_SECONDS, sequence=1)
+        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
+        self.update(
+            payload(previous, first, *self.data["today"][5:]),
+            seconds=CACHE_SECONDS + 1,
+            sequence=2,
+        )
+        self.assertEqual(self.view(CACHE_SECONDS + 1).status, "expired")
+        revised = {**first, "precipitation": 0.2}
+        self.update(
+            payload(previous, revised, *self.data["today"][5:]),
+            seconds=CACHE_SECONDS + 2,
+            sequence=3,
+        )
+        view = self.view(CACHE_SECONDS + 2)
+        self.assertEqual(view.status, "available")
+        self.assertEqual(view.points[0].precipitation.value, 0.2)
+
+    def test_exceeding_baseline_capacity_does_not_accept_a_partial_response(self):
+        self.update()
+        original = self.view().points
+        later = payload(
+            *self.data["today"][:1],
+            {**self.data["today"][-1], "time": "2026-11-02T09:00:00"},
+        )
+        with patch("custom_components.vedur_is.forecast.MAX_REFERENCE_POINTS", 8):
+            self.update(later, seconds=900, sequence=1)
+        view = self.view(900)
+        self.assertEqual(view.last_result, "reference_capacity")
+        self.assertEqual(view.status, "retained")
+        self.assertEqual(view.last_success_at, START)
+        self.assertEqual(view.points, original)
 
     def test_empty_check_expires_too_and_can_be_confirmed_again(self):
         self.update(payload())

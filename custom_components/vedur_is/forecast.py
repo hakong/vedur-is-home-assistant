@@ -13,6 +13,7 @@ CACHE_SECONDS = 4 * 60 * 60
 CHECK_SECONDS = 60 * 60
 NEAR_TERM_SECONDS = 60 * 60 + 120
 MAX_ROWS = 2000
+MAX_REFERENCE_POINTS = 2 * MAX_ROWS
 CONDITIONS = {
     "ClearSky": "sunny",
     "ClearSkyNight": "clear-night",
@@ -99,7 +100,7 @@ class ForecastPoint:
     precipitation: ForecastPrecipitation
 
     def meaning(self):
-        """Validated content, independent of rain's available interval context."""
+        """Validated point values; precipitation is compared separately by interval."""
         return (
             self.model,
             *(
@@ -113,12 +114,6 @@ class ForecastPoint:
                     "condition",
                 )
             ),
-            # Trimming a predecessor must not look like a revised rain value.
-            # Track the validated IG amount even when its start is unknown;
-            # this does not make that amount available for presentation.
-            self.precipitation.raw
-            if self.model == "ig" and self.precipitation.value_status == "value"
-            else None,
         )
 
 
@@ -279,20 +274,22 @@ class ForecastCache:
             raise ValueError("positive finite content limit required")
         self.station_id = station_id
         self._content_max_age = content_max_age
-        self._batch = None
         self._reference = {}
-        self._request_id = -1
         self._effective_now = None
         self._monotonic = None
         self._deadline = None
         self._mono_deadline = None
         self._expired = False
-        self._check_deadline = None
-        self._check_mono_deadline = None
-        self._check_expired = False
-        self.last_checked_at = None
-        self.last_success_at = None
         self.content_changed_at = None
+        self.discard_response()
+
+    def discard_response(self):
+        """A new owner needs a fresh check, but cannot refresh old content."""
+        self._batch = None
+        self._request_id = -1
+        self._check_deadline = self._check_mono_deadline = None
+        self._check_expired = False
+        self.last_checked_at = self.last_success_at = None
         self.last_result = "not_checked"
 
     def _advance(self, now, monotonic):
@@ -330,35 +327,53 @@ class ForecastCache:
         except InvalidForecast as err:
             self.last_result = str(err)
             return
-        self.last_success_at = now.astimezone(UTC)
-        self._check_deadline = self._effective_now + CHECK_SECONDS
-        self._check_mono_deadline = monotonic + CHECK_SECONDS
-        self._check_expired = False
         future_points = tuple(
             point
             for point in batch.points
             if point.time.timestamp() >= self._effective_now
         )
-        future = {point.time: point.meaning() for point in future_points}
-        # Only the published hourly sequence can renew its content lease. Keep
-        # the full baseline below so a previously known later point becoming
-        # the first point cannot masquerade as newly supplied content.
-        changed = any(
-            self._reference.get(point.time) != point.meaning()
-            for point in hourly_prefix(future_points)
-        )
+        # A missing point disappears from the view but stays in the comparison
+        # baseline until its valid time passes. Its identical return is not new.
+        reference = {
+            stamp: value
+            for stamp, value in self._reference.items()
+            if stamp.timestamp() >= self._effective_now
+        }
+        hourly = {point.time for point in hourly_prefix(future_points)}
+        changed = False
+        for point in future_points:
+            meaning = point.meaning()
+            previous = reference.get(point.time)
+            rain = point.precipitation
+            interval = (rain.start, rain.value) if rain.start is not None else None
+            previous_interval = previous[1] if previous is not None else None
+            if point.time in hourly and (
+                previous is None
+                or previous[0] != meaning
+                or (
+                    interval is not None
+                    and previous_interval is not None
+                    and interval[0] == previous_interval[0]
+                    and interval[1] != previous_interval[1]
+                )
+            ):
+                changed = True
+            # Dropping or regaining a predecessor alone doesn't revise an amount.
+            reference[point.time] = (meaning, interval or previous_interval)
+        if len(reference) > MAX_REFERENCE_POINTS:
+            self.last_result = "reference_capacity"
+            return
+
+        self.last_success_at = now.astimezone(UTC)
+        self._check_deadline = self._effective_now + CHECK_SECONDS
+        self._check_mono_deadline = monotonic + CHECK_SECONDS
+        self._check_expired = False
         if changed:
             self.content_changed_at = now.astimezone(UTC)
             self._deadline = self._effective_now + self._content_max_age
             self._mono_deadline = monotonic + self._content_max_age
             self._expired = False
-        # Keep one bounded baseline through empty replies, so its identical
-        # return cannot disguise itself as a fresh product. No response history.
-        self._reference = future or {
-            stamp: value
-            for stamp, value in self._reference.items()
-            if stamp.timestamp() >= self._effective_now
-        }
+        self._reference = reference
         self._batch = batch
         self.last_result = "success" if batch.points else "empty"
 

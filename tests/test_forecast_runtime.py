@@ -340,6 +340,32 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hass.states.get(original_id).state, "unavailable")
         self.assertIs(self.entry.runtime_data.gate, old.gate)
 
+    async def test_final_owner_reload_does_not_renew_unchanged_forecast(self):
+        self.response = synthetic()
+        await self.setup_entry()
+        initial_change = self.state().attributes["content_changed_at"]
+        self.wall += timedelta(hours=4, seconds=1)
+        self.c._tick()
+        self.assertEqual(self.state().state, "unavailable")
+        self.c.gate.next_allowed = self.mono + 60
+        request_count = len(self.requests)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(len(self.requests), request_count)
+        self.assertEqual(self.state().state, "unavailable")
+
+        self.c = self.entry.runtime_data
+        await self.fetch()
+        diagnostic = self.hass.states.get(self.status_id)
+        self.assertEqual(diagnostic.state, "expired")
+        self.assertEqual(diagnostic.attributes["expiry_reason"], "content_unchanged")
+        self.assertEqual(diagnostic.attributes["content_changed_at"], initial_change)
+
+        self.response["today"][4]["temperature"] += 1
+        await self.fetch()
+        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual((await self.forecasts())[0]["temperature"], 10)
+
     async def test_concurrent_refresh_single_request_and_unload_cancels(self):
         await self.setup_entry()
         self.block = asyncio.Event()

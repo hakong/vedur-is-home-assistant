@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
 from .coordinator import RequestGate, TemperatureCoordinator
+from .forecast import ForecastCache
 from .forecast_coordinator import ForecastCoordinator
 from .location import FORECASTS, OBSERVATIONS
 from .stations import FORECAST_STATIONS, PILOT_STATIONS
@@ -39,7 +40,8 @@ class StationRuntime:
 
     All mutation happens on HA's event loop. Startup and teardown tasks belong to
     this pool, not to the first config entry, which may unload while others remain.
-    Only request gates survive the final release; measurements are not restored.
+    Gates and forecast comparisons survive the final release, but nothing can
+    publish old values before a new successful check.
     """
 
     def __init__(self, hass, observation_api, forecast_api):
@@ -48,6 +50,7 @@ class StationRuntime:
         self.forecast_api = forecast_api
         self._slots = {}
         self._gates = {}
+        self._forecast_caches = {}
         self._closed = False
         self._shutdown_listener = hass.bus.async_listen_once(
             EVENT_HOMEASSISTANT_STOP, self._ha_stopping
@@ -75,15 +78,19 @@ class StationRuntime:
                 continue
             if slot is None:
                 gate = self._gates.setdefault(key, RequestGate())
-                coordinator = (
-                    TemperatureCoordinator(
+                if product == OBSERVATIONS:
+                    coordinator = TemperatureCoordinator(
                         self.hass, station_id, self.observation_api, gate
                     )
-                    if product == OBSERVATIONS
-                    else ForecastCoordinator(
-                        self.hass, station_id, self.forecast_api, gate
+                else:
+                    cache = self._forecast_caches.get(station_id)
+                    if cache is None:
+                        cache = self._forecast_caches[station_id] = ForecastCache(
+                            station_id
+                        )
+                    coordinator = ForecastCoordinator(
+                        self.hass, self.forecast_api, gate, cache
                     )
-                )
                 slot = self._slots[key] = _Slot(coordinator)
                 slot.starting = self._task(
                     coordinator.start(), "Vedur shared station start"
@@ -115,6 +122,8 @@ class StationRuntime:
                 slot.starting.cancel()
             await asyncio.gather(slot.starting, return_exceptions=True)
             await slot.coordinator.stop()
+            if key[0] == FORECASTS:
+                self._forecast_caches[key[1]].discard_response()
         finally:
             if self._slots.get(key) is slot:
                 del self._slots[key]

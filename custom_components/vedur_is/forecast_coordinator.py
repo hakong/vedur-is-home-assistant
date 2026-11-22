@@ -9,14 +9,14 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .api import ApiError
-from .forecast import SOURCE, ForecastCache
+from .forecast import SOURCE
 
 
 class ForecastCoordinator:
-    def __init__(self, hass, station_id, api, gate):
+    def __init__(self, hass, api, gate, cache):
         self.hass, self.api, self.gate = hass, api, gate
-        self.station_id = station_id
-        self.cache = ForecastCache(self.station_id)
+        self.cache = cache
+        self.station_id = cache.station_id
         self.now = lambda: datetime.now(UTC)
         self.monotonic = hass.loop.time
         self.jitter = lambda: random.uniform(0, 30)
