@@ -23,7 +23,8 @@ from .indexing import ProviderError, extract
 from . import cap
 
 LOG = logging.getLogger("vedur-research")
-HOSTS = {"api.vedur.is", "xmlweather.vedur.is", "gottvedur.is", "www.gottvedur.is"}
+WEBSITE_HOSTS = {"vedur.is", "www.vedur.is", "gottvedur.is", "www.gottvedur.is"}
+HOSTS = {"api.vedur.is", "xmlweather.vedur.is"} | WEBSITE_HOSTS
 HEADERS = {
     "date",
     "age",
@@ -86,10 +87,10 @@ def next_slot(due, interval, now):
 
 
 def missing_observation(job, result):
-    """Recognize the observed Gottvedur no-data envelope, not arbitrary 404s."""
+    """Recognize the website's no-data envelope, not arbitrary 404s."""
     return (
         job["kind"] in {"gott_observation", "detail"}
-        and urlsplit(job["url"]).hostname in {"gottvedur.is", "www.gottvedur.is"}
+        and urlsplit(job["url"]).hostname in WEBSITE_HOSTS
         and result["status"] == 200
         and not result["error"]
         and result.get("provider_status") == 404

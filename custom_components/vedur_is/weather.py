@@ -5,7 +5,7 @@ from homeassistant.const import UnitOfLength, UnitOfSpeed, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
-from .const import DOMAIN
+from .const import DOMAIN, WEBSITE_URL
 from .forecast import SOURCE
 from .stations import FORECAST_STATIONS
 
@@ -30,7 +30,7 @@ class StationForecast(WeatherEntity):
     _attr_native_wind_speed_unit = UnitOfSpeed.METERS_PER_SECOND
     _attr_native_precipitation_unit = UnitOfLength.MILLIMETERS
     _attr_attribution = (
-        "Forecasts from the Icelandic Met Office (gottvedur.is). "
+        "Forecasts from the Icelandic Met Office (vedur.is). "
         "Forecast-only: current observations are separate. Unofficial integration."
     )
 
@@ -45,7 +45,7 @@ class StationForecast(WeatherEntity):
             entry_type=DeviceEntryType.SERVICE,
             manufacturer="Icelandic Met Office",
             model="Forecast location (not an observation instrument)",
-            configuration_url=f"https://www.gottvedur.is/en/vedur/spar/{sid}/",
+            configuration_url=f"{WEBSITE_URL}/en/vedur/spar/{sid}/",
         )
         self._notify_task = None
 

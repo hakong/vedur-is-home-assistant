@@ -5,9 +5,11 @@ import copy
 import json
 import tempfile
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from tests.test_forecast import HA_AVAILABLE, START, payload, synthetic
 from tests.test_forecast_horizon import CAPTURES as HORIZON_CAPTURES
@@ -19,10 +21,15 @@ if HA_AVAILABLE:
     from homeassistant.exceptions import HomeAssistantError
     from homeassistant.helpers import entity_registry as er
 
+    from custom_components.vedur_is.forecast_api import FORECAST_URL
+
 ROOT = Path(__file__).resolve().parents[1]
 CAPTURE = json.loads(
     (ROOT / "tests/fixtures/forecast-precipitation-evidence.json").read_text()
 )["archive"]["wet_ig_1h"]
+POST_LAUNCH = json.loads(
+    (ROOT / "tests/fixtures/post-launch-forecast.json").read_text()
+)
 
 
 @unittest.skipUnless(HA_AVAILABLE, "Run inside the pinned HA container")
@@ -39,7 +46,8 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.status, self.headers, self.raw, self.block = 200, {}, None, None
         self.requests = []
         app = web.Application()
-        app.router.add_get("/forecast", self.serve)
+        forecast_path = urlsplit(POST_LAUNCH["url"]).path
+        app.router.add_get(forecast_path, self.serve)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", 0)
@@ -47,7 +55,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         port = site._server.sockets[0].getsockname()[1]
         self.url_patch = patch(
             "custom_components.vedur_is.forecast_api.FORECAST_URL",
-            f"http://127.0.0.1:{port}/forecast",
+            f"http://127.0.0.1:{port}{forecast_path}",
         )
         self.url_patch.start()
         await bootstrap.async_from_config_dict(
@@ -161,9 +169,24 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 await self.forecasts(kind)
         self.assertEqual(len(self.requests), 1, "Forecast actions must use cache")
 
-    async def test_complete_archived_revision_through_http_and_ha_hourly_action(self):
-        from datetime import datetime
+    async def test_post_launch_capture_through_http_and_ha_hourly_action(self):
+        self.assertEqual(f"{FORECAST_URL}?stationId=1474", POST_LAUNCH["url"])
+        self.wall = datetime.fromisoformat(POST_LAUNCH["received_utc"])
+        self.raw = POST_LAUNCH["raw_body"].encode()
+        self.assertEqual(sha256(self.raw).hexdigest(), POST_LAUNCH["sha256"])
+        await self.setup_entry("1474")
 
+        rows = await self.forecasts()
+        self.assertEqual(self.requests, [{"stationId": "1474"}])
+        self.assertEqual(rows[0]["datetime"], "2026-11-22T23:00:00+00:00")
+        self.assertEqual(rows[0]["condition"], "rainy")
+        self.assertEqual(rows[0]["temperature"], 6)
+        self.assertNotIn("precipitation", rows[0])
+        self.assertEqual(rows[1]["datetime"], "2026-11-23T00:00:00+00:00")
+        self.assertEqual(rows[1]["precipitation"], 3.3)
+        self.assertEqual(self.state().state, "unknown")
+
+    async def test_complete_archived_revision_through_http_and_ha_hourly_action(self):
         first, second = HORIZON_CAPTURES
         self.wall = datetime.fromisoformat(first["received_utc"])
         self.raw = first["raw_body"].encode()

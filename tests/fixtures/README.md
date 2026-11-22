@@ -50,3 +50,9 @@ body hash (not an excerpt hash). Derived ages/sums are explicitly separate from
 provider rows. `test_observed_precipitation_final.py` tests these captured cases;
 its synthetic audit events separately exercise late arrivals, omissions and null
 corrections. Neither fixture nor tests imply observed-rain support in HA.
+
+`post-launch-forecast.json` preserves the complete Urriðaholt chart body fetched
+directly from `www.vedur.is` on November 22. The original response SHA-256, URL
+and receipt time are retained. The HA test serves the original body from a
+loopback copy of that route and verifies condition, forecast values and unknown
+first precipitation interval without changing the provider timestamps.

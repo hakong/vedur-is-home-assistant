@@ -1,13 +1,14 @@
 """Archive, scheduling, missing-data and recovery contracts."""
 
-from datetime import datetime, timezone
 import gzip
 import json
-from pathlib import Path
 import tempfile
 import time
 import unittest
+from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from research.collector import (
     Archive,
@@ -59,8 +60,21 @@ class TimingTests(unittest.TestCase):
             "url": "https://www.gottvedur.is/api/observations/detailsByHour/?stationId=1474",
             "hour_offset": 1,
         }
-        epoch = datetime(2026, 11, 1, 23, 50, tzinfo=timezone.utc).timestamp()
+        epoch = datetime(2026, 11, 1, 23, 50, tzinfo=UTC).timestamp()
         self.assertIn("2026-11-02T00%3A00%3A00", request_url(job, epoch))
+
+    def test_later_detail_sample_rechecks_the_same_completed_hour(self):
+        jobs = {
+            job["id"]: job
+            for job in make_config([{"station_id": 1474, "type": "sj"}])["jobs"]
+        }
+        start = datetime(2026, 11, 1, 23, 5, tzinfo=UTC).timestamp()
+        previous = request_url(jobs["gott_details_previous_1474"], start)
+        finalized = request_url(jobs["gott_details_final_1474"], start + 3600)
+        self.assertEqual(previous, finalized)
+        self.assertEqual(
+            parse_qs(urlsplit(finalized).query)["hour"], ["2026-11-01T23:00:00"]
+        )
 
     def test_time_normalization_preserves_offsets(self):
         self.assertEqual(
@@ -480,7 +494,16 @@ class PlanTests(unittest.TestCase):
         )
         self.assertEqual(len(stations), 40)
         self.assertEqual(sum(s["type"] != "virtual" for s in stations), 36)
-        planned = make_config(stations)
+        planned = make_config(
+            stations, duration_days=28, maximum_archive_gib=9, minimum_free_gib=4
+        )
+        self.assertEqual(planned["duration_days"], 28)
+        self.assertEqual(planned["maximum_archive_bytes"], 9 * 1024**3)
+        self.assertEqual(planned["minimum_free_bytes"], 4 * 1024**3)
+        self.assertEqual(
+            {urlsplit(job["url"]).hostname for job in planned["jobs"]},
+            {"www.vedur.is", "api.vedur.is", "xmlweather.vedur.is"},
+        )
         self.assertEqual(
             len({job["id"] for job in planned["jobs"]}), len(planned["jobs"])
         )

@@ -21,7 +21,7 @@ findings to choose sources, units and freshness rules for the new integration.
 
 ## Collection
 
-The campaign runs from **November 1 to November 15, 2026**, with a first review
+The first campaign ran from **November 1 to November 15, 2026**, with a first review
 after at least a week of useful coverage. It samples **36 physical stations and
 four virtual forecast locations** across regions and operators, including IMO,
 Vegagerdin, utilities, aviation and private stations. Sparse stations, stations

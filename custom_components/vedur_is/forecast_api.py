@@ -1,4 +1,4 @@
-"""Bounded Gottvedur chart request, with no observation or XML fallback."""
+"""Bounded vedur.is chart request, with no observation or XML fallback."""
 
 import json
 from datetime import UTC, datetime
@@ -6,8 +6,9 @@ from datetime import UTC, datetime
 import aiohttp
 
 from .api import MAX_BODY, REQUEST_TIMEOUT, ApiError, retry_seconds
+from .const import WEBSITE_URL
 
-FORECAST_URL = "https://www.gottvedur.is/api/forecasts/highChart/"
+FORECAST_URL = f"{WEBSITE_URL}/api/forecasts/highChart/"
 
 
 class ForecastApi:

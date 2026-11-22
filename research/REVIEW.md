@@ -295,6 +295,13 @@ hour no longer survive as false completeness. No observed-rain feature is added.
 **396 tests pass** in offline HA 2026.11.0; no live requests, production, collector,
 persistent pilot or GitHub changes. Local progress commit only.
 
+November 22: the [post-launch audit](WEBSITE_LAUNCH.md) verifies equivalent
+website API responses on `www.vedur.is`, and the rewrite now requests that host.
+Official observation, XML and CAP URLs remain on their original hosts. The
+official weather schema now documents precise time bounds for history. A separate
+28-day archive preserves post-launch responses and adds delayed observation-detail
+checks; the November 1-15 archive remains the pre-launch baseline.
+
 Next: core-readiness review before optional fields/statistics. Reconcile admitted
 products, runtime behaviour, captured versus synthetic coverage and remaining
 correctness blockers; UI remains deferred. Longer forecasts need truthful presentation

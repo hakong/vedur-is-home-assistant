@@ -8,6 +8,8 @@ Meteorological Office; this analysis is independent and unofficial.
 
 The [API quirks register](API_QUIRKS.md) collects known anomalies, semantic traps,
 unresolved contracts and collection limitations with their consequences.
+The [website cutover recheck](WEBSITE_LAUNCH.md) covers the November 17 launch;
+Gottvedur below refers to the same website product sampled before launch.
 
 ## Product catalogue
 
@@ -158,4 +160,4 @@ design remains milestone 4, before feature coding.
 
 [schema]: https://api.vedur.is/weather/openapi.json
 [cap]: https://api.vedur.is/cap/openapi.json
-[xml]: https://www.vedur.is/media/vedurstofan/XMLthjonusta.pdf
+[xml]: https://eldri.vedur.is/media/vedurstofan/XMLthjonusta.pdf

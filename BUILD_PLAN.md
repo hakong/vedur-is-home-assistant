@@ -2,6 +2,11 @@
 
 Current progress: [milestone tracker](MILESTONES.md).
 
+November 22: [website cutover review](research/WEBSITE_LAUNCH.md) switches
+website requests to `www.vedur.is`; observation, XML and CAP hosts are unchanged.
+A fresh four-week archive adds later samples of completed detail hours. Continue
+the bounded core-readiness review while it runs.
+
 Current direction (November 17): defer further UI work and return to milestones
 2-7. First broaden observation evidence/admission, then examine the full forecast
 horizon without inventing resolution, then revisit observed rain only where new
@@ -386,10 +391,9 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: revisit forecast horizon/intervals using the final archive, then
-observed precipitation's missing finalisation evidence. Eight observation stations
-have now passed bounded admission and location checks. Slower-station retention
-remains explicitly deferred; never learn longer expiry from outages.
+Next step: core-readiness review. Eight observation stations have passed bounded
+admission and location checks. Slower-station retention remains explicitly
+deferred; never learn longer expiry from outages.
 Further UI is deferred; browser/card compatibility and sustained live validation
 remain milestone 9 gates. Investigate provider daily summaries before deriving
 ours; observed precipitation remains explicitly deferred.

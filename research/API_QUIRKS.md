@@ -9,6 +9,8 @@ semantics that our integration must respect, not provider bugs.
 provider; **open** means the interpretation or policy is unresolved. Proposed
 handling below is not a statement that the rewrite already implements it.
 Endpoint roots and the full disposition list are in [PRODUCTS.md](PRODUCTS.md).
+The [November 22 recheck](WEBSITE_LAUNCH.md) covers the host cutover; older
+request URLs below reflect what was actually captured.
 The [concrete request/response table](#concrete-requests-and-responses) below
 provides captured examples, not invented illustrations, for the main traps.
 
@@ -40,6 +42,7 @@ provides captured examples, not invented illustrations, for the main traps.
 | `/observations/synop/latest`; observed | Visibility 65 is a code meaning 15 km; cloud amount 8 means eight oktas, not 8%. | Use the correct code/scale definition before presenting a physical value. | Request 879, with provider descriptions |
 | Observation date components; observed | Previous date plus `hour: 24` corresponds to next-day midnight in ISO `time`. | Do not reconstruct an invalid 24:00 datetime or shift a day accidentally. | Request 879 |
 | AWS history; observed, interpretation open | Gjogur's November 5 00:00 row has `created_time` November 6 11:30, while history later contains a full day that live polling did not see. | Consistent with late ingestion/backfill, not proof it was available in real time. Preserve observation time; do not display old backfill as newly measured weather. Exact `created_time` contract remains open. | Separate November 8 history probe, ten-minute body hash `684bfcc0...`, plus earlier live profiles |
+| AWS history date-time bounds; documented and observed | `day_from`/`day_to` now accept exact timestamps. Sending unsupported `start_time`/`end_time` instead returned HTTP 200 and an unrelated 2019 row. | Verify returned rows actually fall within the requested range. Filter by known parameter names and never treat a valid status as evidence of correct bounds. | [Cutover probes](WEBSITE_LAUNCH.md#examples-that-matter), November 22, 1474 |
 
 ## Gottvedur and XML observations
 

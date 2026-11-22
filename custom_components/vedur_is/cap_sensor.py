@@ -4,7 +4,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
-from .const import DOMAIN
+from .const import DOMAIN, WEBSITE_URL
 
 
 class CapSensor(SensorEntity):
@@ -23,7 +23,7 @@ class CapSensor(SensorEntity):
             identifiers={(DOMAIN, "cap_iceland")},
             name="Iceland weather alerts",
             entry_type=DeviceEntryType.SERVICE,
-            configuration_url="https://en.vedur.is/alerts",
+            configuration_url=f"{WEBSITE_URL}/en/vidvaranir/",
         )
         self._attr_icon = "mdi:weather-cloudy-alert"
         if kind == "feed_status":

@@ -7,6 +7,7 @@ from itertools import pairwise
 
 from .temperature import numeric
 
+# Keep the product key stable: it is also used in HA registry IDs.
 SOURCE = "gottvedur_highchart"
 CACHE_SECONDS = 4 * 60 * 60
 CHECK_SECONDS = 60 * 60

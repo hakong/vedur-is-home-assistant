@@ -13,6 +13,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
+from .api import BASE_URL
 from .const import DOMAIN
 from .temperature import FIELDS
 
@@ -134,7 +135,7 @@ class ObservationSensor(SensorEntity):
             name=self._station["name"],
             model=f"Automatic weather station {station_id}",
             entry_type=DeviceEntryType.SERVICE,
-            configuration_url=f"https://www.vedur.is/vedur/athuganir/kort/#station={station_id}",
+            configuration_url=f"{BASE_URL}/stations/{station_id}",
         )
         if kind == "value":
             device_class, unit, precision = VALUE_TYPES[field]
