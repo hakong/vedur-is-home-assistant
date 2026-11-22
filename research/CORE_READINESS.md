@@ -23,6 +23,11 @@ forecast action and alert counts. The branch remains an isolated pilot.
   A clock rollback followed by reload could also revive an expired warning.
   The HA process now remembers supersession and clock history without restoring
   alert counts on reload.
+- The observation and CAP clients previously followed redirects. All runtime
+  feeds now require a response from the requested endpoint and treat a redirect
+  as an HTTP failure. Two synthetic loopback tests confirm that alternate JSON
+  cannot replace a measurement or turn a failed CAP check into an all-clear.
+  A redirect's explicit Retry-After is still respected.
 
 ## Release implications
 
@@ -38,6 +43,6 @@ The lifecycle fixes and existing tests pass together: 404 tests in isolated HA
 2026.11.0. Captured provider cases and controlled failure/reload stimuli are
 recorded separately; this is not a sustained live pilot.
 
-Next: review transport failure/provenance and capture-backed tests for absent,
-retained and stale diagnostics. Then assess the bounded pilot and compatibility
+Next: review capture-backed tests for absent, retained and stale diagnostics.
+Then assess the bounded pilot and compatibility
 gates in [release readiness](RELEASE_READINESS.md). UI work remains deferred.

@@ -25,7 +25,9 @@ class CapApi:
         retry = 0
         try:
             async with self.session.get(
-                BASE_URL + path, timeout=aiohttp.ClientTimeout(total=20)
+                BASE_URL + path,
+                timeout=aiohttp.ClientTimeout(total=20),
+                allow_redirects=False,
             ) as response:
                 retry = retry_seconds(
                     response.headers.get("Retry-After"), datetime.now(UTC).timestamp()

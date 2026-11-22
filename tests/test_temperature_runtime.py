@@ -293,6 +293,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         app = web.Application()
         app.router.add_get("/stations/{station_id}", self.metadata)
         app.router.add_get("/observations/aws/10min/latest", self.observation)
+        app.router.add_get("/unexpected", self.redirect_target)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", 0)
@@ -351,6 +352,10 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             status=self.station_http_statuses.get(station, self.http_status),
             headers=self.headers,
         )
+
+    async def redirect_target(self, request):
+        self.requests.append("redirect_target")
+        return web.json_response([{**self.response[0], "t": 99}])
 
     async def setup_pilot(self):
         flow = await self.hass.config_entries.flow.async_init(
@@ -535,6 +540,22 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.fetch()
         self.assertEqual(self.sensor().state, "0")
         self.assertEqual(self.sensor("data_status").state, "current")
+
+    async def test_unexpected_redirect_does_not_replace_observation(self):
+        await self.setup_pilot()
+        original_expiry = self.sensor().attributes["expires_at"]
+        self.http_status = 302
+        self.headers = {"Location": "/unexpected", "Retry-After": "1800"}
+        await self.fetch()
+        self.assertEqual(len(self.requests), 2)
+        diagnostic = self.sensor("data_status")
+        self.assertEqual(diagnostic.state, "retained")
+        self.assertEqual(diagnostic.attributes["latest_result"], "http_302")
+        self.assertEqual(self.sensor().state, "5.125")
+        self.assertEqual(self.sensor().attributes["expires_at"], original_expiry)
+        self.assertGreaterEqual(
+            self.coordinator.gate.next_allowed - self.hass.loop.time(), 1799
+        )
 
     async def test_startup_error_missing_and_same_time_revision(self):
         self.response = {"status": 500, "detail": "Synthetic provider failure"}

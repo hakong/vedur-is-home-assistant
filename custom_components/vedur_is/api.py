@@ -49,6 +49,7 @@ class OfficialApi:
                 BASE_URL + path,
                 params=params,
                 timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+                allow_redirects=False,
             ) as response:
                 retry = retry_seconds(
                     response.headers.get("Retry-After"), datetime.now(UTC).timestamp()

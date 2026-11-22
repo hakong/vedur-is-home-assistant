@@ -69,6 +69,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.bad_json = False
         app = web.Application()
         app.router.add_get("/capbroker/active/category/Met", self.serve_index)
+        app.router.add_get("/unexpected", self.redirect_target)
         app.router.add_get(
             "/capbroker/sender/{sender}/identifier/{identifier}/sent/{sent}/json",
             self.serve_message,
@@ -132,6 +133,10 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         return web.json_response(
             self.bodies[ident], status=self.detail_status, headers=self.headers
         )
+
+    async def redirect_target(self, request):
+        self.requests.append("redirect_target")
+        return web.json_response([])
 
     async def setup_cap(self, language="en"):
         flow = await self.hass.config_entries.flow.async_init(
@@ -282,6 +287,17 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.index_status = 204
         await self.fetch()
         self.assertEqual(self.state("active").state, "0")
+
+    async def test_redirect_never_becomes_an_all_clear(self):
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "6")
+        self.index_status = 302
+        self.headers = {"Location": "/unexpected", "Retry-After": "1800"}
+        await self.fetch()
+        self.assertNotIn("redirect_target", self.requests)
+        self.assertEqual(self.state("active").state, "unavailable")
+        self.assertEqual(self.state("feed_status").attributes["last_error"], "http_302")
+        self.assertEqual(self.coordinator.gate.next_allowed - self.mono, 1800)
 
     async def test_partial_detail_failure_never_publishes_partial_snapshot(self):
         await self.setup_cap()

@@ -307,7 +307,7 @@ and records the forecast lease and CAP reload regressions. Forecast replay kept
 the previous availability counts across all 53,760 archived polls. CAP review
 validated 88 complete captured messages against their requested identities.
 
-Next: transport failure/provenance and core diagnostic review before optional
+Next: core diagnostic review before optional
 fields/statistics; UI remains deferred. Longer forecasts need truthful presentation
 and content-age policy; do not label them hourly or derive daily totals by default.
 Further station admissions need equivalent evidence; this is not national runtime
