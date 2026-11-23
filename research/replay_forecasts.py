@@ -5,7 +5,7 @@ import json
 import sqlite3
 from collections import Counter
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 
@@ -51,6 +51,7 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
     boundary_examples = {}
     examples = {}
     sources = {}
+    expiry_episodes, open_expiry = [], {}
     with closing(
         sqlite3.connect(f"{snapshot.resolve().as_uri()}?mode=ro", uri=True)
     ) as db:
@@ -62,7 +63,7 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
                 jobs[row["id"]] = job["station_ids"][0]
         for request in db.execute(
             "SELECT r.*,b.path,b.raw_bytes FROM requests r LEFT JOIN blobs b "
-            "ON b.sha256=r.blob_sha256 ORDER BY finished,r.id"
+            "ON b.sha256=r.blob_sha256 WHERE finished IS NOT NULL ORDER BY finished,r.id"
         ):
             if request["job_id"] not in jobs:
                 continue
@@ -94,6 +95,35 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
             view = cache.view(now, now.timestamp())
             counts[station][view.status] += 1
             results[station][view.last_result] += 1
+            if view.expiry_reason == "content_unchanged":
+                if view.last_result == "success":
+                    if station not in open_expiry:
+                        episode = {
+                            "station_id": station,
+                            "deadline_utc": (
+                                view.content_changed_at
+                                + timedelta(seconds=content_max_age)
+                            ).isoformat(),
+                            "first_seen_utc": now.isoformat(),
+                            "first_request_id": request["id"],
+                            "successful_but_expired_polls": 0,
+                        }
+                        expiry_episodes.append(episode)
+                        open_expiry[station] = episode
+                    open_expiry[station]["successful_but_expired_polls"] += 1
+            elif episode := open_expiry.pop(station, None):
+                episode.update(
+                    ended_utc=now.isoformat(),
+                    ended_as=view.status,
+                    end_request_id=request["id"],
+                    minutes_from_deadline=round(
+                        (
+                            now - datetime.fromisoformat(episode["deadline_utc"])
+                        ).total_seconds()
+                        / 60,
+                        2,
+                    ),
+                )
             if (
                 previous_change is not None
                 and view.content_changed_at != previous_change
@@ -192,6 +222,20 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
         "cache_seconds": content_max_age,
         "check_seconds": CHECK_SECONDS,
         "station_count": len(stations),
+        "content_expiry": {
+            "episodes": len(expiry_episodes),
+            "stations": len({entry["station_id"] for entry in expiry_episodes}),
+            "successful_but_expired_polls": sum(
+                entry["successful_but_expired_polls"] for entry in expiry_episodes
+            ),
+            "ending_states": dict(
+                Counter(
+                    entry.get("ended_as", "ongoing_at_cutoff")
+                    for entry in expiry_episodes
+                )
+            ),
+            "episode_records": expiry_episodes,
+        },
         "full_horizon": {
             "method": "All parsed points, including past and non-hourly points; "
             "each station/body pair counted once. Not independent forecasts or uptime. "

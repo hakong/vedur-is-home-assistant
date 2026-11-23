@@ -314,6 +314,13 @@ The post-launch replay confirmed a real round of unchanged forecasts hitting
 the content deadline, with genuine recovery on the next poll. The expiry policy
 is unchanged; track its availability impact in the new archive and live pilot.
 
+November 23 follow-up: the [rain comparison](RAIN_COMPARISON.md) separates
+provider table values from receipt-time and later detail checks; its first short
+sample does not admit observed rain. Forecast expiry is still a four-hour content
+policy, with one shared post-launch incident tracked in [the replay](FORECAST_HORIZON.md#post-launch-expiry).
+The [disposable smoke test and compatibility review](RELEASE_READINESS.md#9c-live-smoke-and-upgrade-boundary)
+cover the live raw-to-HA path and the synthetic legacy rollback boundary.
+
 Next: [sustained isolated pilot and release gates](RELEASE_READINESS.md).
 Optional fields/statistics and UI remain deferred. Longer forecasts need truthful presentation
 and content-age policy; do not label them hourly or derive daily totals by default.

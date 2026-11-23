@@ -104,3 +104,21 @@ inventory after the content comparison fixes. The new reload regression uses
 synthetic time progression and unchanged weather replies, not claimed as a
 captured provider incident. The [core review](CORE_READINESS.md) tracks coverage
 and release gates. Observed rain remains [deferred](OBSERVED_PRECIPITATION_FINAL.md).
+
+## Post-launch expiry
+
+November 23, 12:36 UTC snapshot: 2,320 chart polls across 40 locations. The
+[receipt-ordered replay](replay_forecasts.py) found **35 expired station forecasts
+in one shared round**, not 35 separate incidents. Each still had a successful
+provider response, but no changed publishable hourly points. Every affected
+location recovered at its next poll, about 15 minutes after expiry was first
+observed and 30 minutes after the calculated content deadline. For 1474, the
+expiry/recovery requests were 6591 (06:34:49 UTC) and 6780 (06:49:48 UTC).
+The same episode counter found **none in 53,760 pre-launch chart polls**.
+
+A hypothetical six-hour limit avoids this incident on the same snapshot. That
+does not establish an acceptable model age: the provider supplies no model issue
+time, and a longer allowance would also keep truly outdated forecasts visible.
+Keep the four-hour limit and track recurrence and recovery in the ongoing capture.
+The full episode records and sensitivity output are in
+`data/2026-11-23-parallel-review/`. These are poll samples, not a live uptime metric.
