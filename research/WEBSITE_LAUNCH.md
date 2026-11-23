@@ -55,6 +55,23 @@ HA rain policy. Checkpoints more than three minutes late are logged and skipped,
 silently replayed. The extension is recorded as `rain_timing_enabled` in the
 same archive and does not change its stop date.
 
+Expanded November 23 at 11:31 UTC. The archive now also collects:
+
+| Product | Coverage and cadence |
+| --- | --- |
+| Website rain detail (`detailsByHour`) | All 36 physical stations: in progress, then around +5, +15, +30 and +82 minutes for the same hour. Existing detail jobs also continue. |
+| Website observation page data | All 36 physical stations, once per hour, rotating between +7, +17 and +32 minutes. The full page response contains recent hourly totals, daily totals and the separate latest reading. A later page still carries earlier hours for revision checks. |
+| Website forecast page data | All 40 locations, including four virtual ones, every three hours. Retains the provider's daily totals and nested forecast points separately from the existing chart API polls. |
+
+The collector rediscovers the website build hourly rather than hardcoding its
+JSON URL. The original responses, errors and receipt times remain in the same
+archive. This adds about 202 requests/hour before shared backoff while keeping the
+existing stop date and disk limits. Use `--all-stations` with the receipt-ordered
+rain replay for the broader archive. Collection does not admit observed rain to HA.
+The first observation sweep recorded 29 successful pages and seven HTTP 404s.
+Station 1's original page data is saved as request 10423; a missing page is
+evidence about that fetch, not permanent station classification.
+
 The first campaign archive remains in `../vedur-api-research/data`. New data and
 preflight responses are under `../vedur-api-research/campaign-2026-11-22/`.
 The cap is 9 GiB with a 4 GiB minimum-free-space stop; the previous 14-day run

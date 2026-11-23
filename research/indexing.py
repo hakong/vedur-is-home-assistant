@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 import json
 import xml.etree.ElementTree as ET
 
+from .website_data import PAGE_KINDS
+
 
 class ProviderError(ValueError):
     """A problem-details response delivered inside an HTTP-success envelope."""
@@ -48,7 +50,7 @@ def field_state(value):
     return "present"
 
 
-def summary(station, records, *, timestamp_key, extra=None):
+def summary(station, records, *, timestamp_key, extra=None, include_record=True):
     fields = {}
     times = []
     for record in records:
@@ -69,7 +71,7 @@ def summary(station, records, *, timestamp_key, extra=None):
         "utc_assumption_for_naive_times": True,
     }
     result.update(extra or {})
-    if len(records) == 1:
+    if include_record and len(records) == 1:
         result["record"] = records[0]
     return (
         str(station),
@@ -77,6 +79,64 @@ def summary(station, records, *, timestamp_key, extra=None):
         normalized[0] if len(times) == 1 and normalized else None,
         result,
     )
+
+
+def station_page(job, payload):
+    station = job["station_ids"][0]
+    if not isinstance(payload, dict):
+        raise ValueError("Website page data is not an object")
+    if payload.get("notFound") is True:
+        return [summary(station, [], timestamp_key="", extra={"page_missing": True})]
+    is_observation = job["kind"] == "website_observation_page"
+    props = payload["pageProps"]
+    product = props["stationObservation" if is_observation else "stationForecast"]
+    if product is None:
+        if str(props.get("stationId")) != str(station):
+            raise ValueError("Wrong website page station")
+        return [summary(station, [], timestamp_key="", extra={"product_missing": True})]
+    if not isinstance(product, dict) or product.get("stationId") != station:
+        raise ValueError("Wrong website page station")
+    daily_key, day_stamp, hourly_key, hour_stamp = (
+        (
+            "dailyObservations",
+            "observationDate",
+            "hourlyObservations",
+            "observationTime",
+        )
+        if is_observation
+        else ("dailyForecasts", "forecastDate", "hourlyForecasts", "forecastTime")
+    )
+    daily = product[daily_key]
+    if not isinstance(daily, list) or any(
+        not isinstance(day, dict) or not isinstance(day.get(hourly_key), list)
+        for day in daily
+    ):
+        raise ValueError("Unexpected website daily/hourly product")
+    result = [
+        summary(
+            station,
+            [row for day in daily for row in day[hourly_key]],
+            timestamp_key=hour_stamp,
+            extra={"provider_product": hourly_key},
+        ),
+        summary(
+            station,
+            daily,
+            timestamp_key=day_stamp,
+            extra={"provider_product": daily_key},
+            include_record=False,
+        ),
+    ]
+    if is_observation and (latest := props.get("latestObservation")) is not None:
+        result.append(
+            summary(
+                station,
+                [latest],
+                timestamp_key="observationTime",
+                extra={"provider_product": "latestObservation"},
+            )
+        )
+    return result
 
 
 def extract(job, body):
@@ -118,6 +178,8 @@ def extract(job, body):
         return results
     payload = json.loads(body)
     check_problem(payload)
+    if kind in PAGE_KINDS:
+        return station_page(job, payload)
     if kind == "official_observation":
         if not isinstance(payload, list):
             raise ValueError("Official observations are not a list")

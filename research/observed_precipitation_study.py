@@ -35,7 +35,7 @@ def window(details, stamp):
     return (sum(values) if all(v is not None for v in values) else None), rows
 
 
-def study(snapshot, archive):
+def study(snapshot, archive, *, station_ids=DETAIL_STATIONS):
     details = defaultdict(dict)
     counts, official = Counter(), Counter()
     stations = defaultdict(Counter)
@@ -50,6 +50,7 @@ def study(snapshot, archive):
     query_ages = defaultdict(list)
     previous_latest, previous_hours, previous_counters = {}, {}, {}
     examples, latest = {}, []
+    seen_station_ids = set()
     with closing(
         sqlite3.connect(f"{snapshot.resolve().as_uri()}?mode=ro", uri=True)
     ) as db:
@@ -61,11 +62,11 @@ def study(snapshot, archive):
             "ORDER BY finished,r.id"
         ):
             job = request["job_id"]
-            if (
-                not job.startswith("official")
-                and int(job.rsplit("_", 1)[1]) not in DETAIL_STATIONS
-            ):
-                continue
+            if not job.startswith("official"):
+                sid = int(job.rsplit("_", 1)[1])
+                if station_ids is not None and sid not in station_ids:
+                    continue
+                seen_station_ids.add(sid)
             counts["polls"] += 1
             if (
                 request["error"]
@@ -304,7 +305,7 @@ def study(snapshot, archive):
         cutoff = db.execute("SELECT MAX(finished) FROM requests").fetchone()[0]
     return {
         "cutoff_utc": datetime.fromtimestamp(cutoff, UTC).isoformat(),
-        "method": "Official batch polls plus Gottvedur latest/detail polls for the eight collected detail stations, in receipt order. Six exact ten-minute detail timestamps, including endpoint; no missing-to-zero. Replacements of a queried detail hour withdraw omitted readings. Retrospective comparisons are separate and cannot justify runtime filling. Poll counts include repetitions; unique periods count station/end time, not independent rain events. Ages describe latest row, not per-field publication time. The 30/60-minute age bins are evidence summaries, not proposed expiry policy. Counter decreases compare successive nonnegative numeric samples with advancing source times, not inferred resets. Collector sampling gaps remain.",
+        "method": "Official batch polls plus website latest/detail polls for the selected stations, in receipt order. Six exact ten-minute detail timestamps, including endpoint; no missing-to-zero. Replacements of a queried detail hour withdraw omitted readings. Retrospective comparisons are separate and cannot justify runtime filling. Poll counts include repetitions; unique periods count station/end time, not independent rain events. Ages describe latest row, not per-field publication time. The 30/60-minute age bins are evidence summaries, not proposed expiry policy. Counter decreases compare successive nonnegative numeric samples with advancing source times, not inferred resets. Collector sampling gaps remain.",
         "counts": dict(counts),
         "official_fields": dict(official),
         "value_kinds": dict(sorted(kinds.items())),
@@ -325,7 +326,7 @@ def study(snapshot, archive):
                 ),
                 "unique_periods": {k: len(v) for k, v in unique[s].items()},
             }
-            for s in DETAIL_STATIONS
+            for s in (sorted(seen_station_ids) if station_ids is None else station_ids)
         },
     }, examples
 
@@ -334,8 +335,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("snapshot", "archive", "output", "examples"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument(
+        "--all-stations",
+        action="store_true",
+        help="Include the full campaign station set",
+    )
     args = parser.parse_args()
-    report, examples = study(args.snapshot, args.archive)
+    report, examples = study(
+        args.snapshot,
+        args.archive,
+        station_ids=None if args.all_stations else DETAIL_STATIONS,
+    )
     args.output.write_text(json.dumps(report, indent=2) + "\n")
     args.examples.write_text(json.dumps(examples, indent=2) + "\n")
 

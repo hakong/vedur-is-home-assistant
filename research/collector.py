@@ -19,7 +19,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from . import cap, rain_timing
+from . import cap, rain_timing, website_data
 from .indexing import ProviderError, extract
 
 LOG = logging.getLogger("vedur-research")
@@ -30,6 +30,7 @@ HEADERS = {
     "age",
     "cache-control",
     "etag",
+    "expires",
     "last-modified",
     "retry-after",
     "content-type",
@@ -38,6 +39,7 @@ HEADERS = {
     "server",
     "via",
     "x-cache",
+    "x-nextjs-cache",
     "x-vi-api-version",
     "location",
 }
@@ -382,6 +384,8 @@ class Archive:
                         raise
                     finally:
                         self.db.execute("RELEASE cap_record")
+                elif job["kind"] == "website_build":
+                    website_data.record_build(self, body, request_id)
                 else:
                     samples = extract(job, body)
             except ProviderError as error:
@@ -472,7 +476,10 @@ class Archive:
         if no_data:
             due = max(due, now + retry_after(result["headers"].get("retry-after"), now))
         elif (
-            status is not None and 400 <= status < 500 and status not in {403, 408, 429}
+            status is not None
+            and 400 <= status < 500
+            and status not in {403, 408, 429}
+            and not (status == 404 and job["kind"] in website_data.PAGE_KINDS)
         ):
             due = max(due, now + 21600)
         elif failed:
@@ -554,6 +561,10 @@ class Archive:
                             },
                         )
                     continue
+                if job["kind"] in website_data.PAGE_KINDS:
+                    job = website_data.resolve_job(self, job)
+                    if job is None:
+                        continue
                 ready = (row, job)
                 break
             if (
@@ -644,6 +655,11 @@ def main():
         action="store_true",
         help="Enable the additive rain timing study",
     )
+    parser.add_argument(
+        "--rain-coverage",
+        action="store_true",
+        help="Collect rain evidence at all campaign locations",
+    )
     args = parser.parse_args()
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
@@ -655,8 +671,10 @@ def main():
         archive = Archive(args.data_dir, load_config(args.config))
         if args.cap_plan:
             cap.install(archive, json.loads(Path(args.cap_plan).read_text()))
-        if args.rain_timing:
+        if args.rain_timing or args.rain_coverage:
             rain_timing.install(archive)
+        if args.rain_coverage:
+            rain_timing.install_coverage(archive)
         archive.run(args.max_requests)
     except (ValueError, RuntimeError) as error:
         LOG.error("Collection stopped: %s", error)
