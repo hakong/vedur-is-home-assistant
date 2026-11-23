@@ -88,6 +88,10 @@ def next_slot(due, interval, now):
     return due + max(1, int((now - due) // interval) + 1) * interval
 
 
+def failure_delay(failures):
+    return min(3600, 300 * 2 ** min(max(0, failures - 1), 4))
+
+
 def missing_observation(job, result):
     """Recognize the website's no-data envelope, not arbitrary 404s."""
     return (
@@ -258,6 +262,7 @@ class Archive:
                     (urlsplit(job["url"]).hostname,),
                 )
         self.restore_observation_sampling()
+        self.restore_official_routes()
         self.db.execute(
             "UPDATE requests SET error='Collector interrupted before completion',finished=? WHERE finished IS NULL",
             (time.time(),),
@@ -329,6 +334,72 @@ class Archive:
                 current="Known no-observation envelopes retain normal job cadence",
                 affected_jobs=affected,
             ),
+        )
+
+    def unexpected_official_404(self, job, result):
+        url = urlsplit(job["url"])
+        return (
+            result["status"] == 404
+            and not result["error"]
+            and job["kind"] == "official_observation"
+            and url.hostname == "api.vedur.is"
+            and url.path.startswith("/weather/observations/")
+            and self.db.execute(
+                "SELECT 1 FROM requests WHERE job_id=? AND url=? AND status=200 "
+                "AND finished IS NOT NULL AND error IS NULL AND parser_error IS NULL "
+                "AND provider_status IS NULL AND truncated=0 ORDER BY id DESC LIMIT 1",
+                (job["id"], job["url"]),
+            ).fetchone()
+            is not None
+        )
+
+    def restore_official_routes(self):
+        """Release old six-hour holds caused by a 404 on a proven route once."""
+        policy = "official_observation_route_404_v1"
+        if self.db.execute("SELECT 1 FROM meta WHERE key=?", (policy,)).fetchone():
+            return
+        now = time.time()
+        affected = []
+        for row in self.db.execute(
+            "SELECT * FROM jobs WHERE next_due>? AND "
+            "json_extract(definition,'$.kind')='official_observation' ORDER BY next_due,id",
+            (now,),
+        ).fetchall():
+            job = json.loads(row["definition"])
+            latest = self.db.execute(
+                "SELECT * FROM requests WHERE job_id=? AND finished IS NOT NULL "
+                "ORDER BY id DESC LIMIT 1",
+                (row["id"],),
+            ).fetchone()
+            if latest is None or not self.unexpected_official_404(job, latest):
+                continue
+            finished = latest["finished"]
+            if row["next_due"] < finished + 21600:
+                continue
+            headers = json.loads(latest["headers"] or "{}")
+            due = max(
+                now + len(affected) * self.config["minimum_request_gap_seconds"],
+                finished
+                + max(
+                    failure_delay(row["failures"]),
+                    retry_after(headers.get("retry-after"), finished),
+                ),
+            )
+            if due >= row["next_due"]:
+                continue
+            self.db.execute("UPDATE jobs SET next_due=? WHERE id=?", (due, row["id"]))
+            affected.append(
+                {
+                    "job_id": row["id"],
+                    "last_request_id": latest["id"],
+                    "previous_next_due": row["next_due"],
+                    "restored_next_due": due,
+                }
+            )
+        self.db.execute("INSERT INTO meta VALUES (?,?)", (policy, str(now)))
+        self.event(
+            "official_observation_sampling_policy",
+            {"policy": policy, "affected_jobs": affected},
         )
 
     def close(self):
@@ -437,6 +508,7 @@ class Archive:
         ).fetchone()
         status = result.get("provider_status") or result["status"]
         no_data = missing_observation(job, result) and not parser_error
+        route_404 = self.unexpected_official_404(job, result)
         failed = not successful_status(job, status) or result["error"] or parser_error
         failures = row["failures"] + 1 if failed else 0
         factor = host_row["factor"]
@@ -475,6 +547,20 @@ class Archive:
         due = next_slot(row["next_due"], job["interval"] * factor, now)
         if no_data:
             due = max(due, now + retry_after(result["headers"].get("retry-after"), now))
+        elif route_404:
+            due = max(
+                due,
+                now + failure_delay(failures),
+                now + retry_after(result["headers"].get("retry-after"), now),
+            )
+            self.event(
+                "official_observation_route_404",
+                {
+                    "job_id": row["id"],
+                    "request_id": result.get("request_id"),
+                    "next_due": due,
+                },
+            )
         elif (
             status is not None
             and 400 <= status < 500
@@ -483,7 +569,7 @@ class Archive:
         ):
             due = max(due, now + 21600)
         elif failed:
-            due = max(due, now + min(3600, 300 * 2 ** min(failures - 1, 4)))
+            due = max(due, now + failure_delay(failures))
         if job.get("once") and not failed:
             due = (
                 float(

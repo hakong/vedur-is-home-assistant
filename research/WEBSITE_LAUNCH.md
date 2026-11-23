@@ -72,6 +72,14 @@ The first observation sweep recorded 29 successful pages and seven HTTP 404s.
 Station 1's original page data is saved as request 10423; a missing page is
 evidence about that fetch, not permanent station classification.
 
+November 23, 18:19 UTC: released five delayed observation jobs after the
+unexpected HTML `404`s at 15:09–15:10 (requests 14009–14015). All five returned
+HTTP `200` on the first retry (16881–16889). This bounds a **collection gap**,
+not the duration of a provider outage. A `404` on an exact, previously successful
+official observation route now receives bounded retries (5 minutes initial,
+up to an hour), subject to `Retry-After` and the existing host gate. Unproven
+routes retain the old delay. Original responses and campaign end are unchanged.
+
 The first campaign archive remains in `../vedur-api-research/data`. New data and
 preflight responses are under `../vedur-api-research/campaign-2026-11-22/`.
 The cap is 9 GiB with a 4 GiB minimum-free-space stop; the previous 14-day run

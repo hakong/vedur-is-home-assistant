@@ -231,6 +231,100 @@ class ArchiveTests(unittest.TestCase):
             self.archive.db.execute("SELECT blocked_until FROM hosts").fetchone()[0], 0
         )
 
+    def use_official_observation(self):
+        self.archive.close()
+        self.root = self.root / "official"
+        self.config["jobs"] = [
+            job
+            for job in make_config([{"station_id": 1474, "type": "sj"}])["jobs"]
+            if job["id"] == "official_hour"
+        ]
+        self.job = self.config["jobs"][0]
+        self.archive = Archive(self.root, self.config)
+
+    def test_seen_official_route_uses_bounded_retry_and_honours_retry_after(self):
+        self.use_official_observation()
+        self.record(b"[]")
+        raw = b"<html>404 Not Found</html>"
+        request, result, error = self.record(raw, status=404)
+        self.archive.reschedule(
+            self.archive.db.execute("SELECT * FROM jobs").fetchone(),
+            self.job,
+            result,
+            error,
+        )
+        row = self.archive.db.execute("SELECT * FROM jobs").fetchone()
+        self.assertEqual(row["next_due"], result["finished"] + 300)
+        with patch("time.time", return_value=row["next_due"]):
+            _, result, error = self.record(
+                raw, status=404, headers={"retry-after": "900"}
+            )
+        self.archive.reschedule(row, self.job, result, error)
+        self.assertEqual(
+            self.archive.db.execute("SELECT next_due FROM jobs").fetchone()[0],
+            result["finished"] + 900,
+        )
+        self.assertEqual(
+            self.archive.db.execute("SELECT blocked_until FROM hosts").fetchone()[0], 0
+        )
+        self.assertEqual(export_body(self.root, request), raw)
+
+    def test_official_route_without_success_still_uses_long_backoff(self):
+        self.use_official_observation()
+        # HTTP success with an invalid shape never proves this route usable.
+        _, _, error = self.record(b'{"invalid":true}')
+        self.assertIsNotNone(error)
+        _, result, error = self.record(b"<html>Not Found</html>", status=404)
+        self.archive.reschedule(
+            self.archive.db.execute("SELECT * FROM jobs").fetchone(),
+            self.job,
+            result,
+            error,
+        )
+        self.assertEqual(
+            self.archive.db.execute("SELECT next_due FROM jobs").fetchone()[0],
+            result["finished"] + 21600,
+        )
+
+    def test_restart_releases_legacy_official_hold_once_without_rewriting_evidence(
+        self,
+    ):
+        self.use_official_observation()
+        self.record(b"[]")
+        request, result, _ = self.record(b"<html>Not Found</html>", status=404)
+        stop_at = self.archive.db.execute(
+            "SELECT value FROM meta WHERE key='stop_at'"
+        ).fetchone()[0]
+        finished = result["finished"]
+        with self.archive.db:
+            self.archive.db.execute(
+                "DELETE FROM meta WHERE key='official_observation_route_404_v1'"
+            )
+            self.archive.db.execute(
+                "UPDATE jobs SET next_due=?,failures=1", (finished + 21600,)
+            )
+        for restart in (finished + 600, finished + 610):
+            self.archive.close()
+            with patch("time.time", return_value=restart):
+                self.archive = Archive(self.root, self.config)
+            self.assertEqual(
+                self.archive.db.execute("SELECT next_due FROM jobs").fetchone()[0],
+                finished + 600,
+            )
+            self.assertEqual(
+                self.archive.db.execute(
+                    "SELECT value FROM meta WHERE key='stop_at'"
+                ).fetchone()[0],
+                stop_at,
+            )
+        self.assertEqual(
+            self.archive.db.execute(
+                "SELECT COUNT(*) FROM events WHERE kind='official_observation_sampling_policy' AND json_array_length(detail,'$.affected_jobs')=1"
+            ).fetchone()[0],
+            1,
+        )
+        self.assertEqual(export_body(self.root, request), b"<html>Not Found</html>")
+
     def test_http_200_problem_is_distinct_from_parser_failure(self):
         body = b'{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"detail":"No observations found for station","Context":{"stationId":3470}}'
         request, result, error = self.record(body)
