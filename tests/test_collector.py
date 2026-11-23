@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+from research import collector, rain_timing
 from research.collector import (
     Archive,
     download,
@@ -485,6 +486,142 @@ class TransportTests(unittest.TestCase):
         self.assertIsNone(result["status"])
         self.assertEqual(result["body"], b"")
         self.assertIn("offline", result["error"])
+
+
+class RainTimingTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.options = make_config([{"station_id": 1474, "type": "sj"}])
+        self.options["minimum_free_bytes"] = 0
+        self.end = datetime(2026, 11, 2, 0, 0, tzinfo=UTC).timestamp()
+        with patch("research.collector.time.time", return_value=self.end - 600):
+            self.archive = Archive(self.root, self.options)
+        self.addCleanup(lambda: self.archive.close())
+        self.id = "gott_details_plus05_1474"
+
+    def install(self):
+        with patch("research.rain_timing.time.time", return_value=self.end - 60):
+            rain_timing.install(self.archive)
+
+    def job_row(self):
+        return self.archive.db.execute(
+            "SELECT * FROM jobs WHERE id=?", (self.id,)
+        ).fetchone()
+
+    def test_additive_checkpoints_survive_restart_without_changing_campaign(self):
+        def metadata():
+            return dict(self.archive.db.execute("SELECT key,value FROM meta"))
+
+        original = metadata()
+        baseline = dict(self.archive.db.execute("SELECT id,next_due FROM jobs"))
+        self.install()
+        self.archive.close()
+        self.archive = Archive(self.root, self.options)
+        rain_timing.install(self.archive)
+        self.assertEqual(metadata()["stop_at"], original["stop_at"])
+        self.assertEqual(metadata()["config_sha256"], original["config_sha256"])
+        scheduled = dict(self.archive.db.execute("SELECT id,next_due FROM jobs"))
+        self.assertEqual({key: scheduled[key] for key in baseline}, baseline)
+        added = set(scheduled) - set(baseline)
+        self.assertEqual(len(added), 12)
+        self.assertEqual(
+            {scheduled[key] for key in added},
+            {self.end + 60 * minute for minute in (5, 15, 30)},
+        )
+        self.assertEqual(
+            self.archive.db.execute(
+                "SELECT count(*) FROM events WHERE kind='rain_timing_enabled'"
+            ).fetchone()[0],
+            1,
+        )
+        for name in added:
+            job = json.loads(
+                self.archive.db.execute(
+                    "SELECT definition FROM jobs WHERE id=?", (name,)
+                ).fetchone()[0]
+            )
+            self.assertEqual(
+                parse_qs(urlsplit(request_url(job, scheduled[name])).query)["hour"],
+                ["2026-11-02T00:00:00"],
+            )
+
+    def run_checkpoint(self, now):
+        self.archive.db.execute(
+            "UPDATE jobs SET next_due=? WHERE id!=?", (self.end + 7200, self.id)
+        )
+        self.archive.db.commit()
+        with (
+            patch("research.collector.time.time", return_value=now),
+            patch("research.collector.time.monotonic", return_value=10000),
+            patch("research.collector.STOP", False),
+            patch(
+                "research.collector.time.sleep",
+                side_effect=lambda _: collector.handle_stop(),
+            ),
+        ):
+            self.archive.run(max_requests=1)
+
+    def test_timing_request_preserves_scheduled_and_actual_times(self):
+        import io
+
+        self.install()
+        response = io.BytesIO(b"[]")
+        response.code = 200
+        response.url = request_url(json.loads(self.job_row()["definition"]), self.end)
+        response.headers = {}
+        now = self.end + 315
+        with patch("research.collector.build_opener") as opener:
+            opener.return_value.open.return_value = response
+            self.run_checkpoint(now)
+            self.assertEqual(
+                opener.return_value.open.call_args.args[0].full_url, response.url
+            )
+        row = self.archive.db.execute("SELECT * FROM requests").fetchone()
+        self.assertEqual(row["scheduled_at"], self.end + 300)
+        self.assertEqual(row["started"], now)
+        self.assertEqual(row["url"], response.url)
+        self.assertEqual(self.job_row()["next_due"], self.end + 3900)
+
+    def test_missed_or_blocked_checkpoint_is_not_sent_late(self):
+        self.install()
+        with self.archive.db:
+            self.archive.db.execute(
+                "UPDATE hosts SET blocked_until=? WHERE host='www.vedur.is'",
+                (self.end + 600,),
+            )
+        with patch("research.collector.download") as fetch:
+            self.run_checkpoint(self.end + 320)
+            self.assertEqual(self.job_row()["next_due"], self.end + 300)
+            self.run_checkpoint(self.end + 610)
+            fetch.assert_not_called()
+        self.assertEqual(self.job_row()["next_due"], self.end + 3900)
+        event = self.archive.db.execute(
+            "SELECT detail FROM events WHERE kind='rain_timing_slot_missed'"
+        ).fetchone()
+        self.assertEqual(json.loads(event[0])["scheduled_at"], self.end + 300)
+
+    def test_retry_after_keeps_jobs_on_the_utc_minute(self):
+        self.install()
+        row = self.job_row()
+        now = self.end + 310
+        self.archive.reschedule(
+            row,
+            json.loads(row["definition"]),
+            {
+                "finished": now,
+                "status": 429,
+                "headers": {"retry-after": "8000"},
+                "error": None,
+            },
+            None,
+        )
+        host = self.archive.db.execute(
+            "SELECT blocked_until,factor FROM hosts WHERE host='www.vedur.is'"
+        ).fetchone()
+        self.assertEqual(tuple(host), (now + 8000, 2))
+        self.assertEqual(self.job_row()["next_due"], self.end + 7500)
 
 
 class PlanTests(unittest.TestCase):

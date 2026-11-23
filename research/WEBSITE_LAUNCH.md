@@ -47,6 +47,14 @@ sample. A later sample can reveal a revision; it does not prove finality. Source
 labels and job IDs with `gott` remain stable for comparing archives; provenance
 records retain the actual URL and final URL. New jobs never request the old host.
 
+The rain timing extension, enabled November 23 at 10:52:51 UTC, queries the same
+completed hour at +5, +15 and +30 minutes for stations 1470, 1474, 6472 and 2693
+(12 extra requests/hour before backoff). The original later checks stay in place.
+Compare receipt times and revisions across these checkpoints before choosing any
+HA rain policy. Checkpoints more than three minutes late are logged and skipped, not
+silently replayed. The extension is recorded as `rain_timing_enabled` in the
+same archive and does not change its stop date.
+
 The first campaign archive remains in `../vedur-api-research/data`. New data and
 preflight responses are under `../vedur-api-research/campaign-2026-11-22/`.
 The cap is 9 GiB with a 4 GiB minimum-free-space stop; the previous 14-day run

@@ -1,26 +1,26 @@
 """Bounded, restartable API collector using only the Python standard library."""
 
 import argparse
-from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
 import fcntl
 import gzip
 import hashlib
 import json
 import logging
-from pathlib import Path
 import shutil
 import signal
 import sqlite3
 import sys
 import time
+import zlib
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-import zlib
 
+from . import cap, rain_timing
 from .indexing import ProviderError, extract
-from . import cap
 
 LOG = logging.getLogger("vedur-research")
 WEBSITE_HOSTS = {"vedur.is", "www.vedur.is", "gottvedur.is", "www.gottvedur.is"}
@@ -111,10 +111,10 @@ def request_url(job, now):
     return job["url"] + "&" + urlencode({"hour": hour.strftime("%Y-%m-%dT%H:%M:%S")})
 
 
-def download(job, config):
+def download(job, config, *, scheduled_at=None):
     started = time.time()
     monotonic_start = time.monotonic()
-    url = request_url(job, started)
+    url = request_url(job, started if scheduled_at is None else scheduled_at)
     result = dict(
         started=started,
         finished=started,
@@ -471,15 +471,6 @@ class Archive:
         due = next_slot(row["next_due"], job["interval"] * factor, now)
         if no_data:
             due = max(due, now + retry_after(result["headers"].get("retry-after"), now))
-            self.event(
-                "observation_missing",
-                dict(
-                    job_id=job["id"],
-                    request_id=result.get("request_id"),
-                    next_due=due,
-                    interval_seconds=job["interval"] * factor,
-                ),
-            )
         elif (
             status is not None and 400 <= status < 500 and status not in {403, 408, 429}
         ):
@@ -494,6 +485,18 @@ class Archive:
                     ).fetchone()[0]
                 )
                 + 1
+            )
+        if "utc_minute" in job:
+            due = rain_timing.utc_slot(job, due)
+        if no_data:
+            self.event(
+                "observation_missing",
+                {
+                    "job_id": job["id"],
+                    "request_id": result.get("request_id"),
+                    "next_due": due,
+                    "interval_seconds": job["interval"] * factor,
+                },
             )
         self.db.execute(
             "UPDATE jobs SET next_due=?,failures=? WHERE id=?",
@@ -524,12 +527,35 @@ class Archive:
             for row in rows:
                 job = json.loads(row["definition"])
                 host = self.db.execute(
-                    "SELECT blocked_until FROM hosts WHERE host=?",
+                    "SELECT blocked_until,factor FROM hosts WHERE host=?",
                     (urlsplit(job["url"]).hostname,),
                 ).fetchone()
-                if host[0] <= now:
-                    ready = (row, job)
-                    break
+                if host["blocked_until"] > now:
+                    continue
+                if (
+                    "utc_minute" in job
+                    and now - row["next_due"] > rain_timing.SLOT_TOLERANCE
+                ):
+                    due = next_slot(
+                        row["next_due"],
+                        job["interval"] * host["factor"],
+                        now - rain_timing.SLOT_TOLERANCE,
+                    )
+                    with self.db:
+                        self.db.execute(
+                            "UPDATE jobs SET next_due=? WHERE id=?", (due, row["id"])
+                        )
+                        self.event(
+                            "rain_timing_slot_missed",
+                            {
+                                "job_id": row["id"],
+                                "scheduled_at": row["next_due"],
+                                "next_due": due,
+                            },
+                        )
+                    continue
+                ready = (row, job)
+                break
             if (
                 ready is None
                 or time.monotonic() - last_finish
@@ -538,12 +564,18 @@ class Archive:
                 time.sleep(0.5)
                 continue
             row, job = ready
+            scheduled_at = row["next_due"] if "utc_minute" in job else None
             with self.db:
                 cursor = self.db.execute(
                     "INSERT INTO requests(job_id,scheduled_at,started,url) VALUES (?,?,?,?)",
-                    (job["id"], row["next_due"], now, request_url(job, now)),
+                    (
+                        job["id"],
+                        row["next_due"],
+                        now,
+                        request_url(job, now if scheduled_at is None else scheduled_at),
+                    ),
                 )
-            result = download(job, self.config)
+            result = download(job, self.config, scheduled_at=scheduled_at)
             parser_error = self.record(cursor.lastrowid, job, result)
             self.reschedule(row, job, result, parser_error)
             last_finish = time.monotonic()
@@ -607,6 +639,11 @@ def main():
     parser.add_argument("--data-dir", required=True)
     parser.add_argument("--max-requests", type=int)
     parser.add_argument("--cap-plan", help="Frozen additive CAP campaign plan")
+    parser.add_argument(
+        "--rain-timing",
+        action="store_true",
+        help="Enable the additive rain timing study",
+    )
     args = parser.parse_args()
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
@@ -618,6 +655,8 @@ def main():
         archive = Archive(args.data_dir, load_config(args.config))
         if args.cap_plan:
             cap.install(archive, json.loads(Path(args.cap_plan).read_text()))
+        if args.rain_timing:
+            rain_timing.install(archive)
         archive.run(args.max_requests)
     except (ValueError, RuntimeError) as error:
         LOG.error("Collection stopped: %s", error)
