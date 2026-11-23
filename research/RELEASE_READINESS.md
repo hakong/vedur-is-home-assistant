@@ -20,8 +20,8 @@ forecast admission still separate (five stations).
 | Location lifecycle | Move, fallback, stale data, cancellation and reload regressions | Browser workflow and sustained pilot; source-ID renames still require recreation |
 | CAP alerts | Captured messages and controlled lifecycle/failure tests; initial live demonstration | Sustained check; countrywide only, no safety-notification claim |
 | Browser/cards | Disposable desktop/mobile-width Chromium checks below | Setup/reconfigure UI, expanded diagnostic attributes, actual mobile app and other HA versions still need acceptance |
-| Live validation | Older isolated observation/CAP pilot exists; forecasts/locations not deployed | Agree scope and acceptance criteria, then explicitly authorize persistent pilot changes |
-| Compatibility/package | Tests pinned to HA 2026.11.0; development version; no CI workflow or LICENSE file in this branch | Establish minimum HA version, packaging checks, CI, and restore/review applicable licensing before distribution |
+| Live validation | Disposable smoke covered observations, forecasts, locations and CAP | Sustained run through provider updates; explicitly authorize persistent pilot changes |
+| Compatibility/package | 419 tests pass on HA 2026.10.0 and 2026.11.0; development version | Packaging checks, CI, branding and licensing before distribution |
 | Migration/rollback | Production entry data rejected; research entity IDs differ; no migration implemented | Review explicit transition, history/dashboard impact, backup and rollback; no in-place HACS upgrade yet |
 | Privacy/attribution | Unofficial notice retained; location coordinates not stored/exposed by these entities | Selected station and source entity IDs reveal approximate location; redact any future exported diagnostics |
 
@@ -88,19 +88,55 @@ container and `python -m tests.browser_acceptance` from the repository on the ho
 Generated credentials are removed on clean fixture shutdown. Persistent pilot,
 production and collector are not changed.
 
+## 9C: live smoke and upgrade boundary
+
+November 23: the [disposable live harness](live_pilot.py) starts fresh HA storage
+without an inbound port or production mount. It uses public test coordinates,
+normal config flows and unmodified provider URLs, request schedules and clocks.
+It saves HA states and decoded bodies from the actual requests, without duplicate
+comparison polls. In HA 2026.11.0 a 20-second run loaded eight entries and 89
+entities. Urriðaholt's raw 12:30 values matched HA (7.1°C, 8.5 m/s, 1000.11 hPa);
+Bakkagerði's missing wind stayed unknown. All 69 Urriðaholt hourly temperatures
+matched their valid-time source rows; Blönduvirkjun returned no forecast. The
+synthetic person and tracker moved to public Akureyri and Reykjavík coordinates
+and selected the expected observation stations. CAP's HTTP 204 remained healthy.
+Evidence is in ignored `data/2026-11-23-parallel-review/live-smoke/`.
+
+Run `python -m research.live_pilot --output OUTPUT --seconds 21600 --sample-every
+60` in an isolated HA container with `/work` read-only and public API egress.
+The smoke test does not replace that longer run or prove warning delivery.
+
+**Compatibility:** HA 2026.10.0 is the oldest tested version, not a claim that
+all older versions fail. `hacs.json` records that floor using the
+[HACS minimum-version key](https://www.hacs.xyz/docs/publish/start/#hacsjson).
+All 419 offline tests pass on both HA 2026.10.0 and 2026.11.0.
+Current development metadata is not a release. Branding/rights, licensing and
+distribution CI remain open; see [HACS requirements](https://www.hacs.xyz/docs/publish/integration/).
+
+**Rollback:** Do not install this branch over the legacy release. Both use the
+same domain but different registry identities and semantics (legacy `weather.home`
+includes current conditions; the rewrite's weather entity is forecast-only).
+Protect the HA configuration, registries, dashboards, and recorder database in a
+[verified backup](https://www.home-assistant.io/common-tasks/general/backups/)
+and retain the exact previous integration release. A future migration must test
+identity mappings for each source/field and leave existing history alone where
+meaning changes. To roll back after a real trial, restore the matching earlier
+integration and config/database snapshot together, then check the original
+entity IDs, dashboard references and recorder queries. A synthetic storage test
+checks the legacy-entry rejection and restore boundary; it is not a production
+migration or a recorder-history restore drill.
+
 ## Next bounded task
 
-The [backend review](CORE_READINESS.md) is complete. The next gate is a sustained
-isolated live pilot of fixed measurements, hourly forecasts, opted-in locations
-and countrywide CAP. Use reviewed stations with different field coverage and test
-movement with known public coordinates. Compare HA values, units, valid times and
-original sources directly against provider responses.
+The [backend review](CORE_READINESS.md) and live smoke are complete. The next gate
+is a sustained isolated run through multiple provider update cycles for fixed
+measurements, forecasts, locations and CAP, with raw-to-HA comparisons.
 
 Capture normal updates, delayed fields, expiry and recovery. Track any repeated
 successful forecast checks that leave hourly content unchanged across the expiry
 threshold. Use the offline regressions for rare faults that do not occur during
 the pilot; elapsed time alone is not an acceptance criterion.
 
-Browser setup/reconfigure and expanded attribute inspection remain deferred.
-Compatibility, packaging, migration and rollback gates are still open.
-Persistent-pilot deployment, production changes and release require explicit approval.
+Browser setup/reconfigure, distribution and actual upgrade/rollback remain
+unvalidated. Persistent pilot deployment, production changes and release require
+explicit approval.
