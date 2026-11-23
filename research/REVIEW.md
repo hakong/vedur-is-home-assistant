@@ -321,7 +321,10 @@ policy, with one shared post-launch incident tracked in [the replay](FORECAST_HO
 The [disposable smoke test and compatibility review](RELEASE_READINESS.md#9c-live-smoke-and-upgrade-boundary)
 cover the live raw-to-HA path and the synthetic legacy rollback boundary.
 
-Next: [sustained isolated pilot and release gates](RELEASE_READINESS.md).
+November 23 evening: recovered the five paused official observation jobs with
+[bounded retries on previously working routes](WEBSITE_LAUNCH.md). The
+[six-hour isolated HA pilot](RELEASE_READINESS.md#9d-sustained-isolated-pilot)
+is running. Use its raw-to-HA checker after it ends before closing the live gate.
 Optional fields/statistics and UI remain deferred. Longer forecasts need truthful presentation
 and content-age policy; do not label them hourly or derive daily totals by default.
 Further station admissions need equivalent evidence; this is not national runtime

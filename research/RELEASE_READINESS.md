@@ -126,16 +126,22 @@ entity IDs, dashboard references and recorder queries. A synthetic storage test
 checks the legacy-entry rejection and restore boundary; it is not a production
 migration or a recorder-history restore drill.
 
-## Next bounded task
+## 9D: sustained isolated pilot
 
-The [backend review](CORE_READINESS.md) and live smoke are complete. The next gate
-is a sustained isolated run through multiple provider update cycles for fixed
-measurements, forecasts, locations and CAP, with raw-to-HA comparisons.
+Started November 23 at 18:20 UTC on HA 2026.11.0, container `vedur-live-20261123`.
+The disposable run ends around November 24 at 00:20 UTC. No inbound port,
+production configuration, runtime policy change, or automatic restart. Evidence
+is in ignored `data/2026-11-23-sustained-pilot/run/`. Replay it with
+`python -m research.check_live_pilot DIRECTORY`. The checker compares returned
+state values with already received same-station observation rows and forecast
+points, reports expiry/receipt mismatches and separates unavailable forecast
+service calls from genuine errors. It can run on an incomplete capture.
 
-Capture normal updates, delayed fields, expiry and recovery. Track any repeated
-successful forecast checks that leave hourly content unchanged across the expiry
-threshold. Use the offline regressions for rare faults that do not occur during
-the pilot; elapsed time alone is not an acceptance criterion.
+Accept after reviewing normal updates, the planned location moves, delays or
+recovery if present, and any divergence from raw sources. Track successful
+forecast checks that leave hourly content unchanged across the expiry threshold.
+Use offline tests for rare faults absent in the live run; elapsed time alone is
+not an acceptance criterion.
 
 Browser setup/reconfigure, distribution and actual upgrade/rollback remain
 unvalidated. Persistent pilot deployment, production changes and release require
