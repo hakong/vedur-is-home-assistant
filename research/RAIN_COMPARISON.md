@@ -31,3 +31,12 @@ the hour ended, not proof of when they arrived upstream. Keep observed rain
 deferred. Next compare first values, later revisions and receipt-time matches by
 station and checkpoint over several distinct wet events; establish waiting time
 and expiry from that evidence, not from this first slice.
+
+## Evening check
+
+For the November 23 12:00-19:44 UTC slice, the table gave 136 numeric
+station-hour values. Of those, 94 matched complete detail already available at
+receipt, and 42 could not be verified at receipt. None of the comparable
+values differed. No numeric revisions or official hourly amounts were
+captured in this slice. The station set and sampling time affect these counts;
+they do not prove finality or justify enabling observed rain.

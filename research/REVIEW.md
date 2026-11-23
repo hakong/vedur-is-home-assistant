@@ -330,6 +330,12 @@ and content-age policy; do not label them hourly or derive daily totals by defau
 Further station admissions need equivalent evidence; this is not national runtime
 coverage. Production, release and sustained deployment require explicit approval.
 
+November 23 parallel work: the [tagged rollback drill](RELEASE_READINESS.md#9e-tagged-rollback-drill)
+restored legacy HA identities, dashboard references and Recorder history in a
+disposable configuration. It does not make the rewrite an in-place upgrade.
+The [evening rain comparison](RAIN_COMPARISON.md#evening-check) records more
+matches but still insufficient evidence at receipt; no policy changed.
+
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),
 [hourly parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/hour/latest&locale=en),

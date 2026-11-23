@@ -22,7 +22,7 @@ forecast admission still separate (five stations).
 | Browser/cards | Disposable desktop/mobile-width Chromium checks below | Setup/reconfigure UI, expanded diagnostic attributes, actual mobile app and other HA versions still need acceptance |
 | Live validation | Disposable smoke covered observations, forecasts, locations and CAP | Sustained run through provider updates; explicitly authorize persistent pilot changes |
 | Compatibility/package | 419 tests pass on HA 2026.10.0 and 2026.11.0; development version | Packaging checks, CI, branding and licensing before distribution |
-| Migration/rollback | Production entry data rejected; research entity IDs differ; no migration implemented | Review explicit transition, history/dashboard impact, backup and rollback; no in-place HACS upgrade yet |
+| Migration/rollback | Legacy entry rejected; offline restore from the previous tag preserves renamed IDs and Recorder history | No in-place HACS migration or production backup restore tested |
 | Privacy/attribution | Unofficial notice retained; location coordinates not stored/exposed by these entities | Selected station and source entity IDs reveal approximate location; redact any future exported diagnostics |
 
 ## 9A: presentation and units
@@ -123,8 +123,8 @@ identity mappings for each source/field and leave existing history alone where
 meaning changes. To roll back after a real trial, restore the matching earlier
 integration and config/database snapshot together, then check the original
 entity IDs, dashboard references and recorder queries. A synthetic storage test
-checks the legacy-entry rejection and restore boundary; it is not a production
-migration or a recorder-history restore drill.
+and the [offline rollback drill](#9e-tagged-rollback-drill) exercise this
+boundary without touching production.
 
 ## 9D: sustained isolated pilot
 
@@ -143,6 +143,28 @@ forecast checks that leave hourly content unchanged across the expiry threshold.
 Use offline tests for rare faults absent in the live run; elapsed time alone is
 not an acceptance criterion.
 
-Browser setup/reconfigure, distribution and actual upgrade/rollback remain
+Browser setup/reconfigure, distribution and in-place migration remain
 unvalidated. Persistent pilot deployment, production changes and release require
 explicit approval.
+
+## 9E: tagged rollback drill
+
+The [offline drill](rollback_drill.py) boots legacy `v0.1.12`
+(`f346570fa6a6aa56995cf08b1f3bc3533d6638d5`) with a disposable HA configuration and
+real Recorder. Weather responses are synthetic. It stops HA, copies its
+configuration and history, tests the rewrite on one copy, and restores the
+original code and configuration from the untouched backup in another.
+
+Passed on HA 2026.10.0 and 2026.11.0. The rewrite refused to load the legacy
+entry. The restored release kept all 21 entity IDs and unique IDs, a user's
+disabled humidity sensor, and the dashboard's references to the renamed weather
+and temperature entities. Recorder kept its old rows and appended 6.75°C under
+the same sensor ID after the restore. HA logged Recorder shutdown timeouts in
+the isolated runs, so the drill verifies persisted rows, not clean shutdown.
+
+To reproduce, extract `custom_components/vedur_is` from that tag with
+`git archive`. In a network-disabled HA test container with the rewrite mounted
+read-only, run `python -m research.rollback_drill --legacy-component LEGACY_DIR
+--output NEW_DIR`. The output contains disposable configs, a backup, and
+`summary.json`; keep it outside Git. This does not exercise HA's backup import,
+HACS transport, long-term statistics or a production migration.
