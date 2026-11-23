@@ -10,7 +10,6 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .api import ApiError
-from .temperature import FIELDS, MeasurementState
 
 
 @dataclass
@@ -24,12 +23,12 @@ class RequestGate:
 class TemperatureCoordinator:
     """Observation pilot coordinator; separate field states share one request."""
 
-    def __init__(self, hass, station_id, api, gate):
+    def __init__(self, hass, station_id, api, gate, states):
         self.hass = hass
         self.station_id = station_id
         self.api = api
         self.gate = gate
-        self.states = {field: MeasurementState() for field in FIELDS}
+        self.states = states
         self.state = self.states["temperature"]
         self.last_attempt = None
         self.last_successful_response = None

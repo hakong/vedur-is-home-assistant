@@ -4,7 +4,7 @@ import asyncio
 import json
 import tempfile
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -596,6 +596,48 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         now[0] = CASES["completed_ten_minute"]["finished"]
         await self.fetch()
         self.assertEqual(self.sensor().state, "10.1")
+        self.assertEqual(self.sensor("data_status").state, "current")
+
+    async def test_expired_captured_row_cannot_revive_after_clock_rollback_and_reload(
+        self,
+    ):
+        fixture = json.loads(
+            (ROOT / "tests/fixtures/basic-observations.json").read_text()
+        )
+        row = next(
+            case["row"]
+            for case in fixture["examples"]
+            if case["row"]["station"] == 1474
+        )
+        stamp = datetime.fromisoformat(row["time"]).replace(tzinfo=UTC)
+        self.response = []
+        await self.setup_pilot()
+        self.response = [row]
+        wall = stamp.timestamp() + 300
+        self.coordinator.now = lambda: wall
+        await self.fetch()
+        self.assertEqual(float(self.sensor().state), row["t"])
+        original_expiry = self.sensor().attributes["expires_at"]
+
+        wall = stamp.timestamp() + 1860
+        self.coordinator._publish()
+        self.assertEqual(self.sensor("data_status").state, "stale")
+        wall = stamp.timestamp() + 660
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.sensor("observation_time").state, "unknown")
+        self.coordinator = self.entry.runtime_data
+        self.coordinator.now = lambda: wall
+        await self.fetch()
+        self.assertEqual(self.sensor().state, "unavailable")
+        diagnostic = self.sensor("data_status")
+        self.assertEqual(diagnostic.state, "stale")
+        self.assertEqual(diagnostic.attributes["expires_at"], original_expiry)
+        self.assertEqual(self.sensor("observation_time").state, stamp.isoformat())
+
+        # Synthetic next valid period: the lifetime latch must not block recovery.
+        self.response = [{**row, "time": (stamp + timedelta(minutes=10)).isoformat()}]
+        await self.fetch()
         self.assertEqual(self.sensor("data_status").state, "current")
 
     async def test_single_flight_expiry_during_hang_and_unload(self):

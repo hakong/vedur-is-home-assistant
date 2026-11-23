@@ -1,7 +1,8 @@
 # Core readiness
 
-November 22, 2026. Review scope: raw provider response through HA sensors,
-forecast action and alert counts. The branch remains an isolated pilot.
+Completed November 23, 2026. This covers the bounded backend review from raw
+provider response through HA sensors, the forecast action and alert counts.
+The branch remains an isolated pilot.
 
 | Product | Trace and evidence | Remaining boundary |
 | --- | --- | --- |
@@ -28,6 +29,34 @@ forecast action and alert counts. The branch remains an isolated pilot.
   as an HTTP failure. Two synthetic loopback tests confirm that alternate JSON
   cannot replace a measurement or turn a failed CAP check into an all-clear.
   A redirect's explicit Retry-After is still respected.
+- Expired observations could reappear after a host clock rollback and final-owner
+  reload. The regression feeds HA a captured 1474 row, advances time through expiry,
+  rolls the clock back and replays the original response. The station now keeps
+  per-field freshness bounds in the running HA process, discards the values on
+  unload and rejects rejuvenation of the old reading. A newer reading can recover.
+  The fixed-station status sensor shows the source field, native unit, original
+  observation time and expiry even when the value sensor becomes unavailable.
+
+## Post-launch replay
+
+A consistent snapshot of the new campaign through November 23 08:29:40 UTC has
+8,087 completed requests. The actual parsers rechecked all 123 official ten-minute
+batch polls across 36 stations and all 1,640 website chart polls across 40 locations.
+There were no observation response failures. At all eight admitted stations,
+temperature was current except for eight retained polls at 3470; other fields
+remain independently checked. This is a short poll sample, not uptime.
+
+Forecast outcomes: 1,400 available, 205 empty and 35 content-expired, all in one
+poll round around 06:35 UTC. For 1474, request **3292** at 02:19:50 supplied the
+last revision; request **6591** at 06:34:49 succeeded but its 66 remaining future
+IG points were unchanged. Request **6780** at 06:49:48 revised all 66 and extended
+the horizon by three hourly points. The [complete chart fixture](../tests/fixtures/post-launch-forecast-expiry.json)
+replays that expiry and recovery through HA. This was a successful upstream check
+without new hourly content; the model issue time and cause are unknown.
+
+Keep the current expiry policy for the pilot. Track recurrence and the impact
+of holds over the new campaign before considering a different threshold. Replay
+inputs and output reports are local under `data/2026-11-22-core-readiness/`.
 
 ## Release implications
 
@@ -39,10 +68,7 @@ units. Issue #2 still needs supported-HA-version and distribution checks;
 the current suite is pinned to 2026.11.0. Historical branding and asset rights
 remain release decisions.
 
-The lifecycle fixes and existing tests pass together: 404 tests in isolated HA
-2026.11.0. Captured provider cases and controlled failure/reload stimuli are
-recorded separately; this is not a sustained live pilot.
-
-Next: review capture-backed tests for absent, retained and stale diagnostics.
-Then assess the bounded pilot and compatibility
-gates in [release readiness](RELEASE_READINESS.md). UI work remains deferred.
+Verification: all 408 tests passed in isolated HA 2026.11.0, covering captured
+provider responses and separately labelled controlled faults. Sustained live HA validation,
+compatibility, migration and distribution remain [release gates](RELEASE_READINESS.md).
+UI work remains deferred.

@@ -90,11 +90,17 @@ production and collector are not changed.
 
 ## Next bounded task
 
-Further UI work is deferred at the user's request. Review core readiness first:
-reconcile admitted product contracts, actual runtime behaviour, captured/synthetic
-test coverage and remaining correctness blockers. Observed rain remains explicitly
-deferred after the final-campaign review. Later browser setup/reconfigure and
-expanded attribute inspection remain open; backend flow tests do not prove those
-UI workflows. Then agree a sustained live pilot: duration alone is insufficient without
-freshness transitions, failures/recovery and raw-to-HA comparisons. No release,
-persistent-pilot deployment or production migration is authorized by this document.
+The [backend review](CORE_READINESS.md) is complete. The next gate is a sustained
+isolated live pilot of fixed measurements, hourly forecasts, opted-in locations
+and countrywide CAP. Use reviewed stations with different field coverage and test
+movement with known public coordinates. Compare HA values, units, valid times and
+original sources directly against provider responses.
+
+Capture normal updates, delayed fields, expiry and recovery. Track any repeated
+successful forecast checks that leave hourly content unchanged across the expiry
+threshold. Use the offline regressions for rare faults that do not occur during
+the pilot; elapsed time alone is not an acceptance criterion.
+
+Browser setup/reconfigure and expanded attribute inspection remain deferred.
+Compatibility, packaging, migration and rollback gates are still open.
+Persistent-pilot deployment, production changes and release require explicit approval.

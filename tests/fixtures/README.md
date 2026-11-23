@@ -56,3 +56,10 @@ directly from `www.vedur.is` on November 22. The original response SHA-256, URL
 and receipt time are retained. The HA test serves the original body from a
 loopback copy of that route and verifies condition, forecast values and unknown
 first precipitation interval without changing the provider timestamps.
+
+`post-launch-forecast-expiry.json` contains three complete Urriðaholt chart
+responses from the separate November 22 collector campaign. At the November
+23 expiry check the 66 remaining future IG point objects were unchanged; all
+66 were revised by the recovery poll. The loopback HA test preserves receipt
+times, valid times and numbers. Full archived body hashes and a separate decoded
+hash are kept. This is a captured expiry/recovery, not proof of model-run age.

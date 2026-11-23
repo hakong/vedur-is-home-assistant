@@ -199,6 +199,11 @@ class MeasurementState:
         self._retained_through: datetime | None = None
         self._expired_through: datetime | None = None
 
+    def discard_response(self):
+        """Drop reported values, but keep time bounds for an identical reread."""
+        self.sample = self.rejected = None
+        self.latest_result = "not_checked"
+
     def fail(self, reason):
         self.latest_result = reason
 

@@ -4,8 +4,11 @@ Current progress: [milestone tracker](MILESTONES.md).
 
 November 22: [website cutover review](research/WEBSITE_LAUNCH.md) switches
 website requests to `www.vedur.is`; observation, XML and CAP hosts are unchanged.
-A fresh four-week archive adds later samples of completed detail hours. Continue
-the bounded core-readiness review while it runs.
+A fresh four-week archive adds later samples of completed detail hours.
+
+November 23: [core readiness](research/CORE_READINESS.md) is complete, including
+post-launch replay and captured HA expiry/recovery. The next gate is an isolated
+live pilot; [remaining release gates](research/RELEASE_READINESS.md) are open.
 
 Current direction (November 17): defer further UI work and return to milestones
 2-7. First broaden observation evidence/admission, then examine the full forecast
@@ -18,9 +21,8 @@ stations for eight total; slower stations remain deferred. The [full forecast
 replay](research/FORECAST_HORIZON.md) validates all 40 collected locations and fixes
 hourly-content expiry masking by later-model updates. The [final observed-rain
 review](research/OBSERVED_PRECIPITATION_FINAL.md) retains its deferral: receipt-time
-matches do not close interval completeness/finalisation gaps. Next is a concise
-core-readiness review of admitted products, remaining correctness gaps and tests,
-before optional fields/statistics, more UI or automatic national admission.
+matches do not close interval completeness/finalisation gaps. Optional
+fields/statistics, more UI and automatic national admission remain deferred.
 
 ## Purpose and boundaries
 
@@ -391,7 +393,7 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next step: core-readiness review. Eight observation stations have passed bounded
+Next gate: sustained isolated live pilot. Eight observation stations have passed bounded
 admission and location checks. Slower-station retention remains explicitly
 deferred; never learn longer expiry from outages.
 Further UI is deferred; browser/card compatibility and sustained live validation

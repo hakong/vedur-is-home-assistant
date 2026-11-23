@@ -186,18 +186,25 @@ class ObservationSensor(SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        if self.kind == "observation_time":
+            return {}
         sample = self.measurement.sample
+        lineage = {
+            "station_id": self._station["station"],
+            "station_owner": self._station.get("owner"),
+            "source_product": SOURCE,
+            "source_field": FIELDS[self.field],
+            "native_unit_of_measurement": VALUE_TYPES[self.field][1],
+            **PERIODS[self.field],
+            "observation_time": sample.time.isoformat() if sample else None,
+            "expires_at": datetime.fromtimestamp(sample.expires_at, UTC).isoformat()
+            if sample
+            else None,
+            "latest_result": self.measurement.latest_result,
+        }
         if self.kind == "value":
             return {
-                "station_id": self._station["station"],
-                "station_owner": self._station.get("owner"),
-                "source_product": SOURCE,
-                "source_field": FIELDS[self.field],
-                **PERIODS[self.field],
-                "observation_time": sample.time.isoformat() if sample else None,
-                "expires_at": datetime.fromtimestamp(sample.expires_at, UTC).isoformat()
-                if sample
-                else None,
+                **lineage,
                 "data_status": self.data_status,
                 "quality_flags": list(sample.quality_flags) if sample else [],
                 **(dict(sample.source_context) if sample else {}),
@@ -205,16 +212,12 @@ class ObservationSensor(SensorEntity):
                 if sample
                 else None,
             }
-        if self.kind == "data_status":
-            return {
-                "latest_result": self.measurement.latest_result,
-                **quality_attributes(self.measurement),
-                "last_attempt": self.coordinator.last_attempt,
-                "last_successful_response": self.coordinator.last_successful_response,
-                "station_id": self._station["station"],
-                "station_owner": self._station.get("owner"),
-                "latitude": self._station.get("lat"),
-                "longitude": self._station.get("lon"),
-                "elevation_m": self._station.get("ele"),
-            }
-        return {}
+        return {
+            **lineage,
+            **quality_attributes(self.measurement),
+            "last_attempt": self.coordinator.last_attempt,
+            "last_successful_response": self.coordinator.last_successful_response,
+            "latitude": self._station.get("lat"),
+            "longitude": self._station.get("lon"),
+            "elevation_m": self._station.get("ele"),
+        }

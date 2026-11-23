@@ -30,6 +30,9 @@ CAPTURE = json.loads(
 POST_LAUNCH = json.loads(
     (ROOT / "tests/fixtures/post-launch-forecast.json").read_text()
 )
+POST_LAUNCH_EXPIRY = json.loads(
+    (ROOT / "tests/fixtures/post-launch-forecast-expiry.json").read_text()
+)
 
 
 @unittest.skipUnless(HA_AVAILABLE, "Run inside the pinned HA container")
@@ -185,6 +188,37 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[1]["datetime"], "2026-11-23T00:00:00+00:00")
         self.assertEqual(rows[1]["precipitation"], 3.3)
         self.assertEqual(self.state().state, "unknown")
+
+    async def test_captured_post_launch_content_expiry_and_recovery(self):
+        first, unchanged, revised = POST_LAUNCH_EXPIRY
+        for capture in POST_LAUNCH_EXPIRY:
+            self.assertEqual(
+                sha256(capture["raw_body"].encode()).hexdigest(),
+                capture["decoded_sha256"],
+            )
+        self.wall = datetime.fromisoformat(first["received_utc"])
+        self.raw = first["raw_body"].encode()
+        await self.setup_entry("1474")
+        self.assertEqual(len(await self.forecasts()), 70)
+        initial_change = self.c.view.content_changed_at
+
+        self.wall = datetime.fromisoformat(unchanged["received_utc"])
+        self.raw = unchanged["raw_body"].encode()
+        await self.fetch()
+        diagnostic = self.hass.states.get(self.status_id)
+        self.assertEqual(self.state().state, "unavailable")
+        self.assertEqual(diagnostic.state, "expired")
+        self.assertEqual(diagnostic.attributes["last_result"], "success")
+        self.assertEqual(diagnostic.attributes["expiry_reason"], "content_unchanged")
+        self.assertEqual(self.c.view.last_success_at, self.wall)
+        self.assertEqual(self.c.view.content_changed_at, initial_change)
+
+        self.wall = datetime.fromisoformat(revised["received_utc"])
+        self.raw = revised["raw_body"].encode()
+        await self.fetch()
+        self.assertEqual(self.hass.states.get(self.status_id).state, "available")
+        self.assertEqual(self.c.view.content_changed_at, self.wall)
+        self.assertEqual(len(await self.forecasts()), 69)
 
     async def test_complete_archived_revision_through_http_and_ha_hourly_action(self):
         first, second = HORIZON_CAPTURES

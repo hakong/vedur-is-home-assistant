@@ -307,8 +307,15 @@ and records the forecast lease and CAP reload regressions. Forecast replay kept
 the previous availability counts across all 53,760 archived polls. CAP review
 validated 88 complete captured messages against their requested identities.
 
-Next: core diagnostic review before optional
-fields/statistics; UI remains deferred. Longer forecasts need truthful presentation
+November 23: the [bounded backend review](CORE_READINESS.md) is complete.
+Observation expiry cannot be undone by clock rollback and reload; fixed-station
+diagnostics keep the original time and expiry visible on unavailable readings.
+The post-launch replay confirmed a real round of unchanged forecasts hitting
+the content deadline, with genuine recovery on the next poll. The expiry policy
+is unchanged; track its availability impact in the new archive and live pilot.
+
+Next: [sustained isolated pilot and release gates](RELEASE_READINESS.md).
+Optional fields/statistics and UI remain deferred. Longer forecasts need truthful presentation
 and content-age policy; do not label them hourly or derive daily totals by default.
 Further station admissions need equivalent evidence; this is not national runtime
 coverage. Production, release and sustained deployment require explicit approval.

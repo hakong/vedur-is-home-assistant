@@ -10,6 +10,7 @@ from .forecast import ForecastCache
 from .forecast_coordinator import ForecastCoordinator
 from .location import FORECASTS, OBSERVATIONS
 from .stations import FORECAST_STATIONS, PILOT_STATIONS
+from .temperature import FIELDS, MeasurementState
 
 
 @dataclass
@@ -40,8 +41,8 @@ class StationRuntime:
 
     All mutation happens on HA's event loop. Startup and teardown tasks belong to
     this pool, not to the first config entry, which may unload while others remain.
-    Gates and forecast comparisons survive the final release, but nothing can
-    publish old values before a new successful check.
+    Gates and freshness history survive the final release. A new owner cannot
+    publish any value before its first successful check.
     """
 
     def __init__(self, hass, observation_api, forecast_api):
@@ -50,6 +51,7 @@ class StationRuntime:
         self.forecast_api = forecast_api
         self._slots = {}
         self._gates = {}
+        self._observation_states = {}
         self._forecast_caches = {}
         self._closed = False
         self._shutdown_listener = hass.bus.async_listen_once(
@@ -79,8 +81,13 @@ class StationRuntime:
             if slot is None:
                 gate = self._gates.setdefault(key, RequestGate())
                 if product == OBSERVATIONS:
+                    states = self._observation_states.get(station_id)
+                    if states is None:
+                        states = self._observation_states[station_id] = {
+                            field: MeasurementState() for field in FIELDS
+                        }
                     coordinator = TemperatureCoordinator(
-                        self.hass, station_id, self.observation_api, gate
+                        self.hass, station_id, self.observation_api, gate, states
                     )
                 else:
                     cache = self._forecast_caches.get(station_id)
@@ -124,6 +131,9 @@ class StationRuntime:
             await slot.coordinator.stop()
             if key[0] == FORECASTS:
                 self._forecast_caches[key[1]].discard_response()
+            else:
+                for state in self._observation_states[key[1]].values():
+                    state.discard_response()
         finally:
             if self._slots.get(key) is slot:
                 del self._slots[key]
