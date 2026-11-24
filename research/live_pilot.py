@@ -131,7 +131,30 @@ async def sample(hass, entries, out):
     log(out, {"recorded_utc": now(), "states": states, "forecasts": forecasts})
 
 
-async def run(directory, duration, interval):
+async def setup_entries(hass, cap_only):
+    if cap_only:
+        return [await create(hass, "alerts", {"language": "en"})]
+    sources = ("zone.home", *MOVED_SOURCES)
+    for source in sources:
+        position(hass, source, 1474)
+    return [
+        *[
+            await create(hass, "temperature", {"station_id": sid})
+            for sid in ("1474", "4380")
+        ],
+        *[
+            await create(hass, "forecast", {"station_id": sid})
+            for sid in ("1474", "31475")
+        ],
+        *[
+            await create(hass, "location", {"source_entity_id": source})
+            for source in sources
+        ],
+        await create(hass, "alerts", {"language": "en"}),
+    ]
+
+
+async def run(directory, duration, interval, *, cap_only=False):
     directory.mkdir(parents=True, exist_ok=False)
     with (
         TemporaryDirectory(prefix="vedur-live-pilot-") as temp,
@@ -166,22 +189,7 @@ async def run(directory, duration, interval):
                     return_value=session,
                 ),
             ):
-                sources = ("zone.home", *MOVED_SOURCES)
-                for source in sources:
-                    position(hass, source, 1474)
-                entries = [
-                    await create(hass, "temperature", {"station_id": sid})
-                    for sid in ("1474", "4380")
-                ]
-                entries += [
-                    await create(hass, "forecast", {"station_id": sid})
-                    for sid in ("1474", "31475")
-                ]
-                entries += [
-                    await create(hass, "location", {"source_entity_id": src})
-                    for src in sources
-                ]
-                entries.append(await create(hass, "alerts", {"language": "en"}))
+                entries = await setup_entries(hass, cap_only)
                 await hass.async_block_till_done()
                 if any(entry.state.value != "loaded" for entry in entries):
                     raise RuntimeError("One or more pilot entries did not load")
@@ -193,7 +201,11 @@ async def run(directory, duration, interval):
                     if elapsed >= duration:
                         break
                     await asyncio.sleep(min(interval, duration - elapsed))
-                    if not moved and hass.loop.time() - start >= duration / 2:
+                    if (
+                        not cap_only
+                        and not moved
+                        and hass.loop.time() - start >= duration / 2
+                    ):
                         position(hass, MOVED_SOURCES[0], 3471)
                         position(hass, MOVED_SOURCES[1], 1470)
                         log(
@@ -213,6 +225,9 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seconds", type=int, default=30)
     parser.add_argument("--sample-every", type=int, default=15)
+    parser.add_argument(
+        "--cap-only", action="store_true", help="Load only the weather alert service"
+    )
     args = parser.parse_args()
     if not 15 <= args.seconds <= 86400 or args.sample_every < (
         60 if args.seconds > 300 else 5
@@ -220,7 +235,9 @@ def main():
         parser.error(
             "Use a 15-second to 24-hour pilot; sample at least a minute apart for runs over five minutes"
         )
-    asyncio.run(run(args.output, args.seconds, args.sample_every))
+    asyncio.run(
+        run(args.output, args.seconds, args.sample_every, cap_only=args.cap_only)
+    )
 
 
 if __name__ == "__main__":

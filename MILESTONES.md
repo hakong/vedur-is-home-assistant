@@ -12,7 +12,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
 | 6 | Expand validated basic observations | Eight AWS stations and separate SYNOP conditions at three stations | [Station admission](research/STATION_ADMISSION.md); [SYNOP conditions](research/CORE_READINESS.md#synop-observed-conditions) |
 | 7 | Validate forecasts and precipitation separately | Hourly forecast pressure added; forecast gusts out of scope | [Forecast field evidence](research/FORECAST_HORIZON.md#pressure-gust-and-condition-follow-up); [observed rain comparison](research/RAIN_COMPARISON.md) |
-| 8 | Add dynamic locations and CAP alerts | Done: bounded backend pilot | [Location acceptance and lifecycle fixes](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); countrywide CAP; broader stations/geographic alerts deferred |
+| 8 | Add dynamic locations and CAP alerts | Bounded backend validated; live alert follow-up pending | [Location acceptance](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); [CAP warning replay](research/CAP_PILOT.md#november-24-25-wind-warnings); geographic alerts deferred |
 | 9 | Validate fresh-install release | Live data, browser setup and offline rollback verified | [Release readiness](research/RELEASE_READINESS.md); no migration planned, distribution pending |
 
 Production remains unchanged. Update this table with each completed work package;

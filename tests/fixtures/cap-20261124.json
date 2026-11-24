@@ -1,0 +1,637 @@
+{
+  "archive": "campaign-2026-11-22",
+  "note": "Unmodified public CAP bodies; hashes identify archived original HTTP response bytes. The short update is a detail capture, not an observed index snapshot.",
+  "initial": {
+    "index": {
+      "request_id": 36969,
+      "url": "https://api.vedur.is/cap/capbroker/active/category/Met",
+      "received_utc": "2026-11-24T14:43:02.032620+00:00",
+      "sha256": "a899861a4131de6172638f5bc9d9d420d50f9a57ada10208d542cb083bd6104a",
+      "body": [
+        {
+          "identifier": "is-IMO-d3304f7d-3fdb-4f4e-84dc-33c4bb4ae115",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-24T14:40:14-00:00"
+        },
+        {
+          "identifier": "is-IMO-c2820988-31a4-494e-9583-2f323eb545d7",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-24T14:38:54-00:00"
+        },
+        {
+          "identifier": "is-IMO-f651dfed-15c9-4304-a898-dde6d48fe54b",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-24T14:38:08-00:00"
+        },
+        {
+          "identifier": "is-IMO-fad54f63-6a06-4839-ad68-cfe4a6e2022d",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-24T14:37:51-00:00"
+        }
+      ]
+    },
+    "messages": [
+      {
+        "request_id": 36970,
+        "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-d3304f7d-3fdb-4f4e-84dc-33c4bb4ae115/sent/2026-11-24T14%3A40%3A14-00%3A00/json",
+        "received_utc": "2026-11-24T14:43:04.073745+00:00",
+        "sha256": "f0b556320878cf2e0266b0dcab0b78cd9693109d9d1d0bf2cf0b8fdf2d69dc77",
+        "body": {
+          "alert": {
+            "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+            "identifier": "is-IMO-d3304f7d-3fdb-4f4e-84dc-33c4bb4ae115",
+            "info": [
+              {
+                "area": {
+                  "areaDesc": "Miðhálendi",
+                  "geocode": {
+                    "value": "Miðhálendi",
+                    "valueName": "Spásvæði"
+                  },
+                  "polygon": "63.55,-19.43 63.88,-19.56 64,-19.74 64.21,-19.72 64.37,-20.18 64.39,-20.61 64.56,-20.97 64.64,-20.99 64.8,-20.61 65,-20.2 65.09,-19.86 65.25,-18.6 65.42,-17.12 65.55,-16.82 65.53,-16.45 65.54,-15.65 64.79,-14.59 64.59,-14.77 64.4,-15.8 64.3,-16.71 64.26,-17.82 64.19,-18.04 63.54,-18.77 63.53,-19.1 63.55,-19.43"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Stormur eða rok, 18-28 m/s, hvassast vestan fjalla. Búast má við mjög snörpum og varhugaverðum vindhviðum við fjöll sem geta farið yfir 40 m/s. Varasamar eða hættulegar aðstæður fyrir ferðamenn og útivistafólk. Fólki bent á að sýna varkárni og fylgjast með veðurspám.",
+                "event": "Veðurviðvörun: Vindur",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T23:00:00-00:00",
+                "headline": "Hvassviðri eða stormur",
+                "language": "is-IS",
+                "onset": "2026-11-25T18:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Vindur",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://www.vedur.is/#spasvaedi=mi"
+              },
+              {
+                "area": {
+                  "areaDesc": "Central highlands - Uninhabited part of Iceland",
+                  "geocode": {
+                    "value": "Central highlands - Uninhabited part of Iceland",
+                    "valueName": "Forecast Region"
+                  },
+                  "polygon": "63.55,-19.43 63.88,-19.56 64,-19.74 64.21,-19.72 64.37,-20.18 64.39,-20.61 64.56,-20.97 64.64,-20.99 64.8,-20.61 65,-20.2 65.09,-19.86 65.25,-18.6 65.42,-17.12 65.55,-16.82 65.53,-16.45 65.54,-15.65 64.79,-14.59 64.59,-14.77 64.4,-15.8 64.3,-16.71 64.26,-17.82 64.19,-18.04 63.54,-18.77 63.53,-19.1 63.55,-19.43"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Severe gale or storm expected with sustained wind speed 18-28 m/s, strongest west of mountains. Strong and hazardous wind gust expected near mountains that can exceed 40 m/s. Traveling can be hazardous and people are advised to plan accordingly, show caution and monitor weather forecasts.",
+                "event": "Weather Warning: Wind",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T23:00:00-00:00",
+                "headline": "Severe gale or storm",
+                "language": "en-US",
+                "onset": "2026-11-25T18:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Wind",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://en.vedur.is/#forec_area=mi"
+              }
+            ],
+            "msgType": "Alert",
+            "scope": "Public",
+            "sender": "IMO-Icelandic_Met_Office",
+            "sent": "2026-11-24T14:40:14-00:00",
+            "status": "Actual"
+          }
+        }
+      },
+      {
+        "request_id": 36972,
+        "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-c2820988-31a4-494e-9583-2f323eb545d7/sent/2026-11-24T14%3A38%3A54-00%3A00/json",
+        "received_utc": "2026-11-24T14:43:08.156501+00:00",
+        "sha256": "b15b0beb3a544e7d9d9e88591c76d6cc84c265abbd38b4555f805486f0a5c032",
+        "body": {
+          "alert": {
+            "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+            "identifier": "is-IMO-c2820988-31a4-494e-9583-2f323eb545d7",
+            "info": [
+              {
+                "area": {
+                  "areaDesc": "Suðurland",
+                  "geocode": {
+                    "value": "Suðurland",
+                    "valueName": "Spásvæði"
+                  },
+                  "polygon": "63.8,-22.8 64.39,-20.61 64.37,-20.18 64.21,-19.72 64,-19.74 63.88,-19.56 63.55,-19.43 63.53,-19.1 63.38,-19.1 63.37,-20.34 63.75,-20.96 63.8,-22.8"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Hvassviðri eða stormur, 15-23 m/s, hvassast undir Eyjafjöllum og á Reykjanesinu. Búast má við mjög snörpum vindhviðum við fjöll, staðbundi yfir 30 m/s, einkum undir Eyjafjöllum, sem getur verið varasamt fyrir ökutæki sem taka á sig mikinn vind.",
+                "event": "Veðurviðvörun: Vindur",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T22:00:00-00:00",
+                "headline": "Hvassviðri eða stormur",
+                "language": "is-IS",
+                "onset": "2026-11-25T17:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Vindur",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://www.vedur.is/#spasvaedi=su"
+              },
+              {
+                "area": {
+                  "areaDesc": "South Iceland",
+                  "geocode": {
+                    "value": "South Iceland",
+                    "valueName": "Forecast Region"
+                  },
+                  "polygon": "63.8,-22.8 64.39,-20.61 64.37,-20.18 64.21,-19.72 64,-19.74 63.88,-19.56 63.55,-19.43 63.53,-19.1 63.38,-19.1 63.37,-20.34 63.75,-20.96 63.8,-22.8"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Gale or severe gale expected with sustained wind speed 15-23 m/s, strongest near Eyjafjallajökull and in Reykjanes. Strong wind gust expected near mountains which may exceed 30 m/s, especially near Eyjafjallajökull og Mýrdalsjökull. Can be hazardous for vehicles that are sensitive to wind.",
+                "event": "Weather Warning: Wind",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T22:00:00-00:00",
+                "headline": "Gale or severe gale",
+                "language": "en-US",
+                "onset": "2026-11-25T17:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Wind",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://en.vedur.is/#forec_area=su"
+              }
+            ],
+            "msgType": "Alert",
+            "scope": "Public",
+            "sender": "IMO-Icelandic_Met_Office",
+            "sent": "2026-11-24T14:38:54-00:00",
+            "status": "Actual"
+          }
+        }
+      },
+      {
+        "request_id": 36974,
+        "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-f651dfed-15c9-4304-a898-dde6d48fe54b/sent/2026-11-24T14%3A38%3A08-00%3A00/json",
+        "received_utc": "2026-11-24T14:43:12.236920+00:00",
+        "sha256": "414e1b8d08b7675615e7a49962b897b7483bacccf1ef84989084356ec5e8c5c6",
+        "body": {
+          "alert": {
+            "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+            "identifier": "is-IMO-f651dfed-15c9-4304-a898-dde6d48fe54b",
+            "info": [
+              {
+                "area": {
+                  "areaDesc": "Faxaflói",
+                  "geocode": {
+                    "value": "Faxaflói",
+                    "valueName": "Spásvæði"
+                  },
+                  "polygon": "63.8,-22.8 64.13,-22.75 64.16,-22.05 64.72,-22.55 64.7,-23.89 64.82,-24.03 64.89,-22.81 64.92,-21.5 64.8,-20.61 64.64,-20.99 64.56,-20.97 64.39,-20.61 63.8,-22.8"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Hvassviðri eða stormur, 15-23 m/s. Búast má við mjög snörpum vindhviðum við fjöll, staðbundi yfir 30 m/s, einkum á Kjalarnesi, við Hafnarfjall og á sunnanverðu Snæfellsnesi, sem getur verið varasamt fyrir ökutæki sem taka á sig mikinn vind.",
+                "event": "Veðurviðvörun: Vindur",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T23:00:00-00:00",
+                "headline": "Hvassviðri eða stormur",
+                "language": "is-IS",
+                "onset": "2026-11-25T18:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Vindur",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://www.vedur.is/#spasvaedi=fa"
+              },
+              {
+                "area": {
+                  "areaDesc": "Faxafloi - Southwest Iceland",
+                  "geocode": {
+                    "value": "Faxafloi - Southwest Iceland",
+                    "valueName": "Forecast Region"
+                  },
+                  "polygon": "63.8,-22.8 64.13,-22.75 64.16,-22.05 64.72,-22.55 64.7,-23.89 64.82,-24.03 64.89,-22.81 64.92,-21.5 64.8,-20.61 64.64,-20.99 64.56,-20.97 64.39,-20.61 63.8,-22.8"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Gale or severe gale expected with sustained wind speed 15-23m/s. Strong wind gust expected near mountains which may exceed 30 m/s, especially near Kjalarnes and Hafnarfjall en route to Borgarnes, and on the south part of Snæfellsnes peninsula. Can be hazardous for vehicles that are sensitive to wind.",
+                "event": "Weather Warning: Wind",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T23:00:00-00:00",
+                "headline": "Gale or severe gale",
+                "language": "en-US",
+                "onset": "2026-11-25T18:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Wind",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://en.vedur.is/#forec_area=fa"
+              }
+            ],
+            "msgType": "Alert",
+            "scope": "Public",
+            "sender": "IMO-Icelandic_Met_Office",
+            "sent": "2026-11-24T14:38:08-00:00",
+            "status": "Actual"
+          }
+        }
+      },
+      {
+        "request_id": 36976,
+        "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-fad54f63-6a06-4839-ad68-cfe4a6e2022d/sent/2026-11-24T14%3A37%3A51-00%3A00/json",
+        "received_utc": "2026-11-24T14:43:16.328710+00:00",
+        "sha256": "cef3ded48e91ec8585dec8dc471682f1ed71fe7431670f547070425337c88544",
+        "body": {
+          "alert": {
+            "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+            "identifier": "is-IMO-fad54f63-6a06-4839-ad68-cfe4a6e2022d",
+            "info": [
+              {
+                "area": {
+                  "areaDesc": "Breiðafjörður",
+                  "geocode": {
+                    "value": "Breiðafjörður",
+                    "valueName": "Spásvæði"
+                  },
+                  "polygon": "64.89,-22.81 64.82,-24.03 64.91,-24.06 65.14,-22.62 65.44,-22.46 65.37,-24.13 65.5,-24.58 65.81,-24.11 65.71,-24.01 65.59,-23.65 65.6,-23.39 65.65,-23.01 65.69,-22.54 65.7,-22 65.42,-21.57 64.92,-21.5 64.89,-22.81"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Hvassviðri eða stormur, 15-23 m/s á Snæfellsnesi. Búast má við mjög snörpum vindhviðum við fjöll á svæðinu, staðbundi yfir 30 m/s, sem getur verið varasamt fyrir ökutæki sem taka á sig mikinn vind.",
+                "event": "Veðurviðvörun: Vindur",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T23:00:00-00:00",
+                "headline": "Hvassviðri eða stormur",
+                "language": "is-IS",
+                "onset": "2026-11-25T20:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Vindur",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://www.vedur.is/#spasvaedi=br"
+              },
+              {
+                "area": {
+                  "areaDesc": "Breidafjordur - Westnorthwest Iceland",
+                  "geocode": {
+                    "value": "Breidafjordur - Westnorthwest Iceland",
+                    "valueName": "Forecast Region"
+                  },
+                  "polygon": "64.89,-22.81 64.82,-24.03 64.91,-24.06 65.14,-22.62 65.44,-22.46 65.37,-24.13 65.5,-24.58 65.81,-24.11 65.71,-24.01 65.59,-23.65 65.6,-23.39 65.65,-23.01 65.69,-22.54 65.7,-22 65.42,-21.57 64.92,-21.5 64.89,-22.81"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Gale or severe gale expected with sustained wind speed 15-23 m/s in Snæfellsnes. Strong wind gust expected near mountains in the area which may exceed 30 m/s that can be hazardous for vehicles that are sensitive to wind.",
+                "event": "Weather Warning: Wind",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T23:00:00-00:00",
+                "headline": "Gale or severe gale",
+                "language": "en-US",
+                "onset": "2026-11-25T20:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Wind",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://en.vedur.is/#forec_area=br"
+              }
+            ],
+            "msgType": "Alert",
+            "scope": "Public",
+            "sender": "IMO-Icelandic_Met_Office",
+            "sent": "2026-11-24T14:37:51-00:00",
+            "status": "Actual"
+          }
+        }
+      }
+    ]
+  },
+  "revised": {
+    "index": {
+      "request_id": 44658,
+      "url": "https://api.vedur.is/cap/capbroker/active/category/Met",
+      "received_utc": "2026-11-24T22:28:01.760227+00:00",
+      "sha256": "cab37fedcab8467b178d7821fd090cb1e7bfbc418ce9269b11c679f842f3c427",
+      "body": [
+        {
+          "identifier": "is-IMO-957995de-72aa-466f-b85f-cda3b580248a",
+          "sender": "IMO-Icelandic_Met_Office",
+          "sent": "2026-11-24T22:26:04-00:00"
+        }
+      ]
+    },
+    "messages": [
+      {
+        "request_id": 44659,
+        "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-957995de-72aa-466f-b85f-cda3b580248a/sent/2026-11-24T22%3A26%3A04-00%3A00/json",
+        "received_utc": "2026-11-24T22:28:03.800184+00:00",
+        "sha256": "c36e2d0ffb15f8a1efb36e90141e6805934bce59189d4c85d13e10be429f8134",
+        "body": {
+          "alert": {
+            "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+            "identifier": "is-IMO-957995de-72aa-466f-b85f-cda3b580248a",
+            "info": [
+              {
+                "area": {
+                  "areaDesc": "Miðhálendi",
+                  "geocode": {
+                    "value": "Miðhálendi",
+                    "valueName": "Spásvæði"
+                  },
+                  "polygon": "63.55,-19.43 63.88,-19.56 64,-19.74 64.21,-19.72 64.37,-20.18 64.39,-20.61 64.56,-20.97 64.64,-20.99 64.8,-20.61 65,-20.2 65.09,-19.86 65.25,-18.6 65.42,-17.12 65.55,-16.82 65.53,-16.45 65.54,-15.65 64.79,-14.59 64.59,-14.77 64.4,-15.8 64.3,-16.71 64.26,-17.82 64.19,-18.04 63.54,-18.77 63.53,-19.1 63.55,-19.43"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Suðaustan 18-25 m/s með snörpum vindhviðum. Einnig má búast við snjókomu, slyddu eða rigningu með takmörkuðu skyggni. Varasamt ferðaveður.",
+                "event": "Veðurviðvörun: Vindur",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T23:00:00-00:00",
+                "headline": "Suðaustan stormur",
+                "language": "is-IS",
+                "onset": "2026-11-25T18:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Vindur",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://www.vedur.is/#spasvaedi=mi"
+              },
+              {
+                "area": {
+                  "areaDesc": "Central highlands - Uninhabited part of Iceland",
+                  "geocode": {
+                    "value": "Central highlands - Uninhabited part of Iceland",
+                    "valueName": "Forecast Region"
+                  },
+                  "polygon": "63.55,-19.43 63.88,-19.56 64,-19.74 64.21,-19.72 64.37,-20.18 64.39,-20.61 64.56,-20.97 64.64,-20.99 64.8,-20.61 65,-20.2 65.09,-19.86 65.25,-18.6 65.42,-17.12 65.55,-16.82 65.53,-16.45 65.54,-15.65 64.79,-14.59 64.59,-14.77 64.4,-15.8 64.3,-16.71 64.26,-17.82 64.19,-18.04 63.54,-18.77 63.53,-19.1 63.55,-19.43"
+                },
+                "category": "Met",
+                "certainty": "Likely",
+                "contact": "forecaster@vedur.is",
+                "description": "Southeast severe gale, 18-25 m/s with strong windgusts. Snow, sleet or rain is also expected with limited visibility. Hazardous traveling conditions.",
+                "event": "Weather Warning: Wind",
+                "eventCode": {
+                  "value": "Wind",
+                  "valueName": "alertType"
+                },
+                "expires": "2026-11-25T23:00:00-00:00",
+                "headline": "Southeast severe gale",
+                "language": "en-US",
+                "onset": "2026-11-25T18:00:00-00:00",
+                "parameter": {
+                  "value": "Yellow",
+                  "valueName": "Color"
+                },
+                "resource": {
+                  "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+                  "mimeType": "image/png",
+                  "resourceDesc": "Icon: Wind",
+                  "size": "17296",
+                  "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+                },
+                "responseType": "Assess",
+                "senderName": "IMO - Meteorologist on duty",
+                "severity": "Moderate",
+                "urgency": "Future",
+                "web": "http://en.vedur.is/#forec_area=mi"
+              }
+            ],
+            "msgType": "Update",
+            "scope": "Public",
+            "sender": "IMO-Icelandic_Met_Office",
+            "sent": "2026-11-24T22:26:04-00:00",
+            "status": "Actual",
+            "references": "IMO-Icelandic_Met_Office,is-IMO-d3304f7d-3fdb-4f4e-84dc-33c4bb4ae115,2026-11-24T14:40:14-00:00"
+          }
+        }
+      }
+    ]
+  },
+  "short_update": {
+    "request_id": 44472,
+    "url": "https://api.vedur.is/cap/capbroker/sender/IMO-Icelandic_Met_Office/identifier/is-IMO-3c20ae99-58d1-401e-b904-66d43ff0ffca/sent/2026-11-24T21%3A24%3A32-00%3A00/json",
+    "received_utc": "2026-11-24T22:19:32.645230+00:00",
+    "sha256": "3bfb3fcd6091b59351c9869a4f18fbe78e72832999c6b3c73d193e3031c47de3",
+    "body": {
+      "alert": {
+        "@xmlns": "urn:oasis:names:tc:emergency:cap:1.2",
+        "identifier": "is-IMO-3c20ae99-58d1-401e-b904-66d43ff0ffca",
+        "info": [
+          {
+            "area": {
+              "areaDesc": "Breiðafjörður",
+              "geocode": {
+                "value": "Breiðafjörður",
+                "valueName": "Spásvæði"
+              },
+              "polygon": "64.89,-22.81 64.82,-24.03 64.91,-24.06 65.14,-22.62 65.44,-22.46 65.37,-24.13 65.5,-24.58 65.81,-24.11 65.71,-24.01 65.59,-23.65 65.6,-23.39 65.65,-23.01 65.69,-22.54 65.7,-22 65.42,-21.57 64.92,-21.5 64.89,-22.81"
+            },
+            "category": "Met",
+            "certainty": "Likely",
+            "contact": "forecaster@vedur.is",
+            "description": "Hvassviðri eða stormur, 15-23 m/s á Snæfellsnesi. Búast má við mjög snörpum vindhviðum við fjöll á svæðinu, staðbundi yfir 30 m/s, sem getur verið varasamt fyrir ökutæki sem taka á sig mikinn vind.",
+            "event": "Veðurviðvörun: Vindur",
+            "eventCode": {
+              "value": "Wind",
+              "valueName": "alertType"
+            },
+            "expires": "2026-11-24T21:27:00-00:00",
+            "headline": "Hvassviðri eða stormur",
+            "language": "is-IS",
+            "onset": "2026-11-24T21:26:00-00:00",
+            "parameter": {
+              "value": "Yellow",
+              "valueName": "Color"
+            },
+            "resource": {
+              "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+              "mimeType": "image/png",
+              "resourceDesc": "Icon: Vindur",
+              "size": "17296",
+              "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+            },
+            "responseType": "Assess",
+            "senderName": "IMO - Meteorologist on duty",
+            "severity": "Moderate",
+            "urgency": "Future",
+            "web": "http://www.vedur.is/#spasvaedi=br"
+          },
+          {
+            "area": {
+              "areaDesc": "Breidafjordur - Westnorthwest Iceland",
+              "geocode": {
+                "value": "Breidafjordur - Westnorthwest Iceland",
+                "valueName": "Forecast Region"
+              },
+              "polygon": "64.89,-22.81 64.82,-24.03 64.91,-24.06 65.14,-22.62 65.44,-22.46 65.37,-24.13 65.5,-24.58 65.81,-24.11 65.71,-24.01 65.59,-23.65 65.6,-23.39 65.65,-23.01 65.69,-22.54 65.7,-22 65.42,-21.57 64.92,-21.5 64.89,-22.81"
+            },
+            "category": "Met",
+            "certainty": "Likely",
+            "contact": "forecaster@vedur.is",
+            "description": "Gale or severe gale expected with sustained wind speed 15-23 m/s in Snæfellsnes. Strong wind gust expected near mountains in the area which may exceed 30 m/s that can be hazardous for vehicles that are sensitive to wind.",
+            "event": "Weather Warning: Wind",
+            "eventCode": {
+              "value": "Wind",
+              "valueName": "alertType"
+            },
+            "expires": "2026-11-24T21:27:00-00:00",
+            "headline": "Gale or severe gale",
+            "language": "en-US",
+            "onset": "2026-11-24T21:26:00-00:00",
+            "parameter": {
+              "value": "Yellow",
+              "valueName": "Color"
+            },
+            "resource": {
+              "digest": "1c8015126336af265ec36ef202e91611f9cfd7a7",
+              "mimeType": "image/png",
+              "resourceDesc": "Icon: Wind",
+              "size": "17296",
+              "uri": "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+            },
+            "responseType": "Assess",
+            "senderName": "IMO - Meteorologist on duty",
+            "severity": "Moderate",
+            "urgency": "Future",
+            "web": "http://en.vedur.is/#forec_area=br"
+          }
+        ],
+        "msgType": "Update",
+        "scope": "Public",
+        "sender": "IMO-Icelandic_Met_Office",
+        "sent": "2026-11-24T21:24:32-00:00",
+        "status": "Actual",
+        "references": "IMO-Icelandic_Met_Office,is-IMO-fad54f63-6a06-4839-ad68-cfe4a6e2022d,2026-11-24T14:37:51-00:00"
+      }
+    }
+  }
+}

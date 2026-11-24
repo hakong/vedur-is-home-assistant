@@ -359,6 +359,11 @@ are available as an opt-in fixed-station sensor. They expire from the original
 report time and never substitute for a forecast or an AWS measurement.
 Forecast gusts are out of scope; no deployment.
 
+November 24 evening: [CAP follow-up](CAP_PILOT.md#november-24-25-wind-warnings)
+verified the Central Highlands bulletin against live, disposable HA and now
+replays actual revisions and a one-minute Update offline. Revisit the live
+November 25 capture after expiry. No production or alert delivery changes.
+
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),
 [hourly parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/hour/latest&locale=en),

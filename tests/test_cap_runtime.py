@@ -27,6 +27,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 CAPTURE = json.loads((ROOT / "tests/fixtures/cap-pilot-20261113.json").read_text())
 CAPTURE_TIME = datetime.fromisoformat(CAPTURE["index"]["received_utc"]).timestamp()
+NOVEMBER_24 = json.loads((ROOT / "tests/fixtures/cap-20261124.json").read_text())
 
 
 def ref(payload):
@@ -214,6 +215,81 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             self.state("active").state, "0", "Old identity must not revive"
         )
+
+    async def test_captured_november_24_revisions_and_next_day_boundaries(self):
+        def at(stamp):
+            new = datetime.fromisoformat(stamp).timestamp()
+            self.mono += new - self.wall
+            self.wall = new
+
+        def snapshot(label):
+            capture = NOVEMBER_24[label]
+            self.install(*(message["body"] for message in capture["messages"]))
+            self.index = capture["index"]["body"]
+            at(capture["index"]["received_utc"])
+
+        snapshot("initial")
+        await self.setup_cap()
+        self.assertEqual(self.state("active").state, "0")
+        self.assertEqual(self.state("upcoming").state, "4")
+
+        snapshot("revised")
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "0")
+        self.assertEqual(self.state("upcoming").state, "1")
+        [warning] = self.state("upcoming").attributes["alerts"]
+        self.assertEqual(warning["headline"], "Southeast severe gale")
+        self.assertEqual(
+            warning["parameter"], {"valueName": "Color", "value": "Yellow"}
+        )
+        self.assertEqual(
+            warning["areas"][0]["areaDesc"],
+            "Central highlands - Uninhabited part of Iceland",
+        )
+        self.assertEqual(warning["message_type"], "Update")
+        self.assertEqual(warning["onset"], "2026-11-25T18:00:00+00:00")
+        self.assertEqual(warning["expires"], "2026-11-25T23:00:00+00:00")
+
+        # Synthetic fresh polls of the unchanged bulletin at the real boundaries.
+        at("2026-11-25T17:59:59+00:00")
+        await self.fetch()
+        prior = len(self.requests)
+        at(warning["onset"])
+        self.coordinator._tick()
+        self.assertEqual(self.state("active").state, "1")
+        self.assertEqual(self.state("upcoming").state, "0")
+        self.assertEqual(len(self.requests), prior)
+
+        at("2026-11-25T22:59:59+00:00")
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "1")
+        prior = len(self.requests)
+        at(warning["expires"])
+        self.coordinator._tick()
+        self.assertEqual(self.state("active").state, "0")
+        self.assertEqual(self.state("upcoming").state, "0")
+        self.assertEqual(self.state("feed_status").state, "current")
+        self.assertEqual(len(self.requests), prior)
+
+    async def test_captured_one_minute_update_transitions_without_extra_poll(self):
+        # The collector saved the detail, not an index sample inside its minute.
+        self.install(NOVEMBER_24["short_update"]["body"])
+        self.wall = datetime.fromisoformat("2026-11-24T21:25:59+00:00").timestamp()
+        await self.setup_cap("is")
+        self.assertEqual(self.state("upcoming").state, "1")
+        prior = len(self.requests)
+        self.wall += 1
+        self.mono += 1
+        self.coordinator._tick()
+        self.assertEqual(self.state("active").state, "1")
+        [warning] = self.state("active").attributes["alerts"]
+        self.assertEqual(warning["areas"][0]["areaDesc"], "Breiðafjörður")
+        self.assertEqual(warning["language"], "is-IS")
+        self.wall += 60
+        self.mono += 60
+        self.coordinator._tick()
+        self.assertEqual(self.state("active").state, "0")
+        self.assertEqual(len(self.requests), prior)
 
     async def test_synthetic_cancel_and_test_cancel_do_not_conflate(self):
         original = synthetic()

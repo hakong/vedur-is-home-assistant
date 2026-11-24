@@ -7,8 +7,8 @@ the research collector are unchanged.
 
 ## What users see
 
-Add the integration, choose **Iceland weather alerts (CAP)**, then English or
-Icelandic. The existing temperature pilot can coexist with this entry.
+Add the integration, choose **Iceland weather alerts**, then English or
+Icelandic. The other Vedur services can coexist with this entry.
 
 | Entity | Meaning |
 | --- | --- |
@@ -86,6 +86,30 @@ expiry across these captures. Of 4,028 active-index polls, 3,071 returned empty
 HTTP 204, 925 had all details already archived, 31 had details collected only
 after receipt, and one failed. The later captures establish message shape, not
 what a live client already knew at the earlier index fetch.
+
+### November 24-25 wind warnings
+
+The [new fixture](../tests/fixtures/cap-20261124.json) preserves the captured
+14:43 UTC index with four upcoming warnings and the 22:28 index with one
+revised Central Highlands warning. The latter is Yellow, with onset November
+25 at 18:00 UTC and expiry at 23:00 UTC. Separate archive detail request
+44472 records a Breiðafjörður Update that was valid only from 21:26 to 21:27
+UTC on November 24. It superseded a next-day warning; we do not infer a
+CAP Cancel or claim that an index poll saw that one-minute active window.
+
+The archived-reply regression checks both valid-time boundaries with a
+controlled HA clock, and checks that the short-lived Update can become active
+then expire without another poll. These transitions are simulated, not live.
+On HA 2026.11.0 all 25 CAP runtime tests passed. At 23:05 UTC a disposable
+live run made one official index and one detail request and showed 0 active,
+1 upcoming and a current feed, with the original times and bulletin ID.
+
+A one-time CAP-only live run is planned for November 25, 17:45-23:15 UTC,
+using `research.live_pilot --cap-only` and the regular polling budget. The
+evidence is saved under ignored `data/2026-11-25-cap-validation/`, including
+both official replies and HA states. Check the actual update/onset/expiry
+sequence after completion; the provider may revise or withdraw the warning.
+The collector and production install are not part of this run.
 
 A regression replays a captured Update and predecessor, then simulates the
 index listing only the predecessor after an HA entry reload. The predecessor
