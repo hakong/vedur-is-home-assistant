@@ -1,4 +1,4 @@
-"""Forecast points in Celsius, percent, m/s, degrees and interval mm, not observations."""
+"""Forecast points in Celsius, percent, hPa, m/s, degrees and interval mm."""
 
 import json
 from dataclasses import dataclass
@@ -14,6 +14,7 @@ CHECK_SECONDS = 60 * 60
 NEAR_TERM_SECONDS = 60 * 60 + 120
 MAX_ROWS = 2000
 MAX_REFERENCE_POINTS = 2 * MAX_ROWS
+# Explicit website icons, including codes restored from the issue #5 fix.
 CONDITIONS = {
     "ClearSky": "sunny",
     "ClearSkyNight": "clear-night",
@@ -24,6 +25,8 @@ CONDITIONS = {
     "Overcast": "cloudy",
     "LightRain": "rainy",
     "Rain": "rainy",
+    "LightRainShowers": "rainy",
+    "LightRainShowersNight": "rainy",
     "RainShowers": "rainy",
     "RainShowersNight": "rainy",
     "LightSleet": "snowy-rainy",
@@ -34,6 +37,20 @@ CONDITIONS = {
     "Snow": "snowy",
     "SnowShowers": "snowy",
     "SnowShowersNight": "snowy",
+    "Storm": "windy",
+    "DustDevil": "exceptional",
+    "DustStorm": "exceptional",
+    "BlowingSnow": "snowy",
+    "Fog": "fog",
+    "FogDrizzle": "fog",
+    "FogMist": "fog",
+    "LightDrizzle": "rainy",
+    "Drizzle": "rainy",
+    "FreezingRain": "rainy",
+    "Hail": "hail",
+    "HailNight": "hail",
+    "LightThunder": "lightning",
+    "Thunder": "lightning",
 }
 
 
@@ -94,6 +111,7 @@ class ForecastPoint:
     temperature: ForecastValue
     dew_point: ForecastValue
     humidity: ForecastValue
+    pressure: ForecastValue
     wind_speed: ForecastValue
     wind_direction: ForecastValue
     condition: ForecastValue
@@ -109,6 +127,7 @@ class ForecastPoint:
                     "temperature",
                     "dew_point",
                     "humidity",
+                    "pressure",
                     "wind_speed",
                     "wind_direction",
                     "condition",
@@ -173,6 +192,7 @@ def _point(row, stamp, previous):
         _value(row, "temperature", -273.15),
         _value(row, "dewPoint", -273.15),
         _value(row, "humidity", 0, 100),
+        _value(row, "pressure", 1),
         speed,
         direction,
         condition,

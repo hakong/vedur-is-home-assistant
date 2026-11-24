@@ -105,6 +105,60 @@ synthetic time progression and unchanged weather replies, not claimed as a
 captured provider incident. The [core review](CORE_READINESS.md) tracks coverage
 and release gates. Observed rain remains [deferred](OBSERVED_PRECIPITATION_FINAL.md).
 
+## Pressure, gust and condition follow-up
+
+November 24. The [station forecast page](https://www.vedur.is/en/vedur/spar/1474/)
+ships a chart label for pressure in hPa, and its chart uses the response's
+`pressure` at each point's valid time without scaling. The field is present
+on both reviewed models (1,576,003 points in the November 1-15 inventory).
+For example, [the post-launch capture](../tests/fixtures/post-launch-forecast.json)
+reports `1002` at 23:00 UTC on November 22 for station 1474. The integration
+now returns it as native forecast pressure and lets HA convert units. The
+chart does not specify the reference level; do not label it station or
+sea-level pressure, or populate current pressure from it.
+
+No gust field appeared in the 1,576,003-point inventory or in 216 distinct
+post-launch chart bodies for the four supported forecast locations (25,436
+rows, campaign requests through 35215). Measured gust remains available
+from the official ten-minute observations. Wind speed is not a forecast gust.
+
+The legacy issue #5 fix (`5c57eed`) is the regression baseline. All 35 exact
+website icon mappings are preserved, including light showers, drizzle,
+fog, hail, thunder, and the provider's wind-only `Storm` icon (Icelandic:
+`Rok`). Explicit day/night codes remain authoritative. No fixed-hour
+rule, substring guessing, XML fallback, or default to `exceptional` for
+unknown codes. Real dust icons map to `exceptional` as before.
+
+Verification: 429 offline tests on HA 2026.11.0 and 101 focused tests on
+2026.10.0 passed. All 53,760 pre-launch polls kept the same per-station
+availability counts; the 2,320-poll post-launch replay still reproduced the
+35 content-expired samples and their recovery. Pressure alone can renew the
+cache only if a published hourly point changes.
+
+**Observed condition:** the six supported stations with website latest rows
+through request 35215 all had null icons; the other two returned no usable
+website rows. Real icons appeared at 1, 178 and 293, but their source times
+are not reliably identified by `observationTime`. For [station 1](https://www.vedur.is/api/observations/latest/?stationId=1):
+
+| Archive request | Source time (UTC) | Reported condition |
+| --- | --- | --- |
+| 28391 (official SYNOP) | Nov 24 06:00 | `w: 80`, slight rain showers |
+| 28546 (website latest) | 06:00 | `LightRainShowersNight` |
+| 28816 (website latest) | 06:10 | `LightRainShowersNight` |
+| 29544 (website latest) | 07:00 | `LightRainShowersNight` |
+| 29804 (website latest) | 07:10 | `null` |
+
+This is consistent with carrying forward the 06:00 report, not with an
+independently timestamped condition at 07:00. Evaluate a separate SYNOP
+observation using its own station ID, code, and original time. Never alias it
+to a nearby AWS instrument or use a forecast icon as a measured condition.
+The captured SYNOP codes also include rain in the preceding hour (`21`)
+and precipitation visible nearby (`15`/`16`). None says it is raining at
+the station now. In the November 1-15 archive, non-null `w` appeared at 69
+of 112 report times for station 1, 32 of 112 for 178 and 28 of 71 for 293.
+None of those IDs is an admitted AWS station. A SYNOP condition must
+therefore be a separate product, with its own availability and age.
+
 ## Post-launch expiry
 
 November 23, 12:36 UTC snapshot: 2,320 chart polls across 40 locations. The

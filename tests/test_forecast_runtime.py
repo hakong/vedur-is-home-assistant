@@ -155,6 +155,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.setup_entry()
         self.assertEqual(self.state().state, "unknown")
         self.assertNotIn("temperature", self.state().attributes)
+        self.assertNotIn("pressure", self.state().attributes)
         self.assertEqual(self.state().attributes["data_kind"], "forecast_only")
         self.assertIsNone(self.state().attributes["model_issue_time"])
         self.assertEqual(self.requests, [{"stationId": "1470"}])
@@ -165,7 +166,9 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[1]["temperature"], 9)
         self.assertEqual(rows[1]["condition"], "rainy")
         self.assertEqual(rows[1]["datetime"], "2026-11-02T01:00:00+00:00")
-        self.assertNotIn("pressure", rows[1])
+        self.assertEqual(rows[1]["pressure"], 1026)
+        self.assertEqual(self.state().attributes["pressure_unit"], "hPa")
+        self.assertNotIn("wind_gust_speed", rows[1])
         self.assertNotIn("precipitation_probability", rows[1])
         self.assertIn("preceding hour", self.state().attributes["precipitation_period"])
         for kind in ("daily", "twice_daily"):
@@ -185,6 +188,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[0]["datetime"], "2026-11-22T23:00:00+00:00")
         self.assertEqual(rows[0]["condition"], "rainy")
         self.assertEqual(rows[0]["temperature"], 6)
+        self.assertEqual(rows[0]["pressure"], 1002)
         self.assertNotIn("precipitation", rows[0])
         self.assertEqual(rows[1]["datetime"], "2026-11-23T00:00:00+00:00")
         self.assertEqual(rows[1]["precipitation"], 3.3)
@@ -311,10 +315,13 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 "temperature_unit": "°F",
                 "wind_speed_unit": "m/s",
                 "precipitation_unit": "in",
+                "pressure_unit": "kPa",
             },
         )
         await self.hass.async_block_till_done()
         rows = await self.forecasts()
+        self.assertAlmostEqual(rows[1]["pressure"], 102.6)
+        self.assertEqual(self.state().attributes["pressure_unit"], "kPa")
         # HA defaults to whole-degree precision for Fahrenheit weather forecasts.
         self.assertEqual(rows[1]["temperature"], 48)
         self.assertEqual(rows[1]["wind_speed"], 6)

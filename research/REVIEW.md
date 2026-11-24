@@ -345,8 +345,14 @@ measurements as new; two moved locations recovered by the next sample.
 November 24 setup follow-up: [real-browser acceptance](RELEASE_READINESS.md#9f-setup-and-reconfiguration)
 covers clean setup and reconfiguration. Overrides apply in place, preserving
 eligible readings and entity IDs. User-facing wording is production-ready;
-Blönduvirkjun remains observation-only. Next: define migration and distribution
-checks for the bounded release. No production changes.
+Blönduvirkjun remains observation-only. No production changes.
+
+November 24 core follow-up: the rewrite will be a fresh install, not a migration.
+[Forecast pressure and condition review](FORECAST_HORIZON.md#pressure-gust-and-condition-follow-up)
+adds hourly pressure and restores the older exact website icon mappings. The
+archive shows carried-forward observation icons with newer AWS timestamps.
+Next: evaluate observed conditions using the original SYNOP time. No new runtime
+source, guessed gust, or production deployment.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),

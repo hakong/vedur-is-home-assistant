@@ -9,7 +9,7 @@ A fresh four-week archive adds later samples of completed detail hours.
 November 24: [core readiness](research/CORE_READINESS.md) and the [six-hour
 isolated live audit](research/RELEASE_READINESS.md#9d-sustained-isolated-pilot)
 are complete for the bounded scope. [Browser setup and reconfiguration](research/RELEASE_READINESS.md#9f-setup-and-reconfiguration)
-also pass. Migration and packaging are still open.
+also pass. The rewrite will use a fresh install; packaging remains open.
 
 Current direction (November 17): defer further UI work and return to milestones
 2-7. First broaden observation evidence/admission, then examine the full forecast
@@ -48,6 +48,10 @@ Fewer APIs and less field-level mixing are promising hypotheses to evaluate, not
 instructions to disregard contrary evidence.
 
 ## User direction and delegated decisions
+
+November 24: treat the rewrite as uninstall and reinstall. Do not implement a
+migration tool or endanger the existing installation. Prioritise verified
+observations and forecasts over preserving old entity mappings.
 
 Confirmed November 13, 2026:
 
@@ -394,8 +398,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next gate: define the transition and distribution checks for the bounded release
-scope. Eight observation stations and four forecast locations are supported.
+Next core work: validate original observation times for observed conditions.
+Eight observation stations and four forecast locations are supported.
 Slower-station retention remains deferred; never learn longer expiry from
 outages. Further UI development remains deferred. Investigate provider daily
 summaries before deriving ours; observed precipitation also remains deferred.

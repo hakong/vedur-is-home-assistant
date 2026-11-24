@@ -70,7 +70,7 @@ class ForecastParserTests(unittest.TestCase):
         self.assertEqual(point.condition.raw, "LightRain")
         self.assertIsNone(point.precipitation.value)
         self.assertEqual(point.precipitation.status, "no_previous_point")
-        self.assertFalse(hasattr(point, "pressure"))
+        self.assertEqual(point.pressure.value, 1025)
 
     def test_captured_model_boundary_retains_spacing_and_null(self):
         rows = EXAMPLES["model_boundary"]["rows"]["nextDays"]
@@ -110,17 +110,45 @@ class ForecastParserTests(unittest.TestCase):
             "clear-night": ["ClearSkyNight"],
             "partlycloudy": ["PartlyCloudy", "PartlyCloudyNight"],
             "cloudy": ["Cloudy", "CloudyNight", "Overcast"],
-            "rainy": ["LightRain", "Rain", "RainShowers", "RainShowersNight"],
-            "snowy": ["LightSnow", "Snow", "SnowShowers", "SnowShowersNight"],
+            "rainy": [
+                "LightRain",
+                "Rain",
+                "RainShowers",
+                "RainShowersNight",
+                "LightRainShowers",
+                "LightRainShowersNight",
+                "LightDrizzle",
+                "Drizzle",
+                "FreezingRain",
+            ],
+            "snowy": [
+                "LightSnow",
+                "Snow",
+                "SnowShowers",
+                "SnowShowersNight",
+                "BlowingSnow",
+            ],
             "snowy-rainy": ["LightSleet", "Sleet", "SleetShowers", "SleetShowersNight"],
+            "windy": ["Storm"],
+            "exceptional": ["DustDevil", "DustStorm"],
+            "fog": ["Fog", "FogDrizzle", "FogMist"],
+            "hail": ["Hail", "HailNight"],
+            "lightning": ["LightThunder", "Thunder"],
         }
-        self.assertEqual(len(CONDITIONS), 19)
+        self.assertEqual(
+            CONDITIONS,
+            {
+                code: condition
+                for condition, codes in expected.items()
+                for code in codes
+            },
+        )
         row = captured("rain_icon_zero_amount")
         for condition, codes in expected.items():
             for code in codes:
                 point = parse_forecast(payload({**row, "icon": code}), 1474).points[0]
                 self.assertEqual(point.condition.value, condition)
-        for code in ("Storm", "Clear sky", "clearsky", "HeavyRain", "Overcast "):
+        for code in ("Stormy", "Clear sky", "clearsky", "HeavyRain", "Overcast "):
             point = parse_forecast(
                 payload({**row, "icon": code, "windSpeed": 50}), 1474
             ).points[0]
@@ -163,6 +191,27 @@ class ForecastParserTests(unittest.TestCase):
         self.assertEqual(point.dew_point.value, 8)
         self.assertEqual(point.condition.value, "rainy")
 
+    def test_pressure_missing_or_invalid_does_not_change_other_fields(self):
+        row = captured("rain_icon_zero_amount")
+        for raw, status in (
+            (None, "null"),
+            (True, "invalid"),
+            ("1025", "invalid"),
+            (0, "out_of_range"),
+            (-1, "out_of_range"),
+        ):
+            with self.subTest(raw=raw):
+                point = parse_forecast(payload({**row, "pressure": raw}), 1474).points[
+                    0
+                ]
+                self.assertEqual(point.pressure.status, status)
+                self.assertIsNone(point.pressure.value)
+                self.assertEqual(point.temperature.value, 9)
+        del row["pressure"]
+        self.assertEqual(
+            parse_forecast(payload(row), 1474).points[0].pressure.status, "missing"
+        )
+
     def test_bearing_requires_positive_same_point_wind(self):
         row = captured("rain_icon_zero_amount")
         for speed in (None, 0, -1, "2"):
@@ -176,7 +225,7 @@ class ForecastParserTests(unittest.TestCase):
             ).points[0]
             self.assertEqual(result.wind_direction.value, bearing)
 
-    def test_conflicts_include_deferred_fields_and_boolean_number_distinction(self):
+    def test_conflicts_include_pressure_and_boolean_number_distinction(self):
         for key, value in (
             ("model", "other"),
             ("temperature", None),
@@ -322,12 +371,21 @@ class ForecastCacheTests(unittest.TestCase):
         self.update()
         data = copy.deepcopy(self.data)
         for row in data["today"]:
-            row["pressure"] = 999
+            row["maxWindGust"] = 22  # Synthetic, not a confirmed forecast field.
         data["today"][0]["precipitation"] = 42
         data["today"][0]["temperature"] = 15
         self.update(data, seconds=3900, sequence=1)
         self.assertEqual(self.view(3900).content_changed_at, START)
         self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
+
+    def test_pressure_only_hourly_revision_counts_as_changed_content(self):
+        self.update()
+        data = copy.deepcopy(self.data)
+        data["today"][1]["pressure"] += 1
+        self.update(data, seconds=900, sequence=1)
+        self.assertEqual(
+            self.view(900).content_changed_at, START + timedelta(seconds=900)
+        )
 
     def test_future_horizon_extension_allows_recovery(self):
         self.update()

@@ -22,7 +22,7 @@ forecast admission still separate (five stations).
 | Browser/cards | Stock cards, setup and station changes checked in disposable desktop/mobile-width Chromium | Native companion apps and expanded diagnostics still need acceptance |
 | Live validation | Six-hour isolated run passed the bounded raw-to-HA audit | No live incident or active CAP warning occurred in this run; persistent pilot changes require approval |
 | Compatibility/package | 427 offline tests pass on HA 2026.10.0 and 2026.11.0 | Packaging checks, CI, branding and licensing before distribution |
-| Migration/rollback | Legacy entry rejected; offline restore from the previous tag preserves renamed IDs and Recorder history | No in-place HACS migration or production backup restore tested |
+| Fresh install | Legacy entries rejected without rewriting them; offline rollback verified | No in-place migration planned |
 | Privacy/attribution | Unofficial notice retained; location coordinates not stored/exposed by these entities | Selected station and source entity IDs reveal approximate location; redact any future exported diagnostics |
 
 ## 9A: presentation and units
@@ -113,18 +113,10 @@ All 419 offline tests pass on both HA 2026.10.0 and 2026.11.0.
 Current development metadata is not a release. Branding/rights, licensing and
 distribution CI remain open; see [HACS requirements](https://www.hacs.xyz/docs/publish/integration/).
 
-**Rollback:** Do not install this branch over the legacy release. Both use the
-same domain but different registry identities and semantics (legacy `weather.home`
-includes current conditions; the rewrite's weather entity is forecast-only).
-Protect the HA configuration, registries, dashboards, and recorder database in a
-[verified backup](https://www.home-assistant.io/common-tasks/general/backups/)
-and retain the exact previous integration release. A future migration must test
-identity mappings for each source/field and leave existing history alone where
-meaning changes. To roll back after a real trial, restore the matching earlier
-integration and config/database snapshot together, then check the original
-entity IDs, dashboard references and recorder queries. A synthetic storage test
-and the [offline rollback drill](#9e-tagged-rollback-drill) exercise this
-boundary without touching production.
+**Fresh install:** Remove the previous Vedur entry before setting up the rewrite.
+The rewrite does not convert or delete legacy entries. To roll back, restore
+the previous release and its matching backup. The [offline drill](#9e-tagged-rollback-drill)
+verified that boundary without touching production.
 
 ## 9D: sustained isolated pilot
 
@@ -157,8 +149,8 @@ expiry, or warning event occurred; the isolated regression suite covers these
 cases. This run does not establish national coverage or an uptime guarantee.
 All 425 tests passed on offline HA 2026.11.0 after the checker changes.
 
-Distribution and in-place migration remain unvalidated. Persistent deployment,
-production changes and release require explicit approval.
+Distribution is still pending. Production changes and release require explicit
+approval.
 
 ## 9E: tagged rollback drill
 
@@ -207,5 +199,5 @@ Its observations remain supported. Four forecast locations remain selectable.
 
 Run the disposable browser fixture described in 9B with `--setup` and then
 `python -m tests.browser_setup_acceptance`. Keep screenshots and the setup
-summary under ignored `data/browser-acceptance/`. Migration and packaging are
-the next release gates.
+summary under ignored `data/browser-acceptance/`. Packaging is the remaining
+release gate; the rewrite has no automatic migration.

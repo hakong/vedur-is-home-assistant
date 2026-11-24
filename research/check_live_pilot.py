@@ -30,9 +30,17 @@ CONDITIONS = {
         "clear-night": "ClearSkyNight",
         "partlycloudy": "PartlyCloudy PartlyCloudyNight",
         "cloudy": "Cloudy CloudyNight Overcast",
-        "rainy": "LightRain Rain RainShowers RainShowersNight",
+        "rainy": (
+            "LightRain Rain RainShowers RainShowersNight LightRainShowers "
+            "LightRainShowersNight LightDrizzle Drizzle FreezingRain"
+        ),
         "snowy-rainy": "LightSleet Sleet SleetShowers SleetShowersNight",
-        "snowy": "LightSnow Snow SnowShowers SnowShowersNight",
+        "snowy": "LightSnow Snow SnowShowers SnowShowersNight BlowingSnow",
+        "windy": "Storm",
+        "exceptional": "DustDevil DustStorm",
+        "fog": "Fog FogDrizzle FogMist",
+        "hail": "Hail HailNight",
+        "lightning": "LightThunder Thunder",
     }.items()
     for icon in icons.split()
 }

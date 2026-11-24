@@ -1,7 +1,12 @@
 """Forecast-only weather entity: no invented current measurements or conditions."""
 
 from homeassistant.components.weather import WeatherEntity, WeatherEntityFeature
-from homeassistant.const import UnitOfLength, UnitOfSpeed, UnitOfTemperature
+from homeassistant.const import (
+    UnitOfLength,
+    UnitOfPressure,
+    UnitOfSpeed,
+    UnitOfTemperature,
+)
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
@@ -27,6 +32,7 @@ class StationForecast(WeatherEntity):
     _attr_should_poll = False
     _attr_supported_features = WeatherEntityFeature.FORECAST_HOURLY
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_pressure_unit = UnitOfPressure.HPA
     _attr_native_wind_speed_unit = UnitOfSpeed.METERS_PER_SECOND
     _attr_native_precipitation_unit = UnitOfLength.MILLIMETERS
     _attr_attribution = (
@@ -86,6 +92,7 @@ class StationForecast(WeatherEntity):
                 ("temperature", "native_temperature"),
                 ("dew_point", "native_dew_point"),
                 ("humidity", "humidity"),
+                ("pressure", "native_pressure"),
                 ("wind_speed", "native_wind_speed"),
                 ("wind_direction", "wind_bearing"),
                 ("condition", "condition"),
