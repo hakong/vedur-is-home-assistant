@@ -15,7 +15,8 @@ from .forecast_api import ForecastApi
 from .location import FORECASTS, OBSERVATIONS
 from .location_runtime import LocationRuntime, validate_entry
 from .station_runtime import StationRuntime
-from .stations import FORECAST_STATIONS, PILOT_STATIONS
+from .stations import FORECAST_STATIONS, PILOT_STATIONS, SYNOP_STATIONS
+from .synop import SYNOP
 
 PLATFORMS = [Platform.SENSOR]
 
@@ -62,6 +63,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await runtime.stop()
             raise
         return True
+    if "synop" in entry.data:
+        station_id = entry.data.get("station_id")
+        if (
+            set(entry.data) != {"synop", "station_id"}
+            or type(entry.data["synop"]) is not int
+            or entry.data["synop"] != 1
+            or type(station_id) is not int
+            or station_id not in SYNOP_STATIONS
+        ):
+            raise ConfigEntryError("Invalid observed weather settings")
+        return await _setup_station(hass, entry, SYNOP, station_id, PLATFORMS)
     if "forecast_pilot" in entry.data:
         if (
             set(entry.data) != {"forecast_pilot", "station_id"}

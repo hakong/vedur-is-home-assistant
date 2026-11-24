@@ -18,6 +18,13 @@ FORECAST_STATIONS = {
     **{sid: PILOT_STATIONS[sid] for sid in (1474, 31475, 3470)},
 }
 
+# Separate reports at these IDs; never treated as aliases for AWS instruments.
+SYNOP_STATIONS = {
+    1: "Reykjavík (1)",
+    178: "Stykkishólmur (178)",
+    293: "Litla-Ávík (293)",
+}
+
 # Reviewed public coordinates from research/stations.json; not a national catalogue.
 STATION_LOCATIONS = {
     1470: (64.1288375854, -21.9082202911),

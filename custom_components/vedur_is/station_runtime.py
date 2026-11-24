@@ -9,7 +9,8 @@ from .coordinator import RequestGate, TemperatureCoordinator
 from .forecast import ForecastCache
 from .forecast_coordinator import ForecastCoordinator
 from .location import FORECASTS, OBSERVATIONS
-from .stations import FORECAST_STATIONS, PILOT_STATIONS
+from .stations import FORECAST_STATIONS, PILOT_STATIONS, SYNOP_STATIONS
+from .synop import SYNOP
 from .temperature import FIELDS, MeasurementState
 
 
@@ -62,7 +63,11 @@ class StationRuntime:
         return self.hass.async_create_background_task(coro, name, eager_start=False)
 
     async def acquire(self, product, station_id):
-        catalogue = {OBSERVATIONS: PILOT_STATIONS, FORECASTS: FORECAST_STATIONS}
+        catalogue = {
+            OBSERVATIONS: PILOT_STATIONS,
+            FORECASTS: FORECAST_STATIONS,
+            SYNOP: SYNOP_STATIONS,
+        }
         if (
             product not in catalogue
             or type(station_id) is not int
@@ -80,14 +85,23 @@ class StationRuntime:
                 continue
             if slot is None:
                 gate = self._gates.setdefault(key, RequestGate())
-                if product == OBSERVATIONS:
-                    states = self._observation_states.get(station_id)
+                if product != FORECASTS:
+                    is_synop = product == SYNOP
+                    fields = ("condition",) if is_synop else FIELDS
+                    states = self._observation_states.get(key)
                     if states is None:
-                        states = self._observation_states[station_id] = {
-                            field: MeasurementState() for field in FIELDS
+                        states = self._observation_states[key] = {
+                            field: MeasurementState() for field in fields
                         }
                     coordinator = TemperatureCoordinator(
-                        self.hass, station_id, self.observation_api, gate, states
+                        self.hass,
+                        station_id,
+                        self.observation_api.present_weather
+                        if is_synop
+                        else self.observation_api.observations,
+                        gate,
+                        states,
+                        "condition" if is_synop else "temperature",
                     )
                 else:
                     cache = self._forecast_caches.get(station_id)
@@ -132,7 +146,7 @@ class StationRuntime:
             if key[0] == FORECASTS:
                 self._forecast_caches[key[1]].discard_response()
             else:
-                for state in self._observation_states[key[1]].values():
+                for state in self._observation_states[key].values():
                     state.discard_response()
         finally:
             if self._slots.get(key) is slot:

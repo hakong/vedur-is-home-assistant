@@ -10,8 +10,8 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 3 | Compare sources and dynamic-location feasibility | Done: study | [Separate products; no silent field filling](research/SOURCE_STRATEGY.md) |
 | 4 | Define HA entities, units and freshness behaviour | Done for pilot scope | [Initial temperature design](research/HA_PRESENTATION.md); extended in milestones 6–8, other fields deferred |
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
-| 6 | Expand validated basic observations | Eight-station runtime; 36-station replay complete | [Four additional stations, sparse fields, independent forecast admission and location regressions](research/STATION_ADMISSION.md); expiry unchanged |
-| 7 | Validate forecasts and precipitation separately | Hourly forecast pressure added; gust and observed conditions remain open | [Pressure, gust and condition evidence](research/FORECAST_HORIZON.md#pressure-gust-and-condition-follow-up); [observed rain comparison](research/RAIN_COMPARISON.md) |
+| 6 | Expand validated basic observations | Eight AWS stations and separate SYNOP conditions at three stations | [Station admission](research/STATION_ADMISSION.md); [SYNOP conditions](research/CORE_READINESS.md#synop-observed-conditions) |
+| 7 | Validate forecasts and precipitation separately | Hourly forecast pressure added; forecast gusts out of scope | [Forecast field evidence](research/FORECAST_HORIZON.md#pressure-gust-and-condition-follow-up); [observed rain comparison](research/RAIN_COMPARISON.md) |
 | 8 | Add dynamic locations and CAP alerts | Done: bounded backend pilot | [Location acceptance and lifecycle fixes](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); countrywide CAP; broader stations/geographic alerts deferred |
 | 9 | Validate fresh-install release | Live data, browser setup and offline rollback verified | [Release readiness](research/RELEASE_READINESS.md); no migration planned, distribution pending |
 

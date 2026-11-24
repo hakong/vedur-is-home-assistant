@@ -1,0 +1,31 @@
+{
+  "archive": "campaign-2026-11-22",
+  "job": "official_synop",
+  "note": "Selected unmodified fields from station 1; hash refers to the complete archived response.",
+  "showers": {
+    "request_id": 28391,
+    "sha256": "6e59ae295d5c36b5ecd7b86248cc261af4141b36d235c17832bf587cfef5f753",
+    "row": {
+      "station": 1,
+      "type": 1,
+      "time": "2026-11-24T06:00:00",
+      "created_time": "2026-11-24T06:03:00.172000",
+      "w": 80,
+      "w_txt_en": "Rain shower(s), slight",
+      "w1": 8
+    }
+  },
+  "nearby": {
+    "request_id": 31353,
+    "sha256": "272e50418b808c752255a9dbfa0942eceac0d1aaff3238b0563aa2725fc7ac31",
+    "row": {
+      "station": 1,
+      "type": 1,
+      "time": "2026-11-24T09:00:00",
+      "created_time": "2026-11-24T09:03:00.019000",
+      "w": 15,
+      "w_txt_en": "Precipitation within sight (reaching ground/sea, >5 km)",
+      "w1": 8
+    }
+  }
+}

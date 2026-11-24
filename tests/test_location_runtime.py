@@ -11,11 +11,12 @@ import json
 import tempfile
 import unittest
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
 from tests.test_forecast import HA_AVAILABLE, START, payload, synthetic
+from tests.test_synop import NEARBY, SHOWERS
 
 if HA_AVAILABLE:
     from aiohttp import ClientSession, web
@@ -31,6 +32,7 @@ if HA_AVAILABLE:
         PILOT_STATIONS,
         STATION_LOCATIONS,
     )
+    from custom_components.vedur_is.synop import SYNOP
 
 ROOT = Path(__file__).resolve().parents[1]
 BASIC = json.loads((ROOT / "tests/fixtures/basic-observations.json").read_text())
@@ -72,11 +74,13 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             for sid, item in ADMISSION["probe"]["metadata"].items()
         )
         self.entries = []
+        self.synop_rows = [copy.deepcopy(SHOWERS)]
         app = web.Application()
         app.router.add_get("/observations/aws/10min/latest", self.serve_observation)
         app.router.add_get("/forecast", self.serve_forecast)
         app.router.add_get("/stations/{sid}", self.serve_metadata)
         app.router.add_get("/capbroker/active/category/Met", self.serve_cap)
+        app.router.add_get("/observations/synop/latest", self.serve_synop)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", 0)
@@ -158,6 +162,10 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def serve_cap(self, _request):
         self.requests[("cap", "Met")] += 1
         return web.Response(status=204)
+
+    async def serve_synop(self, request):
+        sid = int(request.query["station_id"])
+        return await self.serve((SYNOP, sid), self.synop_rows)
 
     def put(self, source, sid=1474, state="not_home", **attrs):
         lat, lon = STATION_LOCATIONS[sid]
@@ -275,6 +283,69 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         for state in (temperature, weather, self.selection(entry)):
             self.assertNotIn("latitude", state.attributes)
             self.assertNotIn("longitude", state.attributes)
+
+    async def test_synop_uses_report_time_and_does_not_extend_old_condition(self):
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "present_weather"}
+        )
+        self.wall = datetime.fromisoformat("2026-11-24T06:05:00+00:00")
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"station_id": "1"}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        await self.hass.async_block_till_done()
+        entry = result["result"]
+        coordinator = entry.runtime_data
+        registry = er.async_get(self.hass)
+        condition = registry.async_get_entity_id(
+            "sensor", "vedur_is", "synop_1_present_weather"
+        )
+        status = registry.async_get_entity_id(
+            "sensor", "vedur_is", "synop_1_present_weather_status"
+        )
+        shown = self.hass.states.get(condition)
+        self.assertEqual(shown.state, "rainy")
+        self.assertEqual(
+            shown.attributes["observation_time"], "2026-11-24T06:00:00+00:00"
+        )
+        self.assertEqual(shown.attributes["expires_at"], "2026-11-24T06:30:00+00:00")
+        self.assertEqual(shown.attributes["weather_code"], 80)
+        self.assertEqual(shown.attributes["source_product"], SYNOP)
+        self.assertEqual(set(self.requests), {(SYNOP, 1)})
+        self.assertEqual(self.hass.states.async_entity_ids("weather"), [])
+
+        async def refresh():
+            coordinator.gate.next_allowed = 0
+            await coordinator.async_refresh()
+            await self.hass.async_block_till_done()
+
+        # A changed creation time is synthetic; weather's original time is unchanged.
+        self.synop_rows[0]["created_time"] = "2026-11-24T06:25:00"
+        self.wall += timedelta(minutes=25)
+        await refresh()
+        self.assertEqual(self.hass.states.get(condition).state, "unavailable")
+        diagnostic = self.hass.states.get(status)
+        self.assertEqual(diagnostic.state, "stale")
+        self.assertEqual(
+            diagnostic.attributes["observation_time"],
+            shown.attributes["observation_time"],
+        )
+        self.assertEqual(diagnostic.attributes["weather_code"], 80)
+
+        self.synop_rows = [NEARBY]
+        self.wall = datetime.fromisoformat("2026-11-24T09:05:00+00:00")
+        await refresh()
+        self.assertEqual(self.hass.states.get(condition).state, "unknown")
+        diagnostic = self.hass.states.get(status)
+        self.assertEqual(diagnostic.attributes["weather_code"], 15)
+        self.assertEqual(
+            diagnostic.attributes["latest_report_time"], "2026-11-24T09:00:00+00:00"
+        )
+        await self.hass.config_entries.async_unload(entry.entry_id)
+        self.assertTrue(coordinator._stopped)
 
     async def test_people_share_requests_unload_one_keeps_other(self):
         self.put("person.first")

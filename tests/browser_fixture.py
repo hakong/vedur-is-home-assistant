@@ -81,6 +81,10 @@ async def run(*, setup_mode):
     )
     for rows in fixture.observations.values():
         rows[0]["time"] = (wall - timedelta(minutes=10)).isoformat()
+    fixture.synop_rows[0].update(
+        time=(wall - timedelta(minutes=10)).isoformat(),
+        created_time=(wall - timedelta(minutes=7)).isoformat(),
+    )
     for forecast in fixture.forecasts.values():
         for rows in forecast.values():
             for row in rows:

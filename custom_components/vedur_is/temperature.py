@@ -112,8 +112,8 @@ def _direction(row, stamp):
     return Reading(stamp, value, "value", source_context=context)
 
 
-def parse_observations(payload, station_id):
-    """Keep absence separate from invalid data; station identity is mandatory."""
+def station_row(payload, station_id):
+    """Return the exact station row, never a guessed match or a duplicate."""
     if not isinstance(payload, list) or any(
         not isinstance(row, dict) or type(row.get("station")) is not int
         for row in payload
@@ -121,19 +121,31 @@ def parse_observations(payload, station_id):
         raise InvalidResponse("invalid_response")
     rows = [row for row in payload if row["station"] == station_id]
     if not rows:
-        return {field: Reading(None, None, "omitted") for field in FIELDS}
+        return None
     if len(rows) != 1:
         raise InvalidResponse("duplicate_station")
-    row = rows[0]
-    raw_time = row.get("time")
+    return rows[0]
+
+
+def observation_time(raw_time):
     try:
         # fromisoformat also accepts date-only strings: not valid observations.
         if not isinstance(raw_time, str) or len(raw_time) < 19 or raw_time[10] != "T":
             raise ValueError
         stamp = datetime.fromisoformat(raw_time)
         stamp = stamp.replace(tzinfo=UTC) if stamp.tzinfo is None else stamp
-        stamp = stamp.astimezone(UTC)
+        return stamp.astimezone(UTC)
     except (ValueError, OverflowError):
+        return None
+
+
+def parse_observations(payload, station_id):
+    """Keep absence separate from invalid data; station identity is mandatory."""
+    row = station_row(payload, station_id)
+    if row is None:
+        return {field: Reading(None, None, "omitted") for field in FIELDS}
+    stamp = observation_time(row.get("time"))
+    if stamp is None:
         return {field: Reading(None, None, "invalid_time") for field in FIELDS}
     return {field: _field(row, stamp, key) for field, key in FIELDS.items()}
 

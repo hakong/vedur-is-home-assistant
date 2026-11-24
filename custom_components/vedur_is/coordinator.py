@@ -21,15 +21,17 @@ class RequestGate:
 
 
 class TemperatureCoordinator:
-    """Observation pilot coordinator; separate field states share one request."""
+    """Read one observation product and track independent field ages."""
 
-    def __init__(self, hass, station_id, api, gate, states):
+    def __init__(
+        self, hass, station_id, fetch, gate, states, primary_field="temperature"
+    ):
         self.hass = hass
         self.station_id = station_id
-        self.api = api
+        self.fetch = fetch
         self.gate = gate
         self.states = states
-        self.state = self.states["temperature"]
+        self.state = self.states[primary_field]
         self.last_attempt = None
         self.last_successful_response = None
         self.listeners = set()
@@ -122,7 +124,7 @@ class TemperatureCoordinator:
         self.last_attempt = datetime.fromtimestamp(self.now(), UTC)
         retry = 0
         try:
-            readings = await self.api.observations(self.station_id)
+            readings = await self.fetch(self.station_id)
         except ApiError as err:
             for state in self.states.values():
                 state.fail(err.reason)

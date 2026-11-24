@@ -354,6 +354,11 @@ archive shows carried-forward observation icons with newer AWS timestamps.
 Next: evaluate observed conditions using the original SYNOP time. No new runtime
 source, guessed gust, or production deployment.
 
+November 24: [observed SYNOP conditions](CORE_READINESS.md#synop-observed-conditions)
+are available as an opt-in fixed-station sensor. They expire from the original
+report time and never substitute for a forecast or an AWS measurement.
+Forecast gusts are out of scope; no deployment.
+
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),
 [hourly parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/hour/latest&locale=en),

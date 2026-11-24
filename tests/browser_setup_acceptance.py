@@ -256,6 +256,25 @@ def main():
         state(browser, entry_entity(alerts, "_upcoming"), {"state": "0"})
         assert len(entries()) == 4
 
+        start_flow(browser, "Observed weather conditions")
+        browser.wait(
+            DEEP + "return text().includes('Reports can be several hours apart');"
+        )
+        submit(browser)
+        finish_setup(browser)
+        [synop] = [e for e in entries() if e["data"].get("synop")]
+        state(
+            browser,
+            entry_entity(synop, "_present_weather"),
+            {
+                "state": "rainy",
+                "station_id": 1,
+                "source_product": "official_synop",
+                "weather_code": 80,
+            },
+        )
+        assert len(entries()) == 5
+
         errors = [
             item
             for item in browser.call("log", {"type": "browser"})
@@ -270,6 +289,7 @@ def main():
                     "home_observation_station": changed["data"]["observation_override"],
                     "home_forecast_station": changed["data"]["forecast_override"],
                     "cap_feed": "current, no warnings",
+                    "observed_weather": "SYNOP station 1, rain",
                     "browser": browser.js("return navigator.userAgent;"),
                 },
                 indent=2,

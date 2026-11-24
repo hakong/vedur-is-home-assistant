@@ -2,17 +2,20 @@
   "title": "Icelandic Met Office Weather",
   "config": {
     "step": {
-      "user": {"title": "Add weather data", "menu_options": {"temperature": "Station observations", "forecast": "Hourly forecast", "location": "Home, person or device tracker", "alerts": "Iceland weather alerts"}},
+      "user": {"title": "Add weather data", "menu_options": {"temperature": "Station observations", "forecast": "Hourly forecast", "location": "Home, person or device tracker", "present_weather": "Observed weather conditions", "alerts": "Iceland weather alerts"}},
       "location": {"title": "Weather for a location", "description": "Home uses your Home zone. You can also follow a person or device tracker. Leave the station choices on automatic to use nearby stations. Measurements and forecasts are separate; if no station is close enough, that data is unavailable.", "data": {"source_entity_id": "Location source", "observation_override": "Observation station", "forecast_override": "Forecast station"}},
       "reconfigure": {"title": "Change weather stations", "description": "Measurements require a station within 10 km and forecasts within 25 km. If you choose a station manually, no other station is substituted. Your existing entities stay the same.", "data": {"observation_override": "Observation station", "forecast_override": "Forecast station"}},
       "forecast": {"title": "Hourly forecast", "description": "Forecasts for the selected location. Use observation sensors for measured weather. When available, the rain amount covers the hour ending at the forecast time.", "data": {"station_id": "Forecast location"}},
       "temperature": {"title": "Station observations", "description": "Measurements from the selected station. Missing values are not filled from other stations or forecasts. Each reading shows its measurement time and becomes unavailable after 30 minutes.", "data": {"station_id": "Station"}},
+      "present_weather": {"title": "Observed weather conditions", "description": "Weather reported by the selected station. Reports can be several hours apart, and not every report describes a usable condition. Conditions expire 30 minutes after they were observed.", "data": {"station_id": "Station"}},
       "alerts": {"title": "Iceland weather alerts", "description": "Warnings cover all of Iceland, not just your location. An unavailable count does not mean there are no warnings. For safety information, check the Icelandic Met Office.", "data": {"language": "Warning language"}}
     },
     "abort": {"single_instance_allowed": "The integration is already configured.", "already_configured": "This station, location or alert feed is already configured.", "reconfigure_not_supported": "Station settings can be changed for Home, people and device trackers.", "reconfigure_successful": "Station settings updated."},
     "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later.", "unsupported_station": "Choose a station from the list.", "invalid_location_source": "Choose Home, a person or a device tracker."}
   },
   "entity": {"sensor": {
+    "present_weather": {"name": "Observed condition", "state": {"rainy": "Rain", "pouring": "Heavy rain", "snowy": "Snow", "snowy-rainy": "Rain and snow"}},
+    "present_weather_status": {"name": "Observed condition data status", "state": {"current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting", "quality_rejected": "No usable condition"}},
     "cap_active": {"name": "Active alerts"},
     "cap_upcoming": {"name": "Upcoming alerts"},
     "cap_last_success": {"name": "Last successful CAP check"},

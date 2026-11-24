@@ -6,6 +6,7 @@ from email.utils import parsedate_to_datetime
 
 import aiohttp
 
+from .synop import parse_present_weather
 from .temperature import InvalidResponse, numeric, parse_observations
 
 BASE_URL = "https://api.vedur.is/weather"
@@ -102,3 +103,12 @@ class OfficialApi:
             key: row.get(key)
             for key in ("station", "name", "owner", "lat", "lon", "ele")
         }
+
+    async def present_weather(self, station_id):
+        payload = await self._json(
+            "/observations/synop/latest", {"station_id": station_id}
+        )
+        try:
+            return {"condition": parse_present_weather(payload, station_id)}
+        except InvalidResponse as err:
+            raise ApiError(str(err)) from err

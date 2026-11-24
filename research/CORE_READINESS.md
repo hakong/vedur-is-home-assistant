@@ -72,3 +72,28 @@ Verification: all 408 tests passed in isolated HA 2026.11.0, covering captured
 provider responses and separately labelled controlled faults. Sustained live HA validation,
 compatibility, migration and distribution remain [release gates](RELEASE_READINESS.md).
 UI work remains deferred.
+
+## SYNOP observed conditions
+
+Use **Observed weather conditions** in setup for Reykjavík (1), Stykkishólmur
+(178), or Litla-Ávík (293). This is an optional fixed-station sensor with a
+separate diagnostic. It does not affect Home or other location weather, the
+automatic station sensors, or forecast icons.
+
+The [official latest SYNOP feed](https://api.vedur.is/weather/observations/synop/latest?station_id=1&station_id=178&station_id=293)
+returns both `time` (report time) and `created_time` (when it was entered).
+Only `time` determines age. In [the capture](../tests/fixtures/synop-condition.json),
+Reykjavík's 06:00 shower report was entered at 06:03 and expires at 06:30,
+even if successive replies carry the same report or change its entry time.
+The status sensor still shows the original time and raw code after expiry.
+
+Only reviewed [WMO present-weather codes](https://www.nodc.noaa.gov/gtspp/document/codetbls/wmocodes/table4677.html)
+for rain, heavy rain, snow, and rain mixed with snow are mapped. Nearby
+precipitation, weather from the preceding hour, null codes and ambiguous sky
+descriptions do not become a condition. Standard short retention applies if a
+report is temporarily missing; a report with an unmapped code withdraws the
+prior value. Sparse reports mean this sensor will often be unavailable.
+There is no AWS or forecast fallback.
+
+Verification: the complete 434-test suite and Chromium setup passed on HA
+2026.11.0. The five focused SYNOP tests also passed on 2026.10.0.

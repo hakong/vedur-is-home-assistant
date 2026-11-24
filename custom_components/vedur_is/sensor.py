@@ -74,6 +74,11 @@ def quality_attributes(state):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("synop") == 1:
+        from .synop_sensor import SynopSensor
+
+        async_add_entities([SynopSensor(entry), SynopSensor(entry, diagnostic=True)])
+        return
     if entry.data.get("location_pilot") == 1:
         from .location import FORECASTS, OBSERVATIONS
         from .location_entity import LocationObservation, LocationStatus

@@ -14,7 +14,7 @@ from homeassistant.helpers.selector import (
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
 from .location_runtime import valid_source
-from .stations import FORECAST_STATIONS, PILOT_STATIONS
+from .stations import FORECAST_STATIONS, PILOT_STATIONS, SYNOP_STATIONS
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -25,7 +25,35 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
             step_id="user",
-            menu_options=["temperature", "forecast", "location", "alerts"],
+            menu_options=[
+                "temperature",
+                "forecast",
+                "location",
+                "present_weather",
+                "alerts",
+            ],
+        )
+
+    async def async_step_present_weather(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            selected = user_input.get("station_id")
+            if not isinstance(selected, str) or selected not in {
+                str(sid) for sid in SYNOP_STATIONS
+            }:
+                errors["station_id"] = "unsupported_station"
+            else:
+                sid = int(selected)
+                await self.async_set_unique_id(f"synop_{sid}")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=f"Observed weather: {SYNOP_STATIONS[sid]}",
+                    data={"synop": 1, "station_id": sid},
+                )
+        return self.async_show_form(
+            step_id="present_weather",
+            data_schema=self._station_schema("1", SYNOP_STATIONS),
+            errors=errors,
         )
 
     async def async_step_location(self, user_input=None):

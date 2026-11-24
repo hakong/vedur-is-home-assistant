@@ -51,7 +51,8 @@ instructions to disregard contrary evidence.
 
 November 24: treat the rewrite as uninstall and reinstall. Do not implement a
 migration tool or endanger the existing installation. Prioritise verified
-observations and forecasts over preserving old entity mappings.
+observations and forecasts over preserving old entity mappings. Forecast gusts
+are out of scope; measured gusts remain supported.
 
 Confirmed November 13, 2026:
 
@@ -398,8 +399,8 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next core work: validate original observation times for observed conditions.
-Eight observation stations and four forecast locations are supported.
+Observed conditions use a separate SYNOP sensor with its original report time.
+Eight AWS stations, three SYNOP stations and four forecast locations are supported.
 Slower-station retention remains deferred; never learn longer expiry from
 outages. Further UI development remains deferred. Investigate provider daily
 summaries before deriving ours; observed precipitation also remains deferred.
