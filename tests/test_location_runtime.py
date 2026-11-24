@@ -66,10 +66,17 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         }
         self.forecasts = {sid: synthetic() for sid in FORECAST_STATIONS}
         self.forecasts[1470] = copy.deepcopy(payload(RAIN["previous"], RAIN["point"]))
+        self.metadata = {row["station"]: row for row in BASIC["metadata"]["rows"]}
+        self.metadata.update(
+            (int(sid), json.loads(item["body"]))
+            for sid, item in ADMISSION["probe"]["metadata"].items()
+        )
         self.entries = []
         app = web.Application()
         app.router.add_get("/observations/aws/10min/latest", self.serve_observation)
         app.router.add_get("/forecast", self.serve_forecast)
+        app.router.add_get("/stations/{sid}", self.serve_metadata)
+        app.router.add_get("/capbroker/active/category/Met", self.serve_cap)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", 0)
@@ -103,7 +110,15 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 f"http://127.0.0.1:{port}/forecast",
             ),
             patch(
+                "custom_components.vedur_is.cap_api.BASE_URL",
+                f"http://127.0.0.1:{port}",
+            ),
+            patch(
                 "custom_components.vedur_is.async_get_clientsession",
+                return_value=self.session,
+            ),
+            patch(
+                "custom_components.vedur_is.config_flow.async_get_clientsession",
                 return_value=self.session,
             ),
             patch.object(TemperatureCoordinator, "__init__", init_obs),
@@ -135,6 +150,14 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def serve_forecast(self, request):
         sid = int(request.query["stationId"])
         return await self.serve((FORECASTS, sid), self.forecasts[sid])
+
+    async def serve_metadata(self, request):
+        sid = int(request.match_info["sid"])
+        return await self.serve(("metadata", sid), self.metadata[sid])
+
+    async def serve_cap(self, _request):
+        self.requests[("cap", "Met")] += 1
+        return web.Response(status=204)
 
     def put(self, source, sid=1474, state="not_home", **attrs):
         lat, lon = STATION_LOCATIONS[sid]
@@ -421,6 +444,10 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_reconfigure_override_keeps_registry_and_duplicate_aborts(self):
         self.put("zone.home", state="0")
         entry = await self.setup_location()
+        runtime = entry.runtime_data
+        backup = runtime._leases[(OBSERVATIONS, 31475)].coordinator
+        observed_at = backup.state.sample.time.isoformat()
+        requested = self.requests.copy()
         ids = {
             e.entity_id
             for e in er.async_entries_for_config_entry(
@@ -434,9 +461,19 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             flow["flow_id"],
             {"observation_override": "31475", "forecast_override": "1470"},
         )
-        self.assertEqual(result["type"], "abort")
+        self.assertEqual(result["reason"], "reconfigure_successful")
         await self.settle()
         self.assertEqual(entry.data["observation_override"], 31475)
+        self.assertIs(entry.runtime_data, runtime)
+        self.assertIs(runtime.coordinator(OBSERVATIONS), backup)
+        self.assertEqual(self.temperature(entry).attributes["station_id"], 31475)
+        self.assertEqual(
+            self.temperature(entry).attributes["observation_time"], observed_at
+        )
+        self.assertEqual(
+            self.selection(entry, FORECASTS).attributes["station_id"], 1470
+        )
+        self.assertEqual(self.requests - requested, {(FORECASTS, 1470): 1})
         self.assertEqual(
             ids,
             {
@@ -456,6 +493,28 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             flow["flow_id"], {"source_entity_id": "zone.home"}
         )
         self.assertEqual(result["reason"], "already_configured")
+
+    async def test_reconfigure_out_of_range_clears_observations_but_keeps_forecast(
+        self,
+    ):
+        self.put("zone.home", state="0")
+        entry = await self.setup_location()
+        runtime = entry.runtime_data
+        forecast = runtime.coordinator(FORECASTS)
+        requests = self.requests.copy()
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "reconfigure", "entry_id": entry.entry_id}
+        )
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"observation_override": "3470"}
+        )
+        await self.settle()
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        self.assertEqual(self.selection(entry).state, "override_out_of_range")
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        self.assertIs(runtime.coordinator(FORECASTS), forecast)
+        self.assertTrue(await self.get_forecasts(entry))
+        self.assertEqual(self.requests, requests)
 
     async def test_source_updates_same_station_do_not_refetch_or_rename(self):
         self.put("device_tracker.route")
@@ -593,7 +652,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             set(PILOT_STATIONS), {1470, 1474, 31475, 3470, 3229, 3471, 4380, 5960}
         )
-        self.assertEqual(set(FORECAST_STATIONS), {1470, 1474, 31475, 3470, 3229})
+        self.assertEqual(set(FORECAST_STATIONS), {1470, 1474, 31475, 3470})
         self.put("person.first", 4380)
         entry = await self.setup_location("person.first")
         self.assertEqual(float(self.temperature(entry).state), 7.23)

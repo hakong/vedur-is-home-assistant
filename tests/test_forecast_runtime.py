@@ -18,6 +18,7 @@ if HA_AVAILABLE:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
+    from homeassistant.data_entry_flow import InvalidData
     from homeassistant.exceptions import HomeAssistantError
     from homeassistant.helpers import entity_registry as er
 
@@ -361,7 +362,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         original_id = self.entity_id
         self.status, self.headers = 429, {"Retry-After": "7200"}
         await self.fetch()
-        self.assertGreaterEqual(self.c.gate.next_allowed - self.mono, 7200)
+        self.assertGreaterEqual(self.c.gate.next_allowed, self.mono + 7200)
         count = len(self.requests)
         await self.c.async_refresh()
         self.assertEqual(len(self.requests), count)
@@ -421,7 +422,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.setup_entry()
         first_id = self.entity_id
         self.response = {"today": [], "nextDays": []}
-        await self.setup_entry("3229")
+        await self.setup_entry("31475")
         self.assertEqual(self.state().state, "unavailable")
         self.assertEqual(self.hass.states.get(self.status_id).state, "missing")
         self.assertEqual(self.hass.states.get(first_id).state, "unknown")
@@ -432,9 +433,22 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             flow["flow_id"], {"next_step_id": "forecast"}
         )
         duplicate = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"station_id": "3229"}
+            flow["flow_id"], {"station_id": "31475"}
         )
         self.assertEqual(duplicate["reason"], "already_configured")
+
+    async def test_station_with_consistently_empty_forecasts_is_not_configurable(self):
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "forecast"}
+        )
+        with self.assertRaises(InvalidData):
+            await self.hass.config_entries.flow.async_configure(
+                flow["flow_id"], {"station_id": "3229"}
+            )
+        self.assertFalse(self.requests)
 
     async def test_clock_and_horizon_updates_refresh_subscribers(self):
         self.response = synthetic()

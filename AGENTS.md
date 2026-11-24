@@ -4,6 +4,11 @@ Read `BUILD_PLAN.md` and the latest research review before continuing the rebuil
 Work in bounded increments and preserve the plan's accuracy requirements and
 production safeguards.
 
+Use production-facing wording in the integration from the start. Keep labels
+such as "pilot", "test" and "development" out of user-visible names, forms and
+messages. Record validation and release limitations in the project docs rather
+than the UI. Do not rename existing registry identifiers just to clean up wording.
+
 ## Record progress in Git
 
 The user explicitly authorizes regular local progress commits for this project.

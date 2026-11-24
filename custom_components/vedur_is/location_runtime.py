@@ -60,10 +60,7 @@ class LocationRuntime:
     def __init__(self, hass, entry, pool):
         self.hass, self.entry, self.pool = hass, entry, pool
         self.source = entry.data["source_entity_id"]
-        self.overrides = {
-            OBSERVATIONS: entry.data["observation_override"],
-            FORECASTS: entry.data["forecast_override"],
-        }
+        self.overrides = self._read_overrides()
         self.bindings = {p: LocationBinding(p) for p in PRODUCTS}
         self.listeners = set()
         self.location = None
@@ -88,6 +85,20 @@ class LocationRuntime:
     def subscribe(self, listener):
         self.listeners.add(listener)
         return lambda: self.listeners.discard(listener)
+
+    def _read_overrides(self):
+        return {
+            OBSERVATIONS: self.entry.data["observation_override"],
+            FORECASTS: self.entry.data["forecast_override"],
+        }
+
+    @callback
+    def apply_station_overrides(self):
+        """Reselect stations without discarding still-eligible products."""
+        overrides = self._read_overrides()
+        if overrides != self.overrides:
+            self.overrides = overrides
+            self._resolve(force=True)
 
     def _task(self, coro):
         # Cleanup must outlive cancellation of an entry's startup task.
@@ -156,12 +167,14 @@ class LocationRuntime:
         return keys
 
     @callback
-    def _resolve(self):
+    def _resolve(self, *, force=False):
         if self._stopped:
             return
         location = self._read_location()
-        if location == self.location and all(
-            b.selection is not None for b in self.bindings.values()
+        if (
+            not force
+            and location == self.location
+            and all(b.selection is not None for b in self.bindings.values())
         ):
             return
         self.location = location

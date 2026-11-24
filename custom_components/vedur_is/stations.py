@@ -12,10 +12,10 @@ PILOT_STATIONS = {
     5960: "Hallormsstaðaháls (5960) - Landsnet",
 }
 
-# Product admission is independent: new observation support is not forecast evidence.
+# Blonduvirkjun (3229) has observations, but its forecast replies were always empty.
 FORECAST_STATIONS = {
     1470: "Reykjavík (1470)",
-    **{sid: PILOT_STATIONS[sid] for sid in (1474, 31475, 3470, 3229)},
+    **{sid: PILOT_STATIONS[sid] for sid in (1474, 31475, 3470)},
 }
 
 # Reviewed public coordinates from research/stations.json; not a national catalogue.

@@ -1,7 +1,8 @@
-"""Minimal setup flow for an isolated research HA instance."""
+"""Set up station measurements, hourly forecasts, locations and weather alerts."""
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     EntitySelector,
@@ -96,7 +97,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     options=[
                         {
                             "value": "auto",
-                            "label": "Automatic (nearby reviewed stations)",
+                            "label": "Nearby station (automatic)",
                         },
                         *(
                             {"value": str(s), "label": name}
@@ -121,6 +122,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if overrides is None:
                 errors["base"] = "unsupported_station"
             else:
+                if entry.state is ConfigEntryState.LOADED:
+                    self.hass.config_entries.async_update_entry(
+                        entry, data={**entry.data, **overrides}
+                    )
+                    entry.runtime_data.apply_station_overrides()
+                    return self.async_abort(reason="reconfigure_successful")
                 return self.async_update_reload_and_abort(entry, data_updates=overrides)
         return self.async_show_form(
             step_id="reconfigure",
@@ -140,7 +147,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(f"forecast_pilot_{selected}")
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=f"Forecast pilot: {FORECAST_STATIONS[int(selected)]}",
+                    title=f"Hourly forecast: {FORECAST_STATIONS[int(selected)]}",
                     data={"forecast_pilot": 1, "station_id": int(selected)},
                 )
         return self.async_show_form(
@@ -210,7 +217,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             else:
                 return self.async_create_entry(
-                    title=f"Observation pilot: {station['name']}",
+                    title=f"Observations: {station['name']}",
                     data={"research_pilot": 1, "station": station},
                 )
         return self.async_show_form(

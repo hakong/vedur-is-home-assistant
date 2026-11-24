@@ -17,6 +17,7 @@ from urllib.request import Request, urlopen
 OUTPUT = Path("data/browser-acceptance")
 BASE = "http://127.0.0.1:8137"
 DRIVER = "http://127.0.0.1:9517"
+ELEMENT = "element-6066-11e4-a52e-4f735466cecf"
 
 
 def request(url, data=None, method=None, headers=None):
@@ -88,6 +89,20 @@ class Browser:
     def js(self, script, *args):
         return self.call("execute/sync", {"script": script, "args": list(args)})
 
+    def login(self, tokens):
+        # Seed local test auth on an inert same-origin document.
+        self.call("url", {"url": BASE + "/robots.txt"})
+        self.js(
+            "localStorage.setItem('hassTokens', JSON.stringify(arguments[0]));",
+            {**tokens, "expires": int(time.time() * 1000) + 86400000},
+        )
+
+    def click(self, ref):
+        self.call(f"element/{ref[ELEMENT]}/click", {})
+
+    def type(self, ref, value):
+        self.call(f"element/{ref[ELEMENT]}/value", {"text": value})
+
     def wait(self, script, *args, timeout=40):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -157,16 +172,7 @@ def main():
 
     control("healthy")
     with Browser() as browser:
-        # Seed local test auth on an inert same-origin document, before HA starts
-        # an unauthenticated navigation that could race our dashboard navigation.
-        browser.call("url", {"url": BASE + "/robots.txt"})
-        browser.js(
-            "localStorage.setItem('hassTokens', JSON.stringify(arguments[0]));",
-            {
-                **tokens,
-                "expires": int(time.time() * 1000) + 86400000,
-            },
-        )
+        browser.login(tokens)
         browser.call("url", {"url": BASE + "/weather-test/weather"})
         browser.wait(
             "return document.querySelector('home-assistant')?.hass?.states?.[arguments[0]];",

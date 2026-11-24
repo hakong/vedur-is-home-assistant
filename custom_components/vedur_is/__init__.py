@@ -49,7 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return True
     if "location_pilot" in entry.data:
         if not validate_entry(entry.data):
-            raise ConfigEntryError("Invalid location pilot entry")
+            raise ConfigEntryError("Invalid location settings")
         entry.runtime_data = runtime = LocationRuntime(
             hass, entry, station_runtime(hass)
         )
@@ -70,7 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             or type(entry.data["station_id"]) is not int
             or entry.data["station_id"] not in FORECAST_STATIONS
         ):
-            raise ConfigEntryError("Invalid forecast pilot entry")
+            raise ConfigEntryError("Invalid forecast settings")
         return await _setup_station(
             hass,
             entry,
@@ -108,7 +108,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         or entry.data["station"]["station"] not in PILOT_STATIONS
         or set(entry.data) != {"research_pilot", "station"}
     ):
-        raise ConfigEntryError("This research branch cannot load production entries")
+        raise ConfigEntryError(
+            "Unsupported configuration. Check the integration documentation before changing this entry."
+        )
     return await _setup_station(
         hass, entry, OBSERVATIONS, entry.data["station"]["station"], PLATFORMS
     )

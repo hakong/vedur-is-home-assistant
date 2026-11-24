@@ -175,7 +175,7 @@ async def run(directory, duration, interval):
                 ]
                 entries += [
                     await create(hass, "forecast", {"station_id": sid})
-                    for sid in ("1474", "3229")
+                    for sid in ("1474", "31475")
                 ]
                 entries += [
                     await create(hass, "location", {"source_entity_id": src})

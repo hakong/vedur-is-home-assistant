@@ -19,9 +19,9 @@ forecast admission still separate (five stations).
 | Rejected values | Fixed diagnostics were clearer than location diagnostics; corrected in 9A | Verify rejection explanation is understandable in HA |
 | Location lifecycle | Move, fallback, stale data, cancellation and reload regressions | Browser workflow and sustained pilot; source-ID renames still require recreation |
 | CAP alerts | Captured messages and controlled lifecycle/failure tests; initial live demonstration | Sustained check; countrywide only, no safety-notification claim |
-| Browser/cards | Disposable desktop/mobile-width Chromium checks below | Setup/reconfigure UI, expanded diagnostic attributes, actual mobile app and other HA versions still need acceptance |
+| Browser/cards | Stock cards, setup and station changes checked in disposable desktop/mobile-width Chromium | Native companion apps and expanded diagnostics still need acceptance |
 | Live validation | Six-hour isolated run passed the bounded raw-to-HA audit | No live incident or active CAP warning occurred in this run; persistent pilot changes require approval |
-| Compatibility/package | 419 tests pass on HA 2026.10.0 and 2026.11.0; development version | Packaging checks, CI, branding and licensing before distribution |
+| Compatibility/package | 427 offline tests pass on HA 2026.10.0 and 2026.11.0 | Packaging checks, CI, branding and licensing before distribution |
 | Migration/rollback | Legacy entry rejected; offline restore from the previous tag preserves renamed IDs and Recorder history | No in-place HACS migration or production backup restore tested |
 | Privacy/attribution | Unofficial notice retained; location coordinates not stored/exposed by these entities | Selected station and source entity IDs reveal approximate location; redact any future exported diagnostics |
 
@@ -157,9 +157,8 @@ expiry, or warning event occurred; the isolated regression suite covers these
 cases. This run does not establish national coverage or an uptime guarantee.
 All 425 tests passed on offline HA 2026.11.0 after the checker changes.
 
-Browser setup/reconfigure, distribution and in-place migration remain
-unvalidated. Persistent pilot deployment, production changes and release require
-explicit approval.
+Distribution and in-place migration remain unvalidated. Persistent deployment,
+production changes and release require explicit approval.
 
 ## 9E: tagged rollback drill
 
@@ -182,3 +181,31 @@ read-only, run `python -m research.rollback_drill --legacy-component LEGACY_DIR
 --output NEW_DIR`. The output contains disposable configs, a backup, and
 `summary.json`; keep it outside Git. This does not exercise HA's backup import,
 HACS transport, long-term statistics or a production migration.
+
+## 9F: setup and reconfiguration
+
+November 24: Chromium on HA 2026.10.0 and 2026.11.0 passed the stock Add
+Integration flow for fixed observations, a fixed forecast, Home with automatic
+station selection, and Iceland-wide weather alerts. At 390 pixels wide, a
+cache-disabled load allowed changing Home's stations independently.
+All 11 existing Home entities kept their IDs. A duplicate Home setup showed an
+error and did not add a second entry. Provider responses are offline fixtures,
+not a live API or native companion-app test.
+The 9B stock-card checks also passed again on 2026.11.0. All 427 offline tests
+passed on both HA versions.
+
+The first browser run exposed a real fault: changing overrides fully reloaded
+Home, discarded readings already held for the new station, and left it waiting
+until the next allowed poll. Changes now apply in place and reuse eligible
+stations without resetting their age or polling them again. An out-of-range
+override still shows unavailable and does not interrupt the other product.
+
+Setup and service titles use normal product wording; there is no registry or
+storage rename. The forecast picker no longer offers Blönduvirkjun (3229),
+whose upstream forecast was consistently empty in the archive and live run.
+Its observations remain supported. Four forecast locations remain selectable.
+
+Run the disposable browser fixture described in 9B with `--setup` and then
+`python -m tests.browser_setup_acceptance`. Keep screenshots and the setup
+summary under ignored `data/browser-acceptance/`. Migration and packaging are
+the next release gates.

@@ -340,9 +340,13 @@ November 24: the [six-hour live audit](RELEASE_READINESS.md#9d-sustained-isolate
 passed for the bounded scope. The independent replay now checks all observation
 fields, the full hourly field projection including omissions, and the no-alert
 CAP counts. One real observation gap recovered without relabelling the retained
-measurements as new; two moved locations recovered by the next sample. Next: browser setup
-and reconfiguration acceptance for the smallest releasable scope. No production
-or runtime changes.
+measurements as new; two moved locations recovered by the next sample.
+
+November 24 setup follow-up: [real-browser acceptance](RELEASE_READINESS.md#9f-setup-and-reconfiguration)
+covers clean setup and reconfiguration. Overrides apply in place, preserving
+eligible readings and entity IDs. User-facing wording is production-ready;
+Blönduvirkjun remains observation-only. Next: define migration and distribution
+checks for the bounded release. No production changes.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),
