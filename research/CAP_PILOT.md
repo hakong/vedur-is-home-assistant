@@ -104,10 +104,11 @@ On HA 2026.11.0 all 25 CAP runtime tests passed. At 23:05 UTC a disposable
 live run made one official index and one detail request and showed 0 active,
 1 upcoming and a current feed, with the original times and bulletin ID.
 
-A one-time CAP-only live run is planned for November 25, 17:45-23:15 UTC,
-using `research.live_pilot --cap-only` and the regular polling budget. The
-evidence is saved under ignored `data/2026-11-25-cap-validation/`, including
-both official replies and HA states. Check the actual update/onset/expiry
+User timer `vedur-cap-20261125.timer` is armed for a one-time CAP-only run
+November 25, 17:45 to about 23:15 UTC, using a local export of `04b5fbf` and the
+regular polling budget. It needs this workstation and user manager to remain
+running. Both official replies and HA states go to ignored
+`data/2026-11-25-cap-validation/run/`. Check the actual update/onset/expiry
 sequence after completion; the provider may revise or withdraw the warning.
 The collector and production install are not part of this run.
 
