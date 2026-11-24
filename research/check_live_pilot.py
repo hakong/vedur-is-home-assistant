@@ -17,8 +17,24 @@ FIELDS = {
     "rh": "%",
     "f": "m/s",
     "fg": "m/s",
+    "d": "°",
     "p": "hPa",
     "ps": "hPa",
+}
+# Keep the replay independent of HA and the runtime parser. This is the
+# expected icon projection for the reviewed product, not a text heuristic.
+CONDITIONS = {
+    icon: condition
+    for condition, icons in {
+        "sunny": "ClearSky",
+        "clear-night": "ClearSkyNight",
+        "partlycloudy": "PartlyCloudy PartlyCloudyNight",
+        "cloudy": "Cloudy CloudyNight Overcast",
+        "rainy": "LightRain Rain RainShowers RainShowersNight",
+        "snowy-rainy": "LightSleet Sleet SleetShowers SleetShowersNight",
+        "snowy": "LightSnow Snow SnowShowers SnowShowersNight",
+    }.items()
+    for icon in icons.split()
 }
 
 
@@ -31,18 +47,66 @@ def rows(path):
 
 
 def num(value):
-    return type(value) in (int, float) and math.isfinite(value)
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def expected_forecast(row, previous, valid, attributes):
+    """Compare the service projection with raw rows, independent of its parser."""
+    wind_unit = attributes.get("wind_speed_unit")
+    celsius = attributes.get("temperature_unit") == "°C"
+    wind = row.get("windSpeed")
+    for key, reading, minimum, maximum, factor, unit_ok in (
+        ("temperature", "temperature", -273.15, math.inf, 1, celsius),
+        ("dew_point", "dewPoint", -273.15, math.inf, 1, celsius),
+        ("humidity", "humidity", 0, 100, 1, True),
+        (
+            "wind_speed",
+            "windSpeed",
+            0,
+            math.inf,
+            3.6 if wind_unit == "km/h" else 1,
+            wind_unit in {"km/h", "m/s"},
+        ),
+        ("wind_bearing", "windDirection", 0, 360, 1, True),
+        (
+            "precipitation",
+            "precipitation",
+            0,
+            math.inf,
+            1,
+            attributes.get("precipitation_unit") == "mm",
+        ),
+    ):
+        value = row.get(reading)
+        permitted = num(value) and minimum <= value <= maximum
+        if key == "wind_bearing":
+            permitted = permitted and num(wind) and wind > 0
+        if key == "precipitation":
+            permitted = permitted and (
+                row.get("model") == previous.get("model") == "ig" and valid % 3600 == 0
+            )
+        yield key, value * factor if permitted else None, unit_ok
+    icon = row.get("icon")
+    yield "condition", CONDITIONS.get(icon) if isinstance(icon, str) else None, True
 
 
 def check(directory):
     raw_obs, raw_forecasts = defaultdict(list), defaultdict(list)
     http, counts, statuses, caps = Counter(), Counter(), Counter(), Counter()
+    empty_forecasts, locations, cap_index = Counter(), defaultdict(list), []
     discrepancies = []
     first = last = None
     for event in rows(directory / "provider.jsonl"):
         url = urlsplit(event["url"])
         status = event.get("status", event.get("error", "unknown"))
         http[f"{url.hostname}:{status}"] += 1
+        if url.path.endswith("/capbroker/active/category/Met"):
+            cap_index.append((epoch(event["finished_utc"]), status))
         if status != 200 or not event["body_complete"]:
             continue
         query = parse_qs(url.query)
@@ -103,7 +167,23 @@ def check(directory):
             attributes = state["attributes"]
             if entity.endswith("_feed_status"):
                 caps[state["state"]] += 1
-            if attributes.get("source_product") != "official_aws_10min":
+            source = attributes.get("source_product")
+            if source == "imo_cap_met":
+                receipt = epoch(attributes.get("last_successful_response"))
+                if receipt is not None and received_before(cap_index, receipt) == 204:
+                    if state["state"] == "0" and attributes.get("alerts") == []:
+                        counts["empty_cap_count_matched"] += 1
+                    else:
+                        compare("empty_cap_count_mismatch", entity, last)
+            if entity.endswith(("_observation_selection", "_forecast_selection")):
+                selection = (
+                    attributes.get("station_id"),
+                    attributes.get("selection_reason"),
+                )
+                changes = locations[entity]
+                if not changes or changes[-1][1:] != selection:
+                    changes.append((last, *selection))
+            if source != "official_aws_10min":
                 continue
             key, sid = attributes.get("source_field"), attributes.get("station_id")
             if key not in FIELDS or state["state"] in {
@@ -143,6 +223,10 @@ def check(directory):
                 or not num(value)
                 or abs(raw[key] - value) > 1e-6
                 or attributes.get("unit_of_measurement") != FIELDS[key]
+                or (
+                    key == "d"
+                    and (value <= 0 or not num(raw.get("f")) or raw["f"] <= 0)
+                )
             ):
                 compare(
                     "observation_mismatch",
@@ -166,6 +250,22 @@ def check(directory):
         for entity, result in sample["forecasts"].items():
             forecast = result.get("forecast") or []
             forecast_state = sample["states"].get(entity)
+            attributes = forecast_state["attributes"] if forecast_state else {}
+            if forecast_state and (
+                forecast_state["state"] not in {"unknown", "unavailable"}
+                or {
+                    "temperature",
+                    "dew_point",
+                    "humidity",
+                    "wind_speed",
+                    "wind_bearing",
+                    "wind_gust_speed",
+                    "pressure",
+                    "precipitation",
+                }
+                & attributes.keys()
+            ):
+                compare("forecast_used_as_current_weather", entity, last)
             if result.get("service_error"):
                 if forecast_state is None or forecast_state["state"] == "unavailable":
                     counts["unavailable_forecast_service"] += 1
@@ -178,8 +278,8 @@ def check(directory):
                     )
             if not forecast:
                 counts["empty_forecast_samples"] += 1
+                empty_forecasts[entity] += 1
                 continue
-            attributes = forecast_state["attributes"] if forecast_state else {}
             sid = attributes.get("forecast_station_id")
             checked = epoch(attributes.get("last_successful_check"))
             raw_rows = (
@@ -196,50 +296,33 @@ def check(directory):
                 continue
             if any(b - a != 3600 for a, b in pairwise(valid_times)):
                 compare("nonhourly_forecast", entity, last)
-            unit = attributes.get("wind_speed_unit")
             for valid, point in zip(valid_times, forecast, strict=True):
-                raw = raw_rows.get(valid, {})
-                for key, reading, factor, unit_ok in (
-                    (
-                        "temperature",
-                        "temperature",
-                        1,
-                        attributes.get("temperature_unit") == "°C",
-                    ),
-                    (
-                        "wind_speed",
-                        "windSpeed",
-                        3.6 if unit == "km/h" else 1,
-                        unit in {"km/h", "m/s"},
-                    ),
-                    (
-                        "precipitation",
-                        "precipitation",
-                        1,
-                        attributes.get("precipitation_unit") == "mm",
-                    ),
+                if valid not in raw_rows:
+                    compare("forecast_point_unverified", entity, last, valid=valid)
+                    continue
+                for key, expected, unit_ok in expected_forecast(
+                    raw_rows[valid], raw_rows.get(valid - 3600, {}), valid, attributes
                 ):
-                    if key not in point:
-                        continue
-                    value = raw.get(reading)
-                    verified_interval = key != "precipitation" or (
-                        raw.get("model") == "ig"
-                        and raw_rows.get(valid - 3600, {}).get("model") == "ig"
-                    )
-                    if (
-                        not num(value)
-                        or not num(point[key])
-                        or abs(value * factor - point[key]) > 0.051
-                        or not verified_interval
-                        or not unit_ok
-                    ):
+                    shown = point.get(key)
+                    if expected is None:
+                        if shown is None:
+                            counts[f"forecast_{key}_unknown"] += 1
+                            continue
+                        matches = False
+                    elif key == "condition":
+                        matches = shown == expected
+                    else:
+                        matches = (
+                            unit_ok and num(shown) and abs(expected - shown) <= 0.051
+                        )
+                    if not matches:
                         compare(
                             "forecast_value_mismatch",
                             entity,
                             last,
                             field=key,
-                            raw=value,
-                            shown=point[key],
+                            expected=expected,
+                            shown=shown,
                             valid=point["datetime"],
                         )
                     else:
@@ -251,6 +334,8 @@ def check(directory):
         "counts": dict(counts),
         "observation_statuses": dict(statuses),
         "cap_feed_statuses": dict(caps),
+        "empty_forecasts_by_entity": dict(empty_forecasts),
+        "location_transitions": dict(locations),
         "first_discrepancies": discrepancies,
     }
 

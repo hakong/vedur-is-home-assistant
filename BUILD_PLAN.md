@@ -6,9 +6,10 @@ November 22: [website cutover review](research/WEBSITE_LAUNCH.md) switches
 website requests to `www.vedur.is`; observation, XML and CAP hosts are unchanged.
 A fresh four-week archive adds later samples of completed detail hours.
 
-November 23: [core readiness](research/CORE_READINESS.md) is complete, including
-post-launch replay and captured HA expiry/recovery. The next gate is an isolated
-live pilot; [remaining release gates](research/RELEASE_READINESS.md) are open.
+November 24: [core readiness](research/CORE_READINESS.md) and the [six-hour
+isolated live audit](research/RELEASE_READINESS.md#9d-sustained-isolated-pilot)
+are complete for the bounded scope. Setup acceptance, migration and packaging
+are still open.
 
 Current direction (November 17): defer further UI work and return to milestones
 2-7. First broaden observation evidence/admission, then examine the full forecast
@@ -393,10 +394,9 @@ the user before any production deployment or HACS release.
   [weather](https://contributors.home-assistant.io/core/entities/weather/) contracts,
   checked against the versions actually supported and tested.
 
-Next gate: sustained isolated live pilot. Eight observation stations have passed bounded
-admission and location checks. Slower-station retention remains explicitly
-deferred; never learn longer expiry from outages.
-Further UI is deferred; browser/card compatibility and sustained live validation
-remain milestone 9 gates. Investigate provider daily summaries before deriving
-ours; observed precipitation remains explicitly deferred.
+Next gate: accept setup/reconfiguration for the bounded release scope.
+Eight observation stations have passed bounded admission and location checks.
+Slower-station retention remains deferred; never learn longer expiry from
+outages. Further UI development remains deferred. Investigate provider daily
+summaries before deriving ours; observed precipitation also remains deferred.
 Production deployment and release remain explicit approval points.

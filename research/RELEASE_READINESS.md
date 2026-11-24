@@ -20,7 +20,7 @@ forecast admission still separate (five stations).
 | Location lifecycle | Move, fallback, stale data, cancellation and reload regressions | Browser workflow and sustained pilot; source-ID renames still require recreation |
 | CAP alerts | Captured messages and controlled lifecycle/failure tests; initial live demonstration | Sustained check; countrywide only, no safety-notification claim |
 | Browser/cards | Disposable desktop/mobile-width Chromium checks below | Setup/reconfigure UI, expanded diagnostic attributes, actual mobile app and other HA versions still need acceptance |
-| Live validation | Disposable smoke covered observations, forecasts, locations and CAP | Sustained run through provider updates; explicitly authorize persistent pilot changes |
+| Live validation | Six-hour isolated run passed the bounded raw-to-HA audit | No live incident or active CAP warning occurred in this run; persistent pilot changes require approval |
 | Compatibility/package | 419 tests pass on HA 2026.10.0 and 2026.11.0; development version | Packaging checks, CI, branding and licensing before distribution |
 | Migration/rollback | Legacy entry rejected; offline restore from the previous tag preserves renamed IDs and Recorder history | No in-place HACS migration or production backup restore tested |
 | Privacy/attribution | Unofficial notice retained; location coordinates not stored/exposed by these entities | Selected station and source entity IDs reveal approximate location; redact any future exported diagnostics |
@@ -137,11 +137,25 @@ state values with already received same-station observation rows and forecast
 points, reports expiry/receipt mismatches and separates unavailable forecast
 service calls from genuine errors. It can run on an incomplete capture.
 
-Accept after reviewing normal updates, the planned location moves, delays or
-recovery if present, and any divergence from raw sources. Track successful
-forecast checks that leave hourly content unchanged across the expiry threshold.
-Use offline tests for rare faults absent in the live run; elapsed time alone is
-not an acceptance criterion.
+Completed November 24 at 00:20 UTC. The expanded replay checked 361 snapshots,
+11,897 displayed observation values across all eight fields (six stations polled)
+and the values, icons and omitted fields of 98,754 returned hourly points across
+three selected forecast locations. These are repeated samples, not distinct
+measurements or forecasts. No checked value, unit, age or source mismatch was
+found.
+
+| Case | Result |
+| --- | --- |
+| Observation gap and recovery | Reykjavík (1470) returned null dew point and sea-level pressure for its 23:10 report. HA retained the 23:00 measurements with their original time, then used the completed 23:10 report when it arrived at 23:16 UTC. |
+| Location moves | The synthetic person and tracker stopped showing the old location at the first sample after moving. By the next minute the person showed observation 3471 and forecast 3470; the tracker showed 1470 for both. Home stayed on 1474. |
+| Empty forecast | All 24 replies for Blönduvirkjun (3229) had no forecast rows. Its 361 empty service results are expected; the other two empty results were the immediate location moves. Do not advertise 3229 as having a working forecast. |
+| CAP clear feed | All 66 index polls returned HTTP 204. Both active and upcoming counts stayed zero; no live warning lifecycle was exercised. |
+| Forecast refresh | No populated forecast reached its four-hour content deadline. The recorded expiry/recovery from the separate archive remains the evidence for that case. |
+
+Accept the bounded live data gate. No transport failure, prolonged observation
+expiry, or warning event occurred; the isolated regression suite covers these
+cases. This run does not establish national coverage or an uptime guarantee.
+All 425 tests passed on offline HA 2026.11.0 after the checker changes.
 
 Browser setup/reconfigure, distribution and in-place migration remain
 unvalidated. Persistent pilot deployment, production changes and release require

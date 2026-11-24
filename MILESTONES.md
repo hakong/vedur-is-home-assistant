@@ -1,6 +1,6 @@
 # Rebuild milestones
 
-Updated: 2026-11-23. Numbers follow [BUILD_PLAN.md](BUILD_PLAN.md).
+Updated: 2026-11-24. Numbers follow [BUILD_PLAN.md](BUILD_PLAN.md).
 Done means the documented, bounded scope is complete, not production readiness.
 
 | # | Description | Status | Result / next work |
@@ -13,7 +13,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 6 | Expand validated basic observations | Eight-station runtime; 36-station replay complete | [Four additional stations, sparse fields, independent forecast admission and location regressions](research/STATION_ADMISSION.md); expiry unchanged |
 | 7 | Validate forecasts and precipitation separately | Hourly forecasts validated; observed rain deferred | [Hourly-content expiry](research/FORECAST_HORIZON.md); [website rain comparison](research/RAIN_COMPARISON.md) now running on saved evidence |
 | 8 | Add dynamic locations and CAP alerts | Done: bounded backend pilot | [Location acceptance and lifecycle fixes](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); countrywide CAP; broader stations/geographic alerts deferred |
-| 9 | Validate release scope and migration | Isolated pilot running; offline rollback verified | [Live run](research/RELEASE_READINESS.md#9d-sustained-isolated-pilot), [rollback drill](research/RELEASE_READINESS.md#9e-tagged-rollback-drill); migration and distribution still pending |
+| 9 | Validate release scope and migration | Bounded live run and offline rollback verified | [Live results](research/RELEASE_READINESS.md#9d-sustained-isolated-pilot), [rollback drill](research/RELEASE_READINESS.md#9e-tagged-rollback-drill); setup, migration and distribution pending |
 
 Production remains unchanged. Update this table with each completed work package;
 keep detailed evidence and limitations in the linked reports.
