@@ -37,4 +37,8 @@ all matched the archive, six only at a later poll. Both forecast diagnostics
 were available. This checks that the comparison works, not five-day reliability.
 Trial inventory, saved history and reports are local under ignored
 `data/parallel-trial/`. The archive stays under the existing collector.
-Neither finishes nor removes the installed integration automatically.
+The one-time workstation timer `vedur-parallel-audit-20261202.timer` runs
+December 2 at 09:30 UTC and writes `audit.json` there. Its reporting code is
+frozen from `ac4c9d4`. The timer needs the workstation and user manager to
+stay up; after a reboot Recorder can still be exported manually within its
+30-day retention. The comparison does not stop or remove either integration.
