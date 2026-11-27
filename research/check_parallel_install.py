@@ -32,6 +32,7 @@ async def check(config):
         VedurIsWeatherData,
         VedurIsWeatherDataUpdateCoordinator,
     )
+    from custom_components.vedur_is_parallel import stations as catalogue
     from custom_components.vedur_is_parallel.api import OfficialApi, RainApi
     from custom_components.vedur_is_parallel.forecast_api import ForecastApi
     from custom_components.vedur_is_parallel.rain import parse_precipitation
@@ -39,6 +40,10 @@ async def check(config):
 
     from custom_components.vedur_is.api import Observation, Station, VedurIsApiClient
 
+    fixed = getattr(catalogue, "FIXED_FORECAST_STATIONS", catalogue.FORECAST_STATIONS)
+    configured = STATIONS | {
+        "forecast": tuple(sid for sid in STATIONS["temperature"] if sid in fixed)
+    }
     now = datetime.now(UTC)
     station = Station.from_api(LEGACY_STATION)
     old_data = VedurIsWeatherData(
@@ -109,7 +114,7 @@ async def check(config):
             assert old.state is ConfigEntryState.LOADED
             old_registry = registry_data(hass, old)
             assert set(old_registry) == set(baseline["registry"])
-            for kind, stations in STATIONS.items():
+            for kind, stations in configured.items():
                 for sid in stations:
                     flow = await hass.config_entries.flow.async_init(
                         DOMAIN, context={"source": "user"}
@@ -123,7 +128,7 @@ async def check(config):
                     assert result["type"] == "create_entry"
             await hass.async_block_till_done()
             entries = hass.config_entries.async_entries(DOMAIN)
-            assert len(entries) == sum(map(len, STATIONS.values()))
+            assert len(entries) == sum(map(len, configured.values()))
             assert all(entry.state is ConfigEntryState.LOADED for entry in entries)
             new_registry = {}
             for entry in entries:
@@ -135,6 +140,8 @@ async def check(config):
             }
             assert float(values["pilot_1474_official_aws_10min_temperature"]) == 8.75
             assert float(values["rain_1474_hourly_precipitation"]) == 1.2
+            for sid in configured["forecast"]:
+                assert values[f"{sid}_gottvedur_highchart_status"] == "available"
             assert registry_data(hass, old) == old_registry
             assert float(hass.states.get(TEMPERATURE).state) == 4.5
             for entry in entries:

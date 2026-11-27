@@ -168,6 +168,18 @@ provider response, but no changed publishable hourly points. Every affected
 location recovered at its next poll, about 15 minutes after expiry was first
 observed and 30 minutes after the calculated content deadline. For 1474, the
 expiry/recovery requests were 6591 (06:34:49 UTC) and 6780 (06:49:48 UTC).
+
+### November 27 fixed forecast additions
+
+Krossanesbraut (3471) and Bakkagerði (4380) each had 461 post-launch chart polls
+in the 17:21 UTC archive replay, with 460 available and one expiration during
+the shared November 23 unchanged-content event. Both recovered at the next
+changed receipt. Each returned an hourly prefix of 66-70 points on available
+polls. Direct request IDs 102846 and 102853 supply the [HA regression fixtures](../tests/fixtures/direct-forecast-admission.json).
+The station-specific route gives its own fields, not values borrowed from a
+nearby observation station. Only the fixed hourly forecast picker expands;
+automatic selection and location overrides stay unchanged in this build.
+The two additions were not deployed during the production comparison.
 The same episode counter found **none in 53,760 pre-launch chart polls**.
 
 A hypothetical six-hour limit avoids this incident on the same snapshot. That

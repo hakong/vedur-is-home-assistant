@@ -14,7 +14,13 @@ from homeassistant.helpers.selector import (
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
 from .location_runtime import valid_source
-from .stations import FORECAST_STATIONS, PILOT_STATIONS, RAIN_STATIONS, SYNOP_STATIONS
+from .stations import (
+    FIXED_FORECAST_STATIONS,
+    FORECAST_STATIONS,
+    PILOT_STATIONS,
+    RAIN_STATIONS,
+    SYNOP_STATIONS,
+)
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -191,19 +197,19 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             selected = user_input.get("station_id")
             if not isinstance(selected, str) or selected not in {
-                str(s) for s in FORECAST_STATIONS
+                str(s) for s in FIXED_FORECAST_STATIONS
             }:
                 errors["station_id"] = "unsupported_station"
             else:
                 await self.async_set_unique_id(f"forecast_pilot_{selected}")
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=f"Hourly forecast: {FORECAST_STATIONS[int(selected)]}",
+                    title=f"Hourly forecast: {FIXED_FORECAST_STATIONS[int(selected)]}",
                     data={"forecast_pilot": 1, "station_id": int(selected)},
                 )
         return self.async_show_form(
             step_id="forecast",
-            data_schema=self._station_schema(stations=FORECAST_STATIONS),
+            data_schema=self._station_schema(stations=FIXED_FORECAST_STATIONS),
             errors=errors,
         )
 

@@ -12,7 +12,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN, WEBSITE_URL
 from .forecast import SOURCE
-from .stations import FORECAST_STATIONS
+from .stations import FIXED_FORECAST_STATIONS
 
 PARALLEL_UPDATES = 0
 
@@ -47,7 +47,7 @@ class StationForecast(WeatherEntity):
         self._attr_unique_id = f"{sid}_{SOURCE}_hourly"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"forecast_{sid}")},
-            name=FORECAST_STATIONS[sid],
+            name=FIXED_FORECAST_STATIONS[sid],
             entry_type=DeviceEntryType.SERVICE,
             manufacturer="Icelandic Met Office",
             model="Forecast location (not an observation instrument)",

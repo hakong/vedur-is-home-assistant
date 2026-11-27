@@ -13,7 +13,12 @@ from .rain import CURRENT_SECONDS as RAIN_CURRENT_SECONDS
 from .rain import EXPIRE_SECONDS as RAIN_EXPIRE_SECONDS
 from .rain import RAIN
 from .rain_coordinator import RainCoordinator
-from .stations import FORECAST_STATIONS, PILOT_STATIONS, RAIN_STATIONS, SYNOP_STATIONS
+from .stations import (
+    FIXED_FORECAST_STATIONS,
+    PILOT_STATIONS,
+    RAIN_STATIONS,
+    SYNOP_STATIONS,
+)
 from .synop import SYNOP
 from .temperature import FIELDS, MeasurementState
 
@@ -70,7 +75,7 @@ class StationRuntime:
     async def acquire(self, product, station_id):
         catalogue = {
             OBSERVATIONS: PILOT_STATIONS,
-            FORECASTS: FORECAST_STATIONS,
+            FORECASTS: FIXED_FORECAST_STATIONS,
             SYNOP: SYNOP_STATIONS,
             RAIN: RAIN_STATIONS,
         }

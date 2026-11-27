@@ -17,6 +17,11 @@ FORECAST_STATIONS = {
     1470: "Reykjavík (1470)",
     **{sid: PILOT_STATIONS[sid] for sid in (1474, 31475, 3470)},
 }
+# The fixed picker can admit verified charts without changing automatic selection.
+FIXED_FORECAST_STATIONS = {
+    **FORECAST_STATIONS,
+    **{sid: PILOT_STATIONS[sid] for sid in (3471, 4380)},
+}
 
 # Separate reports at these IDs; never treated as aliases for AWS instruments.
 SYNOP_STATIONS = {

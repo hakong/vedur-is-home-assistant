@@ -214,7 +214,7 @@ class SharedStationTests(unittest.IsolatedAsyncioTestCase):
     async def test_unreviewed_and_malformed_identity_rejected_before_fetch(self):
         for product, sid in (
             (OBSERVATIONS, 2862),
-            (FORECASTS, 3471),
+            (FORECASTS, 5960),
             (FORECASTS, 999999),
             ("xml", 1474),
             (OBSERVATIONS, "1474"),

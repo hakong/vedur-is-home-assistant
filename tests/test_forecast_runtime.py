@@ -34,6 +34,9 @@ POST_LAUNCH = json.loads(
 POST_LAUNCH_EXPIRY = json.loads(
     (ROOT / "tests/fixtures/post-launch-forecast-expiry.json").read_text()
 )
+DIRECT_STATIONS = json.loads(
+    (ROOT / "tests/fixtures/direct-forecast-admission.json").read_text()
+)
 
 
 @unittest.skipUnless(HA_AVAILABLE, "Run inside the pinned HA container")
@@ -193,6 +196,30 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[1]["datetime"], "2026-11-23T00:00:00+00:00")
         self.assertEqual(rows[1]["precipitation"], 3.3)
         self.assertEqual(self.state().state, "unknown")
+
+    async def test_new_fixed_stations_use_their_own_captured_forecasts(self):
+        self.wall = datetime.fromisoformat("2026-11-27T09:40:00+00:00")
+        for capture, amount in zip(DIRECT_STATIONS, (0, 0.2), strict=True):
+            sid = capture["station"]
+            with self.subTest(station=sid):
+                self.response = {"today": capture["today_excerpt"], "nextDays": []}
+                await self.setup_entry(str(sid))
+                rows = await self.forecasts()
+                self.assertEqual(self.requests[-1], {"stationId": str(sid)})
+                self.assertEqual(self.state().attributes["forecast_station_id"], sid)
+                self.assertEqual(self.state().state, "unknown")
+                self.assertNotIn("wind_speed", self.state().attributes)
+                self.assertEqual(len(rows), 3)
+                self.assertNotIn("precipitation", rows[0])
+                self.assertEqual(rows[1]["datetime"], "2026-11-27T11:00:00+00:00")
+                self.assertEqual(
+                    rows[1]["temperature"], capture["today_excerpt"][1]["temperature"]
+                )
+                self.assertEqual(
+                    rows[1]["pressure"], capture["today_excerpt"][1]["pressure"]
+                )
+                self.assertEqual(rows[1]["precipitation"], amount)
+        self.assertEqual(len(self.requests), 2)
 
     async def test_captured_post_launch_content_expiry_and_recovery(self):
         first, unchanged, revised = POST_LAUNCH_EXPIRY

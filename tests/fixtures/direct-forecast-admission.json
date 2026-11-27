@@ -1,0 +1,26 @@
+[
+  {
+    "station": 3471,
+    "archive": "campaign-2026-11-22",
+    "request_id": 102846,
+    "url": "https://www.vedur.is/api/forecasts/highChart/?stationId=3471",
+    "archive_sha256": "6fa6159b1b1454c2c57ad6a3eb18dfbbb633ea30b5baf1b5566b5c4458fca8c4",
+    "today_excerpt": [
+      {"model": "ig", "time": "2026-11-27T10:00:00", "icon": "PartlyCloudyNight", "temperature": 6, "windSpeed": 11, "windDirection": 164, "precipitation": 0, "humidity": 63, "pressure": 975, "dewPoint": 0},
+      {"model": "ig", "time": "2026-11-27T11:00:00", "icon": "Cloudy", "temperature": 6, "windSpeed": 8, "windDirection": 168, "precipitation": 0, "humidity": 62, "pressure": 977, "dewPoint": 0},
+      {"model": "ig", "time": "2026-11-27T12:00:00", "icon": "Overcast", "temperature": 6, "windSpeed": 7, "windDirection": 159, "precipitation": 0, "humidity": 62, "pressure": 979, "dewPoint": -1}
+    ]
+  },
+  {
+    "station": 4380,
+    "archive": "campaign-2026-11-22",
+    "request_id": 102853,
+    "url": "https://www.vedur.is/api/forecasts/highChart/?stationId=4380",
+    "archive_sha256": "6609b7003161e6bc24f50763aa2337f7c7983bb32483e01290dfa2c3e983d480",
+    "today_excerpt": [
+      {"model": "ig", "time": "2026-11-27T10:00:00", "icon": "LightRain", "temperature": 4, "windSpeed": 13, "windDirection": 159, "precipitation": 0.3, "humidity": 94, "pressure": 985, "dewPoint": 3},
+      {"model": "ig", "time": "2026-11-27T11:00:00", "icon": "RainShowers", "temperature": 4, "windSpeed": 9, "windDirection": 177, "precipitation": 0.2, "humidity": 87, "pressure": 987, "dewPoint": 2},
+      {"model": "ig", "time": "2026-11-27T12:00:00", "icon": "ClearSky", "temperature": 4, "windSpeed": 9, "windDirection": 171, "precipitation": 0.1, "humidity": 90, "pressure": 988, "dewPoint": 2}
+    ]
+  }
+]

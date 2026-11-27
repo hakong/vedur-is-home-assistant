@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEGACY = "vedur_is"
 DOMAIN = "vedur_is_parallel"
 NAME = "Vedur.is Weather Sources"
-VERSION = "0.2.0-beta.1"
+VERSION = "0.2.0-beta.2"
 BRAND_REVISION = "c7eae8fcae17215682db082fc357d66540cb37d6"
 ASSET = f"{DOMAIN}.zip"
 

@@ -12,9 +12,9 @@ check and one restart. No dashboard, automation or Recorder changes.
 | --- | --- | --- | --- |
 | Garðabær Urriðaholt (1474) | Yes | Yes | Yes |
 | Garðabær Kauptún (31475) | Yes | Not admitted | Yes |
-| Reykjavík (1470) | Yes | Not admitted | |
-| Akureyri Krossanesbraut (3471) | Yes | Yes | |
-| Bakkagerði (4380) | Yes | Yes | |
+| Reykjavík (1470) | Yes | Not admitted | Added November 27 without restart |
+| Akureyri Krossanesbraut (3471) | Yes | Yes | Verified for next build |
+| Bakkagerði (4380) | Yes | Yes | Verified for next build |
 
 Use five stations rather than adding the entire collector catalogue. The
 capital-area stations provide a comparison with the legacy implementation.
@@ -42,3 +42,26 @@ December 2 at 09:30 UTC and writes `audit.json` there. Its reporting code is
 frozen from `ac4c9d4`. The timer needs the workstation and user manager to
 stay up; after a reboot Recorder can still be exported manually within its
 30-day retention. The comparison does not stop or remove either integration.
+
+## Hourly forecast snapshots
+
+Reykjavík was added to the installed `0.2.0-beta.1` without changing the code
+on production. The [forecast snapshot reader](parallel_forecasts.py) calls
+HA's cached hourly action for Reykjavík, Urriðaholt and Kauptún every half hour
+through December 2. The first capture at 09:40 UTC on November 27 had 69
+points per station, all 207 matched independently captured chart replies,
+including omissions and pressure. No extra Vedur.is request is made by the
+reader. The full forecast arrays go into local `forecasts.jsonl`, not Recorder.
+
+The replay checks whole same-station charts around each HA check, using
+actual forecast valid times and the preceding interval for precipitation.
+It reports changed-during-capture and unmatched revisions separately from
+structural failures. These numbers test presentation, not forecast accuracy
+against measurements. Production still uses the original comparison build
+until the window closes; the next local build adds the two fixed forecasts.
+
+The workstation timers are `vedur-parallel-forecast-samples.timer` (at 05
+and 35 minutes past the hour, final sample December 2 at 09:05 UTC) and
+`vedur-parallel-forecast-audit.timer` (December 2 at 09:35 UTC, writes
+`forecast-audit.json`). Like the Recorder audit, these timers depend on the
+workstation user manager remaining up. The earlier Recorder audit is unchanged.
