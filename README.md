@@ -13,6 +13,8 @@ both location-following weather and forecast rain.
 The rewrite is a fresh install. Remove the old Vedur integration entry before
 setting up the new one. There is no automatic migration. See
 [release readiness](research/RELEASE_READINESS.md).
+The [side-by-side comparison](research/PARALLEL_TRIAL.md) uses a separate
+local package and does not install the rewrite over the old domain.
 
 This is an independent, unofficial project. It is not created, maintained,
 approved, or endorsed by the Icelandic Meteorological Office (IMO), and is not

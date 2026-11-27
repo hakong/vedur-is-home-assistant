@@ -1,0 +1,93 @@
+"""Keep independent polling and legacy substitutions out of mismatch counts."""
+
+import json
+import tempfile
+import unittest
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from research.parallel_ha import classify_entity
+from research.parallel_history import check, evidence_status, normalize
+
+
+class ParallelHistoryTests(unittest.TestCase):
+    def test_match_distinguishes_a_later_collector_poll(self):
+        self.assertEqual(evidence_status(5, 10, [(8, 5)]), "matched_by_recording")
+        self.assertEqual(
+            evidence_status(5, 10, [(8, 6), (12, 5)]), "matched_later_poll"
+        )
+        self.assertEqual(evidence_status(5, 10, [(8, 6)]), "different_saved_values")
+        self.assertEqual(evidence_status(5, 10, []), "not_sampled")
+
+    def test_units_preserve_observation_and_amount_meaning(self):
+        self.assertAlmostEqual(normalize("36", "f", "km/h"), 10)
+        self.assertEqual(normalize("32", "t", "°F"), 0)
+        self.assertEqual(normalize("0", "precipitation", "mm"), 0)
+        self.assertIsNone(normalize("1", "precipitation", "mm/h"))
+
+    def test_inventory_excludes_dynamic_and_unsupported_entities(self):
+        item = {
+            "platform": "vedur_is",
+            "entity_id": "sensor.any",
+            "unique_id": "vedur_is_1474_f",
+            "disabled_by": None,
+        }
+        self.assertEqual(classify_entity(item)["field"], "f")
+        self.assertIsNone(
+            classify_entity(dict(item, unique_id="vedur_is_home_weather_f"))
+        )
+        self.assertIsNone(classify_entity(dict(item, unique_id="vedur_is_1474_r")))
+        self.assertIsNone(classify_entity(dict(item, disabled_by="user")))
+        self.assertIsNone(classify_entity(dict(item, entity_id="person.test")))
+
+    def test_audit_flags_bad_provenance_and_excludes_legacy_station_fallback(self):
+        begin, end = "2026-11-27T09:00:00+00:00", "2026-11-27T11:00:00+00:00"
+        measurement_time = datetime(2026, 11, 27, 9, tzinfo=UTC)
+        version = (measurement_time.timestamp(), 4.0)
+        observation = {
+            "entity_id": "sensor.new_wind",
+            "station_id": 1474,
+            "field": "f",
+            "kind": "observation",
+        }
+        legacy = dict(observation, entity_id="sensor.old_wind", kind="legacy")
+        trial = {
+            "started_utc": begin,
+            "ends_utc": end,
+            "entities": [observation, legacy],
+        }
+        values = {
+            "state": "4",
+            "last_updated": "2026-11-27T09:45:00+00:00",
+            "attributes": {
+                "observation_time": begin,
+                "unit_of_measurement": "m/s",
+                "station_id": 1474,
+                "observation_station_id": 31475,
+                "source_field": "f",
+                "source_product": "wrong",
+            },
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder)
+            (data / "history.json").write_text(
+                json.dumps(
+                    [
+                        [dict(values, entity_id=entry["entity_id"])]
+                        for entry in trial["entities"]
+                    ]
+                )
+            )
+            with patch(
+                "research.parallel_history.load_evidence",
+                return_value=(
+                    {(1474, measurement_time, "f"): [version]},
+                    {},
+                ),
+            ):
+                result = check(trial, data, data, datetime.fromisoformat(end))
+        self.assertEqual(result["by_kind"]["observation"]["wrong_provenance"], 1)
+        self.assertEqual(result["by_kind"]["observation"]["outside_age_limit"], 1)
+        self.assertEqual(result["by_kind"]["legacy"]["substituted_station"], 1)
+        self.assertEqual(result["legacy_comparison"], {})
