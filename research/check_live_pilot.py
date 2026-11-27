@@ -63,7 +63,7 @@ def num(value):
         return False
 
 
-def expected_forecast(row, previous, valid, attributes):
+def expected_forecast(row, previous, valid, attributes, *, include_pressure=False):
     """Compare the service projection with raw rows, independent of its parser."""
     wind_unit = attributes.get("wind_speed_unit")
     celsius = attributes.get("temperature_unit") == "°C"
@@ -99,6 +99,13 @@ def expected_forecast(row, previous, valid, attributes):
                 row.get("model") == previous.get("model") == "ig" and valid % 3600 == 0
             )
         yield key, value * factor if permitted else None, unit_ok
+    if include_pressure:
+        pressure = row.get("pressure")
+        yield (
+            "pressure",
+            pressure if num(pressure) and pressure >= 1 else None,
+            attributes.get("pressure_unit") == "hPa",
+        )
     icon = row.get("icon")
     yield "condition", CONDITIONS.get(icon) if isinstance(icon, str) else None, True
 
