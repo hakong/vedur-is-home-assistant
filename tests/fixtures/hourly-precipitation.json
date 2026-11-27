@@ -1,0 +1,52 @@
+{
+  "source": "https://www.vedur.is/api/observations/detailsByHour/",
+  "archive": "campaign-2026-11-22, original station/time/precipitation fields only",
+  "wet": {
+    "request_id": 64229,
+    "sha256": "0d1f8ded9d9f742b5c4c62690d551800d1279945262b4e0d5eb6cda32f614484",
+    "station": 1474,
+    "end": "2026-11-25T18:00:00",
+    "amount": 1.1,
+    "body": [
+      {"station": 1474, "observationTime": "2026-11-25T18:00:00", "precipitation": 0.3},
+      {"station": 1474, "observationTime": "2026-11-25T17:50:00", "precipitation": 0.2},
+      {"station": 1474, "observationTime": "2026-11-25T17:40:00", "precipitation": 0.2},
+      {"station": 1474, "observationTime": "2026-11-25T17:30:00", "precipitation": 0.1},
+      {"station": 1474, "observationTime": "2026-11-25T17:20:00", "precipitation": 0.1},
+      {"station": 1474, "observationTime": "2026-11-25T17:10:00", "precipitation": 0.2}
+    ]
+  },
+  "dry": {
+    "request_id": 69172,
+    "sha256": "cade1ae68859c562026621f1eafd5c19d44b294298ebdb0285e76fbdee41e4da",
+    "station": 1474,
+    "end": "2026-11-25T23:00:00",
+    "amount": 0,
+    "body": [
+      {"station": 1474, "observationTime": "2026-11-25T23:00:00", "precipitation": 0},
+      {"station": 1474, "observationTime": "2026-11-25T22:50:00", "precipitation": 0},
+      {"station": 1474, "observationTime": "2026-11-25T22:40:00", "precipitation": 0},
+      {"station": 1474, "observationTime": "2026-11-25T22:30:00", "precipitation": 0},
+      {"station": 1474, "observationTime": "2026-11-25T22:20:00", "precipitation": 0},
+      {"station": 1474, "observationTime": "2026-11-25T22:10:00", "precipitation": 0}
+    ]
+  },
+  "partial": {
+    "request_id": 61654,
+    "sha256": "f7a0fd95f2e5473bced41b57d0cbd044aee4501c5d8ac24f11b2f42e1988dd4a",
+    "station": 1474,
+    "end": "2026-11-25T16:00:00",
+    "body": [
+      {"station": 1474, "observationTime": "2026-11-25T15:30:00", "precipitation": 0},
+      {"station": 1474, "observationTime": "2026-11-25T15:20:00", "precipitation": 0.1},
+      {"station": 1474, "observationTime": "2026-11-25T15:10:00", "precipitation": 0.1}
+    ]
+  },
+  "missing": {
+    "request_id": 823,
+    "sha256": "313ad102a88e9361f4a66a10290fff28810f233663316afee7cf21176486c667",
+    "station": 1474,
+    "end": "2026-11-23T00:00:00",
+    "body": {"status": 404, "title": "Not Found", "detail": "No observations found for station"}
+  }
+}

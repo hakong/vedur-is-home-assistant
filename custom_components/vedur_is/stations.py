@@ -25,6 +25,13 @@ SYNOP_STATIONS = {
     293: "Litla-Ávík (293)",
 }
 
+# Verified wet and dry whole hours against the website observation table.
+RAIN_STATIONS = {
+    1474: "Garðabær Urriðaholt",
+    3471: "Akureyri - Krossanesbraut",
+    4380: "Bakkagerði",
+}
+
 # Reviewed public coordinates from research/stations.json; not a national catalogue.
 STATION_LOCATIONS = {
     1470: (64.1288375854, -21.9082202911),

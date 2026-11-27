@@ -4,6 +4,12 @@ This research branch rebuilds `vedur_is` with separate measured sensors and
 hourly forecast-only weather entities, optional Home/person/tracker locations,
 separate observed-condition sensors, and countrywide CAP weather alerts.
 Coverage is limited to reviewed stations.
+Add **Measured precipitation** for Garðabær Urriðaholt, Akureyri -
+Krossanesbraut, or Bakkagerði. The sensor reports millimeters for one
+completed hour and shows the interval; it is not a rain rate. An incomplete
+hour is not reported as dry. This is a fixed-station product, separate from
+both location-following weather and forecast rain.
+
 The rewrite is a fresh install. Remove the old Vedur integration entry before
 setting up the new one. There is no automatic migration. See
 [release readiness](research/RELEASE_READINESS.md).

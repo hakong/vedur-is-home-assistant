@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import OfficialApi
+from .api import OfficialApi, RainApi
 from .cap_api import CapApi
 from .cap_coordinator import CapCoordinator, CapHistory
 from .const import DOMAIN
@@ -14,8 +14,9 @@ from .coordinator import RequestGate
 from .forecast_api import ForecastApi
 from .location import FORECASTS, OBSERVATIONS
 from .location_runtime import LocationRuntime, validate_entry
+from .rain import RAIN
 from .station_runtime import StationRuntime
-from .stations import FORECAST_STATIONS, PILOT_STATIONS, SYNOP_STATIONS
+from .stations import FORECAST_STATIONS, PILOT_STATIONS, RAIN_STATIONS, SYNOP_STATIONS
 from .synop import SYNOP
 
 PLATFORMS = [Platform.SENSOR]
@@ -27,7 +28,7 @@ def station_runtime(hass):
     if "station_runtime" not in shared:
         session = async_get_clientsession(hass)
         shared["station_runtime"] = StationRuntime(
-            hass, OfficialApi(session), ForecastApi(session)
+            hass, OfficialApi(session), ForecastApi(session), RainApi(session)
         )
     return shared["station_runtime"]
 
@@ -63,6 +64,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await runtime.stop()
             raise
         return True
+    if "rain" in entry.data:
+        station_id = entry.data.get("station_id")
+        if (
+            set(entry.data) != {"rain", "station_id"}
+            or type(entry.data["rain"]) is not int
+            or entry.data["rain"] != 1
+            or type(station_id) is not int
+            or station_id not in RAIN_STATIONS
+        ):
+            raise ConfigEntryError("Invalid measured precipitation settings")
+        return await _setup_station(hass, entry, RAIN, station_id, PLATFORMS)
     if "synop" in entry.data:
         station_id = entry.data.get("station_id")
         if (

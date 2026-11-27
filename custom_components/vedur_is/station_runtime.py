@@ -9,7 +9,11 @@ from .coordinator import RequestGate, TemperatureCoordinator
 from .forecast import ForecastCache
 from .forecast_coordinator import ForecastCoordinator
 from .location import FORECASTS, OBSERVATIONS
-from .stations import FORECAST_STATIONS, PILOT_STATIONS, SYNOP_STATIONS
+from .rain import CURRENT_SECONDS as RAIN_CURRENT_SECONDS
+from .rain import EXPIRE_SECONDS as RAIN_EXPIRE_SECONDS
+from .rain import RAIN
+from .rain_coordinator import RainCoordinator
+from .stations import FORECAST_STATIONS, PILOT_STATIONS, RAIN_STATIONS, SYNOP_STATIONS
 from .synop import SYNOP
 from .temperature import FIELDS, MeasurementState
 
@@ -42,14 +46,15 @@ class StationRuntime:
 
     All mutation happens on HA's event loop. Startup and teardown tasks belong to
     this pool, not to the first config entry, which may unload while others remain.
-    Gates and freshness history survive the final release. A new owner cannot
-    publish any value before its first successful check.
+    Gates and freshness history survive the final release. Only completed-hour
+    rain can be reused without a new fetch, with its original expiry unchanged.
     """
 
-    def __init__(self, hass, observation_api, forecast_api):
+    def __init__(self, hass, observation_api, forecast_api, rain_api):
         self.hass = hass
         self.observation_api = observation_api
         self.forecast_api = forecast_api
+        self.rain_api = rain_api
         self._slots = {}
         self._gates = {}
         self._observation_states = {}
@@ -67,6 +72,7 @@ class StationRuntime:
             OBSERVATIONS: PILOT_STATIONS,
             FORECASTS: FORECAST_STATIONS,
             SYNOP: SYNOP_STATIONS,
+            RAIN: RAIN_STATIONS,
         }
         if (
             product not in catalogue
@@ -85,7 +91,19 @@ class StationRuntime:
                 continue
             if slot is None:
                 gate = self._gates.setdefault(key, RequestGate())
-                if product != FORECASTS:
+                if product == RAIN:
+                    states = self._observation_states.get(key)
+                    if states is None:
+                        states = self._observation_states[key] = {
+                            "precipitation": MeasurementState(
+                                current_seconds=RAIN_CURRENT_SECONDS,
+                                expire_seconds=RAIN_EXPIRE_SECONDS,
+                            )
+                        }
+                    coordinator = RainCoordinator(
+                        self.hass, station_id, self.rain_api, gate, states
+                    )
+                elif product != FORECASTS:
                     is_synop = product == SYNOP
                     fields = ("condition",) if is_synop else FIELDS
                     states = self._observation_states.get(key)
@@ -145,7 +163,7 @@ class StationRuntime:
             await slot.coordinator.stop()
             if key[0] == FORECASTS:
                 self._forecast_caches[key[1]].discard_response()
-            else:
+            elif key[0] != RAIN:
                 for state in self._observation_states[key].values():
                     state.discard_response()
         finally:

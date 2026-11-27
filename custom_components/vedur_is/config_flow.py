@@ -14,7 +14,7 @@ from homeassistant.helpers.selector import (
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
 from .location_runtime import valid_source
-from .stations import FORECAST_STATIONS, PILOT_STATIONS, SYNOP_STATIONS
+from .stations import FORECAST_STATIONS, PILOT_STATIONS, RAIN_STATIONS, SYNOP_STATIONS
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -27,11 +27,34 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user",
             menu_options=[
                 "temperature",
+                "rain",
                 "forecast",
                 "location",
                 "present_weather",
                 "alerts",
             ],
+        )
+
+    async def async_step_rain(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            station_id = user_input.get("station_id")
+            if not isinstance(station_id, str) or station_id not in {
+                str(sid) for sid in RAIN_STATIONS
+            }:
+                errors["station_id"] = "unsupported_station"
+            else:
+                sid = int(station_id)
+                await self.async_set_unique_id(f"rain_{sid}")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=f"Measured precipitation: {RAIN_STATIONS[sid]}",
+                    data={"rain": 1, "station_id": sid},
+                )
+        return self.async_show_form(
+            step_id="rain",
+            data_schema=self._station_schema(stations=RAIN_STATIONS),
+            errors=errors,
         )
 
     async def async_step_present_weather(self, user_input=None):

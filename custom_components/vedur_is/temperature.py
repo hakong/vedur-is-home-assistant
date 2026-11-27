@@ -202,7 +202,11 @@ class Sample:
 class MeasurementState:
     """Retain a single measurement, never borrow the timestamp of a newer row."""
 
-    def __init__(self):
+    def __init__(
+        self, *, current_seconds=CURRENT_SECONDS, expire_seconds=EXPIRE_SECONDS
+    ):
+        self._current_seconds = current_seconds
+        self._expire_seconds = expire_seconds
         self.sample: Sample | None = None
         self.latest_time: datetime | None = None
         self.latest_result = "not_checked"
@@ -236,10 +240,10 @@ class MeasurementState:
             # A slightly future timestamp is preserved, but buys no extra lifetime.
             base = min(now, stamp.timestamp())
             self._limits = (
-                base + CURRENT_SECONDS,
-                base + EXPIRE_SECONDS,
-                monotonic + CURRENT_SECONDS - (now - base),
-                monotonic + EXPIRE_SECONDS - (now - base),
+                base + self._current_seconds,
+                base + self._expire_seconds,
+                monotonic + self._current_seconds - (now - base),
+                monotonic + self._expire_seconds - (now - base),
                 max(0, ahead),
             )
             self.latest_time = stamp

@@ -11,6 +11,11 @@ isolated live audit](research/RELEASE_READINESS.md#9d-sustained-isolated-pilot)
 are complete for the bounded scope. [Browser setup and reconfiguration](research/RELEASE_READINESS.md#9f-setup-and-reconfiguration)
 also pass. The rewrite will use a fresh install; packaging remains open.
 
+November 27: [measured precipitation](research/RAIN_COMPARISON.md#november-27-station-admission)
+is required for the first release where the evidence supports it. Three stations
+now have a separate completed-hour sensor. Expand coverage station by station;
+do not treat absent data or unverified zero-only series as dry readings.
+
 Current direction (November 17): defer further UI work and return to milestones
 2-7. First broaden observation evidence/admission, then examine the full forecast
 horizon without inventing resolution, then revisit observed rain only where new
@@ -403,5 +408,5 @@ Observed conditions use a separate SYNOP sensor with its original report time.
 Eight AWS stations, three SYNOP stations and four forecast locations are supported.
 Slower-station retention remains deferred; never learn longer expiry from
 outages. Further UI development remains deferred. Investigate provider daily
-summaries before deriving ours; observed precipitation also remains deferred.
+summaries before deriving ours.
 Production deployment and release remain explicit approval points.

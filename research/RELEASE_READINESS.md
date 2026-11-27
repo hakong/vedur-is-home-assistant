@@ -14,7 +14,8 @@ forecast admission still separate (five stations).
 | Gate | Evidence / finding | Remaining work |
 | --- | --- | --- |
 | Measurement meaning | Eight reviewed fields at eight admitted stations; independent age/quality; no field filling | Further stations require evidence; slower-station policy remains deferred |
-| Forecast meaning | Separate hourly product; known preceding-hour rain amounts only | Keep current condition/temperature unknown; no observed rain or daily totals |
+| Forecast meaning | Separate hourly product; known preceding-hour rain amounts only | Keep current condition/temperature unknown; no daily totals |
+| Measured precipitation | Separate completed-hour sensor at [three verified stations](RAIN_COMPARISON.md#november-27-station-admission) | Admit more stations only with matching wet and dry evidence; no rain rate |
 | HA units | Fixed-entity tests plus new location sharing, movement and reload tests | Browser check labels and rounding; test supported HA versions explicitly |
 | Rejected values | Fixed diagnostics were clearer than location diagnostics; corrected in 9A | Verify rejection explanation is understandable in HA |
 | Location lifecycle | Move, fallback, stale data, cancellation and reload regressions | Browser workflow and sustained pilot; source-ID renames still require recreation |

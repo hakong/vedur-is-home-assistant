@@ -1,4 +1,4 @@
-"""Bounded requests to the official API, without retries or source filling."""
+"""Bounded observation requests, without retries or source filling."""
 
 import json
 from datetime import UTC, datetime
@@ -6,10 +6,13 @@ from email.utils import parsedate_to_datetime
 
 import aiohttp
 
+from .const import WEBSITE_URL
+from .rain import parse_precipitation
 from .synop import parse_present_weather
-from .temperature import InvalidResponse, numeric, parse_observations
+from .temperature import InvalidResponse, Reading, numeric, parse_observations
 
 BASE_URL = "https://api.vedur.is/weather"
+RAIN_URL = f"{WEBSITE_URL}/api/observations/detailsByHour/"
 MAX_BODY = 2 * 1024 * 1024
 REQUEST_TIMEOUT = 20
 
@@ -40,39 +43,43 @@ def retry_seconds(value, now):
     return max(0, seconds) if numeric(seconds) else 0
 
 
+async def request_json(session, url, params):
+    try:
+        async with session.get(
+            url,
+            params=params,
+            timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+            allow_redirects=False,
+        ) as response:
+            retry = retry_seconds(
+                response.headers.get("Retry-After"), datetime.now(UTC).timestamp()
+            )
+            if response.status != 200:
+                raise ApiError(f"http_{response.status}", retry)
+            body = bytearray()
+            async for chunk in response.content.iter_chunked(65536):
+                body.extend(chunk)
+                if len(body) > MAX_BODY:
+                    raise ApiError("response_too_large", retry)
+            try:
+                return json.loads(body), retry
+            except (ValueError, UnicodeError, RecursionError) as err:
+                raise ApiError("invalid_json", retry) from err
+    except TimeoutError as err:
+        raise ApiError("timeout") from err
+    except aiohttp.ClientError as err:
+        raise ApiError("connection_error") from err
+
+
 class OfficialApi:
     def __init__(self, session):
         self.session = session
 
     async def _json(self, path, params=None):
-        try:
-            async with self.session.get(
-                BASE_URL + path,
-                params=params,
-                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
-                allow_redirects=False,
-            ) as response:
-                retry = retry_seconds(
-                    response.headers.get("Retry-After"), datetime.now(UTC).timestamp()
-                )
-                if response.status != 200:
-                    raise ApiError(f"http_{response.status}", retry)
-                body = bytearray()
-                async for chunk in response.content.iter_chunked(65536):
-                    body.extend(chunk)
-                    if len(body) > MAX_BODY:
-                        raise ApiError("response_too_large", retry)
-                try:
-                    payload = json.loads(body)
-                except (ValueError, UnicodeError, RecursionError) as err:
-                    raise ApiError("invalid_json", retry) from err
-                if isinstance(payload, dict) and "status" in payload:
-                    raise ApiError("provider_error", retry)
-                return payload
-        except TimeoutError as err:
-            raise ApiError("timeout") from err
-        except aiohttp.ClientError as err:
-            raise ApiError("connection_error") from err
+        payload, retry = await request_json(self.session, BASE_URL + path, params)
+        if isinstance(payload, dict) and "status" in payload:
+            raise ApiError("provider_error", retry)
+        return payload
 
     async def observations(self, station_id):
         payload = await self._json(
@@ -112,3 +119,31 @@ class OfficialApi:
             return {"condition": parse_present_weather(payload, station_id)}
         except InvalidResponse as err:
             raise ApiError(str(err)) from err
+
+
+class RainApi:
+    def __init__(self, session):
+        self.session = session
+
+    async def precipitation(self, station_id, end):
+        payload, retry = await request_json(
+            self.session,
+            RAIN_URL,
+            {
+                "stationId": station_id,
+                "hour": end.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S"),
+            },
+        )
+        if isinstance(payload, dict) and "status" in payload:
+            if (
+                payload["status"] == 404
+                and payload.get("detail") == "No observations found for station"
+            ):
+                if retry:
+                    raise ApiError("provider_missing", retry)
+                return Reading(end, None, "omitted")
+            raise ApiError("provider_error", retry)
+        try:
+            return parse_precipitation(payload, station_id, end)
+        except InvalidResponse as err:
+            raise ApiError(str(err), retry) from err

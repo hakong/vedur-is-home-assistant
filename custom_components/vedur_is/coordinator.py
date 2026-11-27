@@ -138,10 +138,13 @@ class TemperatureCoordinator:
             self.gate.failures = 0
         finally:
             # Also enforce a quiet interval if unloading cancels an in-flight fetch.
-            delay = max(300 * min(max(self.gate.failures, 1), 3), retry)
+            delay = self._poll_delay(retry)
             self.gate.next_allowed = self.monotonic() + delay + self.jitter()
             self._publish()
             self._schedule_poll()
+
+    def _poll_delay(self, retry_after):
+        return max(300 * min(max(self.gate.failures, 1), 3), retry_after)
 
     async def stop(self):
         if self._stopped:

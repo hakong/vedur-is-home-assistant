@@ -2,7 +2,8 @@
   "title": "Icelandic Met Office Weather",
   "config": {
     "step": {
-      "user": {"title": "Add weather data", "menu_options": {"temperature": "Station observations", "forecast": "Hourly forecast", "location": "Home, person or device tracker", "present_weather": "Observed weather conditions", "alerts": "Iceland weather alerts"}},
+      "user": {"title": "Add weather data", "menu_options": {"temperature": "Station observations", "rain": "Measured precipitation", "forecast": "Hourly forecast", "location": "Home, person or device tracker", "present_weather": "Observed weather conditions", "alerts": "Iceland weather alerts"}},
+      "rain": {"title": "Measured precipitation", "description": "The total in millimeters for one completed hour at this station, not a live rain rate. The reading includes its start and end times. Incomplete hours are not reported as dry.", "data": {"station_id": "Station"}},
       "location": {"title": "Weather for a location", "description": "Home uses your Home zone. You can also follow a person or device tracker. Leave the station choices on automatic to use nearby stations. Measurements and forecasts are separate; if no station is close enough, that data is unavailable.", "data": {"source_entity_id": "Location source", "observation_override": "Observation station", "forecast_override": "Forecast station"}},
       "reconfigure": {"title": "Change weather stations", "description": "Measurements require a station within 10 km and forecasts within 25 km. If you choose a station manually, no other station is substituted. Your existing entities stay the same.", "data": {"observation_override": "Observation station", "forecast_override": "Forecast station"}},
       "forecast": {"title": "Hourly forecast", "description": "Forecasts for the selected location. Use observation sensors for measured weather. When available, the rain amount covers the hour ending at the forecast time.", "data": {"station_id": "Forecast location"}},
@@ -14,6 +15,8 @@
     "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later.", "unsupported_station": "Choose a station from the list.", "invalid_location_source": "Choose Home, a person or a device tracker."}
   },
   "entity": {"sensor": {
+    "hourly_precipitation": {"name": "Hourly precipitation"},
+    "rain_status": {"name": "Hourly precipitation data status", "state": {"current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting"}},
     "present_weather": {"name": "Observed condition", "state": {"rainy": "Rain", "pouring": "Heavy rain", "snowy": "Snow", "snowy-rainy": "Rain and snow"}},
     "present_weather_status": {"name": "Observed condition data status", "state": {"current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting", "quality_rejected": "No usable condition"}},
     "cap_active": {"name": "Active alerts"},

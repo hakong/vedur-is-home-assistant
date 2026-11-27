@@ -74,6 +74,11 @@ def quality_attributes(state):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("rain") == 1:
+        from .rain_sensor import RainSensor
+
+        async_add_entities([RainSensor(entry), RainSensor(entry, diagnostic=True)])
+        return
     if entry.data.get("synop") == 1:
         from .synop_sensor import SynopSensor
 

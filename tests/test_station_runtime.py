@@ -27,7 +27,7 @@ class SharedStationTests(unittest.IsolatedAsyncioTestCase):
             [{"station": sid, "time": datetime.now(UTC).isoformat(), "t": 8}], sid
         )
         self.forecast.fetch.return_value = {"today": [], "nextDays": []}
-        self.pool = StationRuntime(self.hass, self.obs, self.forecast)
+        self.pool = StationRuntime(self.hass, self.obs, self.forecast, AsyncMock())
 
     async def asyncTearDown(self):
         await self.pool.stop()
