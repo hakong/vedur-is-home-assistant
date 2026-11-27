@@ -104,13 +104,17 @@ On HA 2026.11.0 all 25 CAP runtime tests passed. At 23:05 UTC a disposable
 live run made one official index and one detail request and showed 0 active,
 1 upcoming and a current feed, with the original times and bulletin ID.
 
-User timer `vedur-cap-20261125.timer` is armed for a one-time CAP-only run
-November 25, 17:45 to about 23:15 UTC, using a local export of `04b5fbf` and the
-regular polling budget. It needs this workstation and user manager to remain
-running. Both official replies and HA states go to ignored
-`data/2026-11-25-cap-validation/run/`. Check the actual update/onset/expiry
-sequence after completion; the provider may revise or withdraw the warning.
-The collector and production install are not part of this run.
+The one-time CAP-only run completed November 25, 17:45 to 23:15 UTC, in
+isolated HA 2026.11.0 from `04b5fbf`. All 61 index polls and 96 detail requests
+returned HTTP 200 (26 distinct message identities). Reconstructing alerts
+from the saved index/detail sequence matched both HA counts and alert
+attributes in all 331 one-minute samples; the feed stayed current. The Central
+Highlands warning was upcoming at first, active in the first 18:00 sample and
+absent in the first 23:00 sample, with each sample about 15 seconds after
+the scheduled boundary. New unrelated warnings and updates were also captured.
+This validates live onset and expiry, not live error recovery or notifications.
+Raw replies and HA states remain in ignored `data/2026-11-25-cap-validation/run/`.
+The collector and production install were not part of this run.
 
 A regression replays a captured Update and predecessor, then simulates the
 index listing only the predecessor after an HA entry reload. The predecessor

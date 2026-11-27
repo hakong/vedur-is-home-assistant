@@ -361,8 +361,45 @@ Forecast gusts are out of scope; no deployment.
 
 November 24 evening: [CAP follow-up](CAP_PILOT.md#november-24-25-wind-warnings)
 verified the Central Highlands bulletin against live, disposable HA and now
-replays actual revisions and a one-minute Update offline. Revisit the live
-November 25 capture after expiry. No production or alert delivery changes.
+replays actual revisions and a one-minute Update offline. No production or
+alert delivery changes.
+
+## November 27 collector check
+
+Snapshot through November 27 08:22 UTC from the four-week post-launch archive:
+101,885 requests, 37,971 compressed bodies (154 MiB), 36 physical stations
+and four virtual locations. No HTTP 429, truncated bodies or recorded collector
+parse errors. HTTP 200 with JSON 404 accounted for 13,167 requests, all website
+observation products; 970 empty CAP replies were normal HTTP 204. The active CAP
+index had 14 failed requests, mostly clustered during the November 26/27 warning
+period, and recovered. The longest official ten-minute observation capture gap
+was 190 minutes on November 23 after HTTP 404 (request 14009), before the
+collector's route-retry correction. It is not evidence of a 190-minute station
+cadence. The service was running and the December 20 22:18 UTC end was unchanged.
+
+| Product | Replay result |
+| --- | --- |
+| AWS observations | [Raw-number and age checks](observation_coverage.py) passed across 1,235 polls and 355,680 field checks. At the eight admitted stations, 65,954 field samples were current, 428 were retained and 279 had expired. The rest were unavailable for missing fields, quality rejections or request failure. Urriðaholt temperature and wind were current on 1,234 of 1,235 sampled polls; the lone retained result was the known HTTP 404. |
+| SYNOP conditions | 1,234 successful batches replayed for three stations. Of 3,702 station samples, 177 were current or retained; most had no applicable code or were stale. Keep observed conditions separate and optional. |
+| Hourly forecasts | [Parser/cache replay](replay_forecasts.py) processed 17,000 chart polls: 14,840 available, 2,125 empty at five locations, 35 expired. The expired samples are one shared November 23 event, not 35 independent incidents; every affected location recovered when content changed. All four admitted locations had 424 of 425 polls available. Request 86078 at Urriðaholt gives 11 m/s, 6 C, 963 hPa (as supplied) and 0.3 mm for 17:00-18:00 UTC at the November 26 18:00 point. |
+| Measured precipitation | Official `r` was null in all 71,557 observed ten-minute/hourly rows. From November 23 12:00 UTC, 927 of 1,492 numeric website station-hours matched complete detail already captured, with no mismatches; 565 lacked comparable detail at first receipt. Another 26 matched later detail. Missing comparison evidence does not make the website wrong or identify when to publish a number live. Keep observed rain deferred. |
+| CAP | The operational parser accepted all 122 full archived JSON messages (46 Alert, 76 Update) against the requested identity. The separate [live HA run](CAP_PILOT.md#november-24-25-wind-warnings) matched all 331 state samples to the captured bulletins, including scheduled onset and expiry. It did not overlap the later CAP request failures. |
+
+For example, Urriðaholt's November 25 17:00-18:00 UTC total was 1.1 mm in the
+website table at 18:08 (request 64104) and in the latest API at 18:10 (64140).
+The six ten-minute amounts confirmed it at 18:15 (64229), not at first sight.
+
+Forecasts verified against measurements are a different check from forecast
+parsing. In the November 26 Urriðaholt example, the chart captured at 16:20 UTC
+predicted 9-11 m/s at the hourly points from 18:00 through midnight. The
+same-time ten-minute mean observations were 4.5-7.0 m/s (18:00: 5.9 vs 11).
+The difference is in the source values, not a conversion or use of gusts.
+
+These are receipt-time samples, not uptime percentages. The observation archive
+uses batch `parameters=all`; runtime uses per-station `parameters=basic`, whose
+parity was checked separately for admitted stations. This replay does not
+exercise runtime polling jitter, HA timers (except the live CAP check), or
+further station admission. No runtime, collector or production changes.
 
 Provider references: [weather schema](https://api.vedur.is/weather/openapi.json),
 [ten-minute parameter definitions](https://api.vedur.is/weather/parameters?url=/observations/aws/10min/latest&locale=en),
