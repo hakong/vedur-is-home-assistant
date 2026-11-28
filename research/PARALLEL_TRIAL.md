@@ -65,3 +65,30 @@ and 35 minutes past the hour, final sample December 2 at 09:05 UTC) and
 `vedur-parallel-forecast-audit.timer` (December 2 at 09:35 UTC, writes
 `forecast-audit.json`). Like the Recorder audit, these timers depend on the
 workstation user manager remaining up. The earlier Recorder audit is unchanged.
+
+## Interim comparison, November 28
+
+Production evidence through 16:35 UTC, about 31 hours into the trial. The
+legacy and rewrite forecasts were also fetched together from the HA cache
+at 16:37 UTC. These checks did not change either installation.
+
+| Product | Result |
+| --- | --- |
+| AWS observations | All 6,343 numeric rewrite states matched the exact station, field and observation time in the raw archive. Of those, 3,544 first matched at a later collector poll. The legacy sensors agreed on all 3,736 shared station/field/time combinations. Six legacy records used Kauptún in place of Urriðaholt. At first recording of each shared measurement, the rewrite was typically 6m32s earlier at Urriðaholt and 1m50s earlier at Kauptún, but 2m16s later at Reykjavík (median per station). |
+| Measured precipitation | All 181 numeric states matched the corresponding complete, six-reading hour in the archive. Urriðaholt: 33 distinct hours, 24 wet. Krossanesbraut: 33, one wet. Bakkagerði: 22, six wet, with four transitions to unavailable; the detail replies lacked a complete hour at those gaps. The expiry transitions were within 0.2 seconds of the configured limit. The old rain rate is not the same product or unit. |
+| Hourly forecasts | 146 of 147 station snapshots matched whole archived charts (10,007 matched points). At 16:37 all 204 overlapping points agreed on temperature, wind speed after unit conversion, and condition. The rewrite returned 68 consecutive hourly points per station; the legacy list also contained 27 three- or six-hour steps per station. The rewrite withheld the first precipitation amount (chart lacked its preceding row) and two calm wind directions. |
+| CAP alerts | The rewrite is not running an alert entry on production. Replayed 376 official CAP index replies using the saved details, eight with some detail first captured later. At 16:37 the legacy sensor's five IDs matched the latest index (request `133819`). The rewrite classified all five as upcoming and none as active. Legacy includes both phases in one count; 15 of 16 recorded states included upcoming alerts. This is an archive replay of the rewrite, not a live side-by-side alert test. |
+
+The unmatched Reykjavík forecast at 11:05 UTC is consistent with sampling a
+chart rollout. The 10:50 chart (request `128084`) matches every field except the
+omitted 12:00 precipitation zero, and contains an 11:00 predecessor. The 11:04
+chart (`128273`) had dropped that predecessor and revised the forecast values.
+The successful HA check was at 11:02, between those captures, so neither reply
+verifies the exact chart HA received. Do not count this as an established parser
+error. In the later three-station comparison, requests `133221`, `133223` and
+`133276` independently confirm the first-row precipitation omission.
+
+The `interim-20261128-*` history, snapshots and audit results are local under
+`data/parallel-trial/`. This checks source fidelity, not whether the forecast
+predicted the subsequently observed weather. The full-window audits remain
+scheduled for December 2.
