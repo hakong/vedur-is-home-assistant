@@ -212,7 +212,9 @@ def compare_points(points, stamps, raw, started, finished, attributes):
             expected.append(t)
         prefix_ok |= stamps == expected
     if not prefix_ok:
-        return "different_hourly_prefix"
+        return {"reason": "different_hourly_prefix"}
+    fields = Counter()
+    first = None
     for time, point in zip(stamps, points, strict=True):
         position = bisect_left(times, time)
         previous = (
@@ -229,8 +231,28 @@ def compare_points(points, stamps, raw, started, finished, attributes):
             else:
                 match = unit_ok and num(shown) and abs(shown - expected) <= 0.051
             if not match:
-                return key
-    return None
+                fields[key] += 1
+                if first is None:
+                    first = {
+                        "field": key,
+                        "datetime": point["datetime"],
+                        "shown": shown,
+                        "expected": expected,
+                    }
+    if first is None:
+        return None
+    first_amount_omitted = (
+        fields == {"precipitation": 1}
+        and first["datetime"] == points[0]["datetime"]
+        and first["shown"] is None
+    )
+    return {
+        "reason": "only_first_amount_omitted"
+        if first_amount_omitted
+        else "different_hourly_values",
+        "fields": dict(fields),
+        "first": first,
+    }
 
 
 def classify(item, sid, charts, receipts, started, finished):
@@ -285,7 +307,14 @@ def classify(item, sid, charts, receipts, started, finished):
         differences[request] = mismatch
     if not differences:
         return "no_nearby_capture", {}
-    return "unmatched_chart_version", {"candidate_differences": differences}
+    # A different chart may have trimmed the predecessor. An otherwise exact
+    # match does not verify that HA received it, or that the amount was correct.
+    reason = (
+        "unverified_first_interval"
+        if any(d["reason"] == "only_first_amount_omitted" for d in differences.values())
+        else "unmatched_chart_version"
+    )
+    return reason, {"candidate_differences": differences}
 
 
 def compare(capture_path, archive):
@@ -331,7 +360,8 @@ def compare(capture_path, archive):
         "by_station": counts,
         "examples": examples,
         "method": "Compare complete hourly prefixes, values and unknown fields to each whole nearby chart. "
-        "Unmatched chart versions can reflect independent polling; they are not automatically bugs.",
+        "An unverified first interval is not an exact match. Unmatched chart versions can reflect "
+        "independent polling; they are not automatically bugs.",
     }
 
 

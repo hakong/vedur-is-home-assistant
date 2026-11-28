@@ -88,6 +88,19 @@ verifies the exact chart HA received. Do not count this as an established parser
 error. In the later three-station comparison, requests `133221`, `133223` and
 `133276` independently confirm the first-row precipitation omission.
 
+The revised checker reports the 11:05 sample as `unverified_first_interval`:
+all other hourly values agree with the earlier chart, but the omitted first
+amount is not verified. Exact matches are still 146 of 147. The scheduled audit
+remains pinned; use the revised checker for a supplementary reading of its
+saved snapshots.
+
+Bakkagerði's unavailable periods do not justify a longer retry or filling
+missing samples with zero. For example, the November 28 hour ending 15:00
+had no complete detail response in five archive checks, including the last
+check around minute 83. The website summary eventually showed zero (request
+`133462`), which does not establish that all six underlying readings were
+numeric. Keep amounts unavailable when the detail feed cannot verify them.
+
 The `interim-20261128-*` history, snapshots and audit results are local under
 `data/parallel-trial/`. This checks source fidelity, not whether the forecast
 predicted the subsequently observed weather. The full-window audits remain

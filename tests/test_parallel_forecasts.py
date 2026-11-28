@@ -83,18 +83,48 @@ class ParallelForecastTests(unittest.TestCase):
                 self.item["forecast"][1][key] = 0
                 result, evidence = self.check(self.checked)
                 self.assertEqual(result, "unmatched_chart_version")
-                self.assertEqual(evidence["candidate_differences"], {0: key})
+                self.assertEqual(
+                    evidence["candidate_differences"][0]["fields"], {key: 1}
+                )
                 self.item["forecast"][1].pop(key)
 
     def test_pressure_and_all_hourly_points_are_checked(self):
         self.item["forecast"][0]["pressure"] = 981
         self.assertEqual(
-            self.check(self.checked)[1]["candidate_differences"], {0: "pressure"}
+            self.check(self.checked)[1]["candidate_differences"][0]["fields"],
+            {"pressure": 1},
         )
         self.item["forecast"].pop()
         self.assertEqual(
             self.check(self.checked)[1]["candidate_differences"],
-            {0: "different_hourly_prefix"},
+            {0: {"reason": "different_hourly_prefix"}},
+        )
+
+    def test_precipitation_omission_at_chart_boundary_is_not_an_exact_match(self):
+        self.item["forecast"][0].pop("precipitation")
+        result, evidence = self.check(self.checked)
+        self.assertEqual(result, "unverified_first_interval")
+        self.assertNotIn("points", evidence)
+        self.assertEqual(
+            evidence["candidate_differences"][0]["first"],
+            {
+                "field": "precipitation",
+                "datetime": "2026-11-27T10:00:00+00:00",
+                "shown": None,
+                "expected": 0,
+            },
+        )
+        del self.raw[min(self.raw)]
+        self.assertEqual(self.check(self.checked), ("matched_by_check", {"points": 2}))
+
+    def test_a_second_mismatch_rules_out_an_isolated_boundary_omission(self):
+        self.item["forecast"][0].pop("precipitation")
+        self.item["forecast"][1]["temperature"] = 7
+        result, evidence = self.check(self.checked)
+        self.assertEqual(result, "unmatched_chart_version")
+        self.assertEqual(
+            evidence["candidate_differences"][0]["fields"],
+            {"precipitation": 1, "temperature": 1},
         )
 
     def test_expiry_and_capture_race_are_reported_separately(self):
