@@ -9,7 +9,7 @@ The branch remains an isolated pilot.
 | AWS basic measurements | Official 10-minute JSON -> independent field age and quality -> Celsius, percent, m/s, degrees, or hPa. [36-station replay](OBSERVATION_COVERAGE.md) covers omission, same-time changes, out-of-order replies and old data; [eight admitted stations](STATION_ADMISSION.md) have fixed and location HA coverage. | No long-term statistics or extra field admission. Pressure reference levels stay distinct; a good poll does not extend measurement age. |
 | Forecast values and condition | Website chart -> exact original valid-time points -> hourly prefix. [Full archive](FORECAST_HORIZON.md) and [cutover capture](WEBSITE_LAUNCH.md) verify raw values, exact icon mapping and no fake observation. | No model issue time, daily output, probability, or inferred current conditions. One always-empty review station remains a forecast pilot case. |
 | Forecast rain | Only verified preceding-hour mm from adjacent whole-hour IG points. Missing and gapped intervals are omitted; the verified zero is numeric. [Contract and wet examples](FORECAST_PRECIPITATION.md). | No multi-hour aggregation or permission to relabel as observed intensity. |
-| Observed rain | [Final archive](OBSERVED_PRECIPITATION_FINAL.md) shows corrected nulls, counter decreases, old zeros and late values. The collector is gathering delayed-hour evidence. | Deferred; integration must not manufacture rain or no-rain from forecast, a raw counter or a later response. |
+| Observed rain | [November 27 admission](RAIN_COMPARISON.md#november-27-station-admission) validates completed hourly amounts from single, complete batches of six ten-minute readings. | Three fixed stations; no intensity or substitution from other products. Missing detail still leaves gaps. |
 | Home, people, trackers | [Location policy](LOCATION_POLICY.md) validates movement, bounded fallback, overrides, shared requests and no per-field station borrowing. | Reviewed stations only; distance is not evidence of local meteorological accuracy. |
 | CAP | Official active index plus identity-checked full JSON. [Pilot checks](CAP_PILOT.md) separate empty success from errors and preserve valid timing and language. | Countrywide; no alert delivery guarantees, location filter or persisted supersession after HA restarts. |
 
@@ -58,20 +58,38 @@ Keep the current expiry policy for the pilot. Track recurrence and the impact
 of holds over the new campaign before considering a different threshold. Replay
 inputs and output reports are local under `data/2026-11-22-core-readiness/`.
 
-## Release implications
+## Legacy issue review
 
-Historical issue #4 is addressed for the pilot scope by separating rainfall
-amount, period, and measurement/forecast meaning. Issue #5 is covered by exact
-provider forecast symbols and no invented observed current icon. Issue #9 is
-covered by distinct station/sea-level atmospheric-pressure sensors and native
-units. Issue #2 still needs supported-HA-version and distribution checks;
-the current suite is pinned to 2026.11.0. Historical branding and asset rights
-remain release decisions.
+November 30, 2026. Reviewed the old integration's open and closed issues against
+the current rewrite, including follow-up comments. This does not change the
+status of the legacy release or its issues.
 
-Verification: all 408 tests passed in isolated HA 2026.11.0, covering captured
-provider responses and separately labelled controlled faults. Sustained live HA validation,
-compatibility, migration and distribution remain [release gates](RELEASE_READINESS.md).
-UI work remains deferred.
+| Issue | Rewrite verdict |
+| --- | --- |
+| [#2: Registry deprecation and wrong issue URL](https://github.com/hakong/vedur-is-home-assistant/issues/2) | Fixed. No iteration or mapping access to `device_registry.devices`; entities declare `DeviceInfo` and HA manages the registry. The manifest points to `hakong`, not `hakongi`. |
+| [#4: Rain amount versus intensity and availability](https://github.com/hakong/vedur-is-home-assistant/issues/4) | Ambiguous units and premature expiry addressed for admitted stations. `Hourly precipitation` is mm for a completed hour with explicit start and end; a failed check does not reset the measurement age or immediately evict a still-valid amount, and an independent deadline expires it after 90 minutes. No intensity entity, no guarantee of continuous data, and the reporter's station 1470 still has no measured-rain entry. |
+| [#5: Sunny at night](https://github.com/hakong/vedur-is-home-assistant/issues/5) | Fixed for forecasts: `ClearSkyNight` is `clear-night` with no hardcoded hours or XML fallback. The old current-condition automation is not a drop-in equivalent: a forecast icon is never presented as an observation, and 1470 has no observed-condition entity. |
+| [#9: Atmospheric pressure device class](https://github.com/hakong/vedur-is-home-assistant/issues/9) | Fixed. Station and sea-level pressure are separate `atmospheric_pressure` sensors in native hPa, tested through HA with pressure-unit conversion. |
+| [#10: Website API domain move](https://github.com/hakong/vedur-is-home-assistant/issues/10) | Fixed. Website chart and rain requests and device links use `www.vedur.is`; official observations and CAP remain on `api.vedur.is`. Older names in fixtures and source identifiers do not select a network host. |
+
+**Reykjavik rain follow-up:** Post-launch archive through November 30, 21:15
+UTC. All 1,681 direct detail requests for `stationId=1470` returned HTTP 200
+with a JSON 404. The website route `stationId=1` returned 883 arrays whose
+4,649 rows all explicitly say `station: 1470`. There were 549 complete replies
+covering 178 distinct hours. The website table had values for 177 of those
+hours, all matching the six-reading sums, including 65 wet hours. Example:
+requests `14961` (detail) and `14998` (table), 0.3 mm for the hour ending
+November 23 at 16:00 UTC. Request `185007` returned the direct JSON 404;
+`185005` returned six `1470` rows via route `1` for the same hour.
+
+This supports evaluating an explicit website route for the 1470 rain product,
+while still requiring every returned row to identify instrument 1470. It is
+not evidence for substituting SYNOP station 1 for AWS 1470 in other products,
+or accepting a partial detail batch. The route is not yet implemented.
+
+Re-review verification: 458 tests passed offline on HA 2026.11.0, and six
+focused tests passed on 2026.10.0, covering station setup/removal, atmospheric
+pressure units, rain retention/expiry, and forecast conditions and separation.
 
 ## SYNOP observed conditions
 
