@@ -2,14 +2,19 @@
 
 from datetime import UTC, datetime
 
+from astral import Observer
+from astral.sun import elevation
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN, WEBSITE_URL
 from .sensor import ATTRIBUTION, STATUSES, quality_attributes
-from .stations import SYNOP_STATIONS
-from .synop import CONDITIONS, SYNOP
+from .stations import SYNOP_LOCATIONS, SYNOP_STATIONS
+from .synop import CLOUDLESS, CONDITIONS, SYNOP
+
+# Geometric center of the solar disk at standard apparent sunrise/sunset.
+SUNRISE_ELEVATION_DEGREES = -0.833
 
 
 class SynopSensor(SensorEntity):
@@ -22,12 +27,15 @@ class SynopSensor(SensorEntity):
         self.coordinator = entry.runtime_data
         self.measurement = self.coordinator.state
         self.station_id = entry.data["station_id"]
+        self.observer = Observer(*SYNOP_LOCATIONS[self.station_id])
         self.diagnostic = diagnostic
         name = "present_weather_status" if diagnostic else "present_weather"
         self._attr_translation_key = name
         self._attr_unique_id = f"synop_{self.station_id}_{name}"
         self._attr_options = (
-            STATUSES if diagnostic else sorted(set(CONDITIONS.values()))
+            STATUSES
+            if diagnostic
+            else sorted({*CONDITIONS.values(), "sunny", "clear-night"})
         )
         if diagnostic:
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -58,7 +66,11 @@ class SynopSensor(SensorEntity):
         if self.diagnostic:
             return status
         if status in {"current", "retained"}:
-            return CONDITIONS[self.measurement.sample.value]
+            sample = self.measurement.sample
+            if sample.value == CLOUDLESS:
+                angle = elevation(self.observer, sample.time, with_refraction=False)
+                return "sunny" if angle >= SUNRISE_ELEVATION_DEGREES else "clear-night"
+            return CONDITIONS[sample.value]
         return None
 
     @property

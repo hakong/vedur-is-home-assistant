@@ -3,6 +3,9 @@
 from .temperature import InvalidResponse, Reading, observation_time, station_row
 
 SYNOP = "official_synop"
+# Internal value outside the WMO present-weather code range. The sky is clear
+# based on the separate total-cloud field, not an interpreted weather code.
+CLOUDLESS = 100
 
 # Reviewed WMO 4677 codes found in the archive. Other codes may describe
 # nearby or earlier weather, or describe the sky without a usable condition.
@@ -39,6 +42,21 @@ def parse_present_weather(payload, station_id):
         return Reading(None, None, "invalid_time")
     code = row.get("w")
     if code is None:
+        cover = row.get("n")
+        if type(cover) is int and 0 <= cover <= 9:
+            context = (("source_field", "n"), ("cloud_cover_oktas", cover))
+            if cover == 0:
+                return Reading(stamp, CLOUDLESS, "value", source_context=context)
+            # An explicit report of cloud or an obscured sky withdraws an old
+            # clear condition. Do not guess a general sky condition from it.
+            return Reading(
+                stamp,
+                None,
+                "quality_rejected",
+                cover,
+                ("clear_sky_not_observed",),
+                context,
+            )
         return Reading(stamp, None, "null" if "w" in row else "missing_field")
     if type(code) is not int or not 0 <= code <= 99:
         return Reading(

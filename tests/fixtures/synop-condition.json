@@ -1,7 +1,7 @@
 {
   "archive": "campaign-2026-11-22",
   "job": "official_synop",
-  "note": "Selected unmodified fields from station 1; hash refers to the complete archived response.",
+  "note": "Selected unmodified fields. Hashes refer to complete archived responses.",
   "showers": {
     "request_id": 28391,
     "sha256": "6e59ae295d5c36b5ecd7b86248cc261af4141b36d235c17832bf587cfef5f753",
@@ -13,6 +13,33 @@
       "w": 80,
       "w_txt_en": "Rain shower(s), slight",
       "w1": 8
+    }
+  },
+  "clear": {
+    "archive": "November 1-15 pre-launch campaign",
+    "request_id": 133009,
+    "sha256": "36fb8775d74be49384f1eb7b6451c7af297c9577a0c48f5e28422463f1660162",
+    "row": {
+      "station": 178,
+      "type": 1,
+      "time": "2026-11-09T06:00:00",
+      "created_time": "2026-11-09T06:00:00.132000",
+      "w": null,
+      "n": 0,
+      "n_txt_en": "0 Clear"
+    }
+  },
+  "clear_day": {
+    "url": "https://api.vedur.is/weather/observations/synop?station_id=1&station_id=178&station_id=293&station_id=400&station_id=495&station_id=620&station_id=802&station_id=990&parameters=all&day_from=2026-01-01&day_to=2026-01-14",
+    "sha256": "ab0c03e85c9579d1ce0dd1ed333a9bb5c092348577d7b266ec41640ba824a90d",
+    "row": {
+      "station": 178,
+      "type": 1,
+      "time": "2026-01-03T12:00:00",
+      "created_time": "2026-01-03T11:57:07.483000",
+      "w": null,
+      "n": 0,
+      "n_txt_en": "0 Clear"
     }
   },
   "nearby": {

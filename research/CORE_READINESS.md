@@ -87,6 +87,16 @@ while still requiring every returned row to identify instrument 1470. It is
 not evidence for substituting SYNOP station 1 for AWS 1470 in other products,
 or accepting a partial detail batch. The route is not yet implemented.
 
+Across 36 archived website detail lookup IDs, 25 returned their own station ID,
+four returned a different AWS ID, and seven had no usable list. The confirmed
+website-to-AWS pairs are `1 -> 1470` (Reykjavik), `178 -> 2050`
+(Stykkisholmur), `293 -> 2691` (Litla-Avik), and `931 -> 6515` (Hjardarland).
+Example detail request IDs: `10661`, `10664`, `10667`, and `10688`, respectively.
+The active official catalogue (request `163184`) has a shared WIGOS identifier
+for each pair. It provides 17 active automatic/non-automatic paired candidates,
+not a documented table of website routing overrides. Verify the route's actual
+row ID and interval totals per station before using an override for measured rain.
+
 Re-review verification: 458 tests passed offline on HA 2026.11.0, and six
 focused tests passed on 2026.10.0, covering station setup/removal, atmospheric
 pressure units, rain retention/expiry, and forecast conditions and separation.
@@ -107,11 +117,30 @@ The status sensor still shows the original time and raw code after expiry.
 
 Only reviewed [WMO present-weather codes](https://www.nodc.noaa.gov/gtspp/document/codetbls/wmocodes/table4677.html)
 for rain, heavy rain, snow, and rain mixed with snow are mapped. Nearby
-precipitation, weather from the preceding hour, null codes and ambiguous sky
-descriptions do not become a condition. Standard short retention applies if a
-report is temporarily missing; a report with an unmapped code withdraws the
-prior value. Sparse reports mean this sensor will often be unavailable.
-There is no AWS or forecast fallback.
+precipitation, weather from the preceding hour and ambiguous codes do not
+become a condition. When the report has no `w`, only exact `n: 0` (zero
+[total cloud cover](https://www.nodc.noaa.gov/archive/arc0021/0000907/1.1/data/0-data/HTML/WMO-CODE/WMO2700.HTM))
+permits a clear condition. Compute day/night at the staffed station and
+original report time using solar elevation and the [standard sunrise/sunset
+threshold](https://gml.noaa.gov/grad/solcalc/calcdetails.html). An obscured sky
+does not count as clear. An explicit but unhandled `w` does not become clear
+just because `n` is zero. The standard 30-minute expiry applies to either
+kind of observed condition; there is no AWS or forecast fallback.
 
-Verification: the complete 434-test suite and Chromium setup passed on HA
-2026.11.0. The five focused SYNOP tests also passed on 2026.10.0.
+Four two-week samples (January, April, July and October 2026) covering all
+eight active staffed stations returned 2,968 reports. All eight supplied a
+usable cloud-cover reading at least once. Exactly 51 reports had
+`n: 0`: Stykkisholmur 37, Reykjavik 10, Dalatangi 2, Litla-Avik 1, and
+Grimsstadir 1. All had null `w`. This supports all three admitted SYNOP
+stations but not continuous conditions: most reports are several hours
+apart, and automatic station 1470 does not inherit observations from SYNOP
+station 1. Other staffed stations were not added. A dashboard forecast
+condition would need an explicit forecast label and valid time, rather than
+filling this sensor with forecast data.
+
+[Captured tests](../tests/fixtures/synop-condition.json) include clear daytime
+on January 3 at 12:00 and clear night on November 9 at 06:00 at Stykkisholmur.
+The parser/solar replay classified all 48 clear reports at the three admitted
+stations (45 night, three daylight). All 461 tests passed on HA 2026.11.0;
+eight focused tests passed on 2026.10.0. Full coverage replies remain under
+ignored `data/`.

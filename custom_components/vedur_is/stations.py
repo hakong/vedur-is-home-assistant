@@ -30,6 +30,13 @@ SYNOP_STATIONS = {
     293: "Litla-Ávík (293)",
 }
 
+# Use the staffed observation coordinates, not those of the automatic gauge.
+SYNOP_LOCATIONS = {
+    1: (64.1288833618, -21.9081897736),
+    178: (65.0740280151, -22.7338790894),
+    293: (66.0211715698, -21.4248409271),
+}
+
 # Verified wet and dry whole hours against the website observation table.
 RAIN_STATIONS = {
     1474: "Garðabær Urriðaholt",

@@ -17,7 +17,7 @@
   "entity": {"sensor": {
     "hourly_precipitation": {"name": "Hourly precipitation"},
     "rain_status": {"name": "Hourly precipitation data status", "state": {"current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting"}},
-    "present_weather": {"name": "Observed condition", "state": {"rainy": "Rain", "pouring": "Heavy rain", "snowy": "Snow", "snowy-rainy": "Rain and snow"}},
+    "present_weather": {"name": "Observed condition", "state": {"sunny": "Sunny", "clear-night": "Clear night", "rainy": "Rain", "pouring": "Heavy rain", "snowy": "Snow", "snowy-rainy": "Rain and snow"}},
     "present_weather_status": {"name": "Observed condition data status", "state": {"current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting", "quality_rejected": "No usable condition"}},
     "cap_active": {"name": "Active alerts"},
     "cap_upcoming": {"name": "Upcoming alerts"},

@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests.test_forecast import HA_AVAILABLE, START, payload, synthetic
-from tests.test_synop import NEARBY, SHOWERS
+from tests.test_synop import CLEAR, CLEAR_DAY, NEARBY, SHOWERS
 
 if HA_AVAILABLE:
     from aiohttp import ClientSession, web
@@ -346,6 +346,58 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         await self.hass.config_entries.async_unload(entry.entry_id)
         self.assertTrue(coordinator._stopped)
+
+    async def test_observed_clear_reports_use_solar_position_and_expire(self):
+        self.synop_rows = [copy.deepcopy(CLEAR_DAY)]
+        self.wall = datetime.fromisoformat("2026-01-03T12:05:00+00:00")
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "present_weather"}
+        )
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"station_id": "178"}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        await self.hass.async_block_till_done()
+        coordinator = result["result"].runtime_data
+        entity_id = er.async_get(self.hass).async_get_entity_id(
+            "sensor", "vedur_is", "synop_178_present_weather"
+        )
+        self.assertEqual(self.hass.states.get(entity_id).state, "sunny")
+
+        async def refresh():
+            coordinator.gate.next_allowed = 0
+            await coordinator.async_refresh()
+            await self.hass.async_block_till_done()
+
+        self.synop_rows = [copy.deepcopy(CLEAR)]
+        self.wall = datetime.fromisoformat("2026-11-09T06:05:00+00:00")
+        await refresh()
+        shown = self.hass.states.get(entity_id)
+        self.assertEqual(shown.state, "clear-night")
+        self.assertEqual(shown.attributes["observation_time"], "2026-11-09T06:00:00+00:00")
+        self.assertEqual(shown.attributes["source_field"], "n")
+        self.assertEqual(shown.attributes["cloud_cover_oktas"], 0)
+        self.assertNotIn("weather_code", shown.attributes)
+
+        self.wall += timedelta(minutes=25)
+        await refresh()
+        self.assertEqual(self.hass.states.get(entity_id).state, "unavailable")
+
+        # Synthetic 09:00 report is still before sunrise in November. Use its
+        # observation time rather than a clock-hour rule or the entry timestamp.
+        self.wall = self.wall.replace(hour=9, minute=5)
+        self.synop_rows[0]["time"] = "2026-11-09T09:00:00"
+        self.synop_rows[0]["created_time"] = "2026-11-09T12:00:00"
+        await refresh()
+        self.assertEqual(self.hass.states.get(entity_id).state, "clear-night")
+
+        self.synop_rows[0]["n"] = 9
+        await refresh()
+        self.assertEqual(self.hass.states.get(entity_id).state, "unknown")
+        self.assertEqual(set(self.requests), {(SYNOP, 178)})
 
     async def test_people_share_requests_unload_one_keeps_other(self):
         self.put("person.first")
