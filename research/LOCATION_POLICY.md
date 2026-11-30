@@ -93,10 +93,12 @@ baseline: missing wind alone does not switch stations or borrow wind elsewhere.
 All candidates inside both distance limits are kept subscribed, including the
 nearest while a backup is selected, so recovery is detected. This intentionally
 costs background polling for the small eligible backup set, shared across all
-consumers. It does not poll the national catalogue. Explicit overrides poll only
-that station/product within its absolute cap. All other stations remain out of
-scope. Public coordinates are pinned from `research/stations.json`; refreshing
-and admitting a broader catalogue needs separate validation.
+consumers. Explicit overrides poll only that station/product within its absolute
+cap. On setup or reload, the location entry takes coordinates from the official
+active catalogue (shared 24-hour cache); there are no catalogue requests on
+location changes. A candidate without valid coordinates is not selected. The
+catalogue supplies positions only; it does not expand the reviewed station or
+product lists.
 
 Tests use real HA config flows, entities, registries, forecast actions, HTTP and
 restart. Captured observations retain station IDs/times; the 1470 forecast example

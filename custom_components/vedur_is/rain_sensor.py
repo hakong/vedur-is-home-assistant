@@ -9,7 +9,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from .const import DOMAIN, WEBSITE_URL
 from .rain import PERIOD_SECONDS, RAIN
 from .sensor import ATTRIBUTION
-from .stations import RAIN_STATIONS
+from .stations import RAIN_LOOKUP_IDS, RAIN_STATIONS
 
 AVAILABLE = {"current", "retained"}
 
@@ -22,6 +22,7 @@ class RainSensor(SensorEntity):
     def __init__(self, entry, *, diagnostic=False):
         self.coordinator = entry.runtime_data
         self.station_id = entry.data["station_id"]
+        lookup_id = RAIN_LOOKUP_IDS.get(self.station_id, self.station_id)
         self.diagnostic = diagnostic
         key = "rain_status" if diagnostic else "hourly_precipitation"
         self._attr_translation_key = key
@@ -31,7 +32,7 @@ class RainSensor(SensorEntity):
             name=RAIN_STATIONS[self.station_id],
             entry_type=DeviceEntryType.SERVICE,
             model="Measured hourly precipitation",
-            configuration_url=f"{WEBSITE_URL}/en/vedur/athuganir/{self.station_id}/",
+            configuration_url=f"{WEBSITE_URL}/en/vedur/athuganir/{lookup_id}/",
         )
         if diagnostic:
             self._attr_entity_category = EntityCategory.DIAGNOSTIC

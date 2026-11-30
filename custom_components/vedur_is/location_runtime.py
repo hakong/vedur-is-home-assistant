@@ -5,20 +5,21 @@ from dataclasses import replace
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
 from homeassistant.core import callback, valid_entity_id
+from homeassistant.exceptions import ConfigEntryNotReady
 
+from .api import ApiError
 from .location import (
     FORECASTS,
     LIMIT_KM,
     MAX_FALLBACK_EXTRA_KM,
     OBSERVATIONS,
     Candidate,
-    Coordinates,
     LocationBinding,
     distance_km,
     resolve_location,
     select_station,
 )
-from .stations import FORECAST_STATIONS, PILOT_STATIONS, STATION_LOCATIONS
+from .stations import FORECAST_STATIONS, PILOT_STATIONS
 
 PRODUCTS = {OBSERVATIONS: PILOT_STATIONS, FORECASTS: FORECAST_STATIONS}
 
@@ -71,15 +72,7 @@ class LocationRuntime:
         self._stop_task = None
         self._source_listener = None
         self._shutdown_listener = None
-        self._catalogue = {
-            p: [
-                Candidate(
-                    sid, p, name, Coordinates(*STATION_LOCATIONS[sid]), True, False
-                )
-                for sid, name in stations.items()
-            ]
-            for p, stations in PRODUCTS.items()
-        }
+        self._catalogue = {p: [] for p in PRODUCTS}
         self._publish()
 
     def subscribe(self, listener):
@@ -110,6 +103,18 @@ class LocationRuntime:
         return task
 
     async def start(self):
+        try:
+            positions = await self.pool.observation_api.catalogue()
+        except ApiError as err:
+            raise ConfigEntryNotReady(f"Station catalogue: {err.reason}") from err
+        self._catalogue = {
+            product: [
+                Candidate(sid, product, name, position, True, False)
+                for sid, name in stations.items()
+                if (position := positions.get(("sj", sid))) is not None
+            ]
+            for product, stations in PRODUCTS.items()
+        }
         self._source_listener = self.hass.bus.async_listen(
             EVENT_STATE_CHANGED, self._source_changed
         )

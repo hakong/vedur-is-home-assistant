@@ -178,13 +178,13 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
             form["flow_id"], {"station_id": str(station_id)}
         )
 
-    async def setup_entry(self):
-        result = await self.flow(1474)
+    async def setup_entry(self, station_id=1474):
+        result = await self.flow(station_id)
         self.assertEqual(result["type"], "create_entry")
         self.entry = result["result"]
         await self.hass.async_block_till_done()
         self.ids = {
-            entry.unique_id.removeprefix("rain_1474_"): entry.entity_id
+            entry.unique_id.removeprefix(f"rain_{station_id}_"): entry.entity_id
             for entry in er.async_entries_for_config_entry(
                 er.async_get(self.hass), self.entry.entry_id
             )
@@ -206,6 +206,25 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
     def advance(self, minutes):
         self.wall += minutes * 60
         self.mono += minutes * 60
+
+    async def test_reykjavik_lookup_does_not_change_measurement_identity(self):
+        example = CAPTURE["reykjavik"]
+        self.wall = stamp(example["end"]).timestamp() + 20 * 60
+        self.body = example["body"]
+        await self.setup_entry(1470)
+        self.assertEqual(
+            self.requests, [{"stationId": "1", "hour": example["end"]}]
+        )
+        self.assertEqual(float(self.value.state), example["amount"])
+        self.assertEqual(self.value.attributes["station_id"], 1470)
+        period_end = self.value.attributes["period_end"]
+
+        self.advance(60)
+        self.body = [dict(row, station=1) for row in shift(example["body"], 1)]
+        await self.coordinator.async_refresh()
+        self.assertEqual(self.requests[-1]["stationId"], "1")
+        self.assertEqual(self.diagnostic.attributes["latest_result"], "wrong_station")
+        self.assertEqual(self.value.attributes["period_end"], period_end)
 
     async def test_wet_capture_to_ha_and_sparse_polling(self):
         await self.setup_entry()

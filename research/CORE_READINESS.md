@@ -9,7 +9,7 @@ The branch remains an isolated pilot.
 | AWS basic measurements | Official 10-minute JSON -> independent field age and quality -> Celsius, percent, m/s, degrees, or hPa. [36-station replay](OBSERVATION_COVERAGE.md) covers omission, same-time changes, out-of-order replies and old data; [eight admitted stations](STATION_ADMISSION.md) have fixed and location HA coverage. | No long-term statistics or extra field admission. Pressure reference levels stay distinct; a good poll does not extend measurement age. |
 | Forecast values and condition | Website chart -> exact original valid-time points -> hourly prefix. [Full archive](FORECAST_HORIZON.md) and [cutover capture](WEBSITE_LAUNCH.md) verify raw values, exact icon mapping and no fake observation. | No model issue time, daily output, probability, or inferred current conditions. One always-empty review station remains a forecast pilot case. |
 | Forecast rain | Only verified preceding-hour mm from adjacent whole-hour IG points. Missing and gapped intervals are omitted; the verified zero is numeric. [Contract and wet examples](FORECAST_PRECIPITATION.md). | No multi-hour aggregation or permission to relabel as observed intensity. |
-| Observed rain | [November 27 admission](RAIN_COMPARISON.md#november-27-station-admission) validates completed hourly amounts from single, complete batches of six ten-minute readings. | Three fixed stations; no intensity or substitution from other products. Missing detail still leaves gaps. |
+| Observed rain | [Completed hourly amounts](RAIN_COMPARISON.md#november-27-station-admission) from single, complete batches of six ten-minute readings. | Four fixed stations; no intensity or substitution from other products. Missing detail still leaves gaps. |
 | Home, people, trackers | [Location policy](LOCATION_POLICY.md) validates movement, bounded fallback, overrides, shared requests and no per-field station borrowing. | Reviewed stations only; distance is not evidence of local meteorological accuracy. |
 | CAP | Official active index plus identity-checked full JSON. [Pilot checks](CAP_PILOT.md) separate empty success from errors and preserve valid timing and language. | Countrywide; no alert delivery guarantees, location filter or persisted supersession after HA restarts. |
 
@@ -67,7 +67,7 @@ status of the legacy release or its issues.
 | Issue | Rewrite verdict |
 | --- | --- |
 | [#2: Registry deprecation and wrong issue URL](https://github.com/hakong/vedur-is-home-assistant/issues/2) | Fixed. No iteration or mapping access to `device_registry.devices`; entities declare `DeviceInfo` and HA manages the registry. The manifest points to `hakong`, not `hakongi`. |
-| [#4: Rain amount versus intensity and availability](https://github.com/hakong/vedur-is-home-assistant/issues/4) | Ambiguous units and premature expiry addressed for admitted stations. `Hourly precipitation` is mm for a completed hour with explicit start and end; a failed check does not reset the measurement age or immediately evict a still-valid amount, and an independent deadline expires it after 90 minutes. No intensity entity, no guarantee of continuous data, and the reporter's station 1470 still has no measured-rain entry. |
+| [#4: Rain amount versus intensity and availability](https://github.com/hakong/vedur-is-home-assistant/issues/4) | Ambiguous units and premature expiry addressed for admitted stations, now including the reporter's station 1470. `Hourly precipitation` is mm for a completed hour with explicit start and end; a failed check does not reset the measurement age or immediately evict a still-valid amount, and an independent deadline expires it after 90 minutes. No intensity entity or guarantee of continuous data. |
 | [#5: Sunny at night](https://github.com/hakong/vedur-is-home-assistant/issues/5) | Fixed for forecasts: `ClearSkyNight` is `clear-night` with no hardcoded hours or XML fallback. The old current-condition automation is not a drop-in equivalent: a forecast icon is never presented as an observation, and 1470 has no observed-condition entity. |
 | [#9: Atmospheric pressure device class](https://github.com/hakong/vedur-is-home-assistant/issues/9) | Fixed. Station and sea-level pressure are separate `atmospheric_pressure` sensors in native hPa, tested through HA with pressure-unit conversion. |
 | [#10: Website API domain move](https://github.com/hakong/vedur-is-home-assistant/issues/10) | Fixed. Website chart and rain requests and device links use `www.vedur.is`; official observations and CAP remain on `api.vedur.is`. Older names in fixtures and source identifiers do not select a network host. |
@@ -82,10 +82,10 @@ requests `14961` (detail) and `14998` (table), 0.3 mm for the hour ending
 November 23 at 16:00 UTC. Request `185007` returned the direct JSON 404;
 `185005` returned six `1470` rows via route `1` for the same hour.
 
-This supports evaluating an explicit website route for the 1470 rain product,
-while still requiring every returned row to identify instrument 1470. It is
-not evidence for substituting SYNOP station 1 for AWS 1470 in other products,
-or accepting a partial detail batch. The route is not yet implemented.
+The 1470 rain entry now requests website route `1` and still requires every
+returned row to identify station `1470`. The config entry, entities, validation
+and measurement timestamps remain tied to 1470. There is no substitution of
+SYNOP station 1 in other products or acceptance of a partial detail batch.
 
 Across 36 archived website detail lookup IDs, 25 returned their own station ID,
 four returned a different AWS ID, and seven had no usable list. The confirmed
@@ -126,6 +126,15 @@ threshold](https://gml.noaa.gov/grad/solcalc/calcdetails.html). An obscured sky
 does not count as clear. An explicit but unhandled `w` does not become clear
 just because `n` is zero. The standard 30-minute expiry applies to either
 kind of observed condition; there is no AWS or forecast fallback.
+
+Coordinates for clear-sky solar calculations and nearest-station selection now
+come from the official active station catalogue. The two features share an
+in-memory cache for 24 hours, with failed requests briefly cached to avoid
+repeating them across entries. Location entries read the catalogue at setup or
+reload; observed clear reports read it on demand. A missing or invalid coordinate
+cannot be used for either calculation. The catalogue supplies station metadata,
+not proof that a station has a usable rain or forecast feed; product admission
+still depends on verified responses.
 
 Four two-week samples (January, April, July and October 2026) covering all
 eight active staffed stations returned 2,968 reports. All eight supplied a

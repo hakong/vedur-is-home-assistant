@@ -1,20 +1,26 @@
 """Bounded observation requests, without retries or source filling."""
 
+import asyncio
 import json
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from time import monotonic
 
 import aiohttp
 
 from .const import WEBSITE_URL
+from .location import Coordinates
 from .rain import parse_precipitation
-from .synop import parse_present_weather
+from .stations import RAIN_LOOKUP_IDS
+from .synop import CLOUDLESS, clear_sky_in_daylight, parse_present_weather
 from .temperature import InvalidResponse, Reading, numeric, parse_observations
 
 BASE_URL = "https://api.vedur.is/weather"
 RAIN_URL = f"{WEBSITE_URL}/api/observations/detailsByHour/"
 MAX_BODY = 2 * 1024 * 1024
 REQUEST_TIMEOUT = 20
+CATALOGUE_TTL = 86400
+CATALOGUE_RETRY = 60
 
 
 class ApiError(Exception):
@@ -74,6 +80,11 @@ async def request_json(session, url, params):
 class OfficialApi:
     def __init__(self, session):
         self.session = session
+        self._catalogue_lock = asyncio.Lock()
+        self._catalogue_rows = {}
+        self._catalogue_due = 0
+        self._catalogue_error = None
+        self._catalogue_clock = monotonic
 
     async def _json(self, path, params=None):
         payload, retry = await request_json(self.session, BASE_URL + path, params)
@@ -90,6 +101,30 @@ class OfficialApi:
             return parse_observations(payload, station_id)
         except InvalidResponse as err:
             raise ApiError(str(err)) from err
+
+    async def catalogue(self):
+        """Share active station coordinates across entries, never across IDs."""
+        async with self._catalogue_lock:
+            remaining = self._catalogue_due - self._catalogue_clock()
+            if remaining > 0:
+                if self._catalogue_error is not None:
+                    raise ApiError(self._catalogue_error, remaining)
+                return self._catalogue_rows
+
+            try:
+                payload = await self._json("/stations", {"active": "true"})
+                rows = catalogue_coordinates(payload)
+            except ApiError as err:
+                self._catalogue_error = err.reason
+                self._catalogue_due = self._catalogue_clock() + max(
+                    CATALOGUE_RETRY, err.retry_after
+                )
+                raise
+
+            self._catalogue_rows = rows
+            self._catalogue_error = None
+            self._catalogue_due = self._catalogue_clock() + CATALOGUE_TTL
+            return rows
 
     async def station(self, station_id):
         row = await self._json(f"/stations/{station_id}")
@@ -116,9 +151,36 @@ class OfficialApi:
             "/observations/synop/latest", {"station_id": station_id}
         )
         try:
-            return {"condition": parse_present_weather(payload, station_id)}
+            reading = parse_present_weather(payload, station_id)
         except InvalidResponse as err:
             raise ApiError(str(err)) from err
+        if reading.value == CLOUDLESS:
+            position = (await self.catalogue()).get(("sk", station_id))
+            if position is None:
+                raise ApiError("missing_station_coordinates")
+            reading = clear_sky_in_daylight(reading, position)
+        return {"condition": reading}
+
+
+def catalogue_coordinates(payload):
+    if not isinstance(payload, list) or not payload:
+        raise ApiError("invalid_station_catalogue")
+    coordinates, seen = {}, set()
+    for row in payload:
+        sid = row.get("station") if isinstance(row, dict) else None
+        if type(sid) is not int or sid <= 0 or sid in seen:
+            raise ApiError("invalid_station_catalogue")
+        seen.add(sid)
+        kind = row.get("type")
+        if kind not in ("sk", "sj"):
+            continue
+        try:
+            coordinates[kind, sid] = Coordinates(row.get("lat"), row.get("lon"))
+        except ValueError:
+            continue
+    if not coordinates:
+        raise ApiError("empty_station_coordinates")
+    return coordinates
 
 
 class RainApi:
@@ -130,7 +192,7 @@ class RainApi:
             self.session,
             RAIN_URL,
             {
-                "stationId": station_id,
+                "stationId": RAIN_LOOKUP_IDS.get(station_id, station_id),
                 "hour": end.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S"),
             },
         )

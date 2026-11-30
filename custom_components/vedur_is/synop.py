@@ -1,11 +1,18 @@
 """Explicit present-weather codes from a SYNOP report, never a forecast."""
 
+from dataclasses import replace
+
+from astral import Observer
+from astral.sun import elevation
+
 from .temperature import InvalidResponse, Reading, observation_time, station_row
 
 SYNOP = "official_synop"
 # Internal value outside the WMO present-weather code range. The sky is clear
 # based on the separate total-cloud field, not an interpreted weather code.
 CLOUDLESS = 100
+# Geometric center of the solar disk at standard apparent sunrise/sunset.
+SUNRISE_ELEVATION_DEGREES = -0.833
 
 # Reviewed WMO 4677 codes found in the archive. Other codes may describe
 # nearby or earlier weather, or describe the sky without a usable condition.
@@ -78,3 +85,16 @@ def parse_present_weather(payload, station_id):
             context,
         )
     return Reading(stamp, code, "value", source_context=context)
+
+
+def clear_sky_in_daylight(reading, position):
+    """Resolve verified clear skies using the observation time and station."""
+    observer = Observer(position.latitude, position.longitude)
+    angle = elevation(observer, reading.time, with_refraction=False)
+    return replace(
+        reading,
+        source_context=(
+            *reading.source_context,
+            ("daylight", angle >= SUNRISE_ELEVATION_DEGREES),
+        ),
+    )

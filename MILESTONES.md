@@ -11,7 +11,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 4 | Define HA entities, units and freshness behaviour | Done for pilot scope | [Initial temperature design](research/HA_PRESENTATION.md); extended in milestones 6–8, other fields deferred |
 | 5 | Build and test one end-to-end feature | Done: isolated pilot | [Station 1474 temperature in HA; 122 tests passed](research/TEMPERATURE_PILOT.md) |
 | 6 | Expand validated basic observations | Eight AWS stations and separate SYNOP conditions at three stations | [Station admission](research/STATION_ADMISSION.md); [SYNOP conditions](research/CORE_READINESS.md#synop-observed-conditions) |
-| 7 | Validate forecasts and precipitation separately | Hourly forecasts and measured rain at three stations | [Measured rain acceptance](research/RAIN_COMPARISON.md#november-27-station-admission); forecast gusts out of scope |
+| 7 | Validate forecasts and precipitation separately | Hourly forecasts and measured rain at four stations | [Measured rain acceptance](research/RAIN_COMPARISON.md#november-27-station-admission); [Reykjavik rain](research/CORE_READINESS.md#legacy-issue-review); forecast gusts out of scope |
 | 8 | Add dynamic locations and CAP alerts | Bounded backend and live alert lifecycle validated | [Location acceptance](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); [live CAP validation](research/CAP_PILOT.md#november-24-25-wind-warnings); geographic alerts deferred |
 | 9 | Validate fresh-install release | Separate-domain production comparison running | [Five-day comparison](research/PARALLEL_TRIAL.md); public distribution pending |
 

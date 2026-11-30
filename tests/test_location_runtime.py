@@ -24,17 +24,25 @@ if HA_AVAILABLE:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er
 
+    from custom_components.vedur_is import station_runtime
+    from custom_components.vedur_is.api import ApiError, CATALOGUE_TTL
     from custom_components.vedur_is.coordinator import TemperatureCoordinator
     from custom_components.vedur_is.forecast_coordinator import ForecastCoordinator
     from custom_components.vedur_is.location import FORECASTS, OBSERVATIONS
-    from custom_components.vedur_is.stations import (
-        FORECAST_STATIONS,
-        PILOT_STATIONS,
-        STATION_LOCATIONS,
-    )
+    from custom_components.vedur_is.stations import FORECAST_STATIONS, PILOT_STATIONS
     from custom_components.vedur_is.synop import SYNOP
 
 ROOT = Path(__file__).resolve().parents[1]
+CATALOGUE = {
+    row["station_id"]: {
+        "station": row["station_id"],
+        "type": row["type"],
+        "lat": row["latitude"],
+        "lon": row["longitude"],
+    }
+    for row in json.loads((ROOT / "research/stations.json").read_text())
+    if row["official_active"]
+}
 BASIC = json.loads((ROOT / "tests/fixtures/basic-observations.json").read_text())
 ADMISSION = json.loads((ROOT / "tests/fixtures/station-admission.json").read_text())
 RAIN = json.loads(
@@ -53,6 +61,9 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         loader.async_setup(self.hass)
         self.wall = START
         self.requests = Counter()
+        self.catalogue_requests = []
+        self.catalogue_rows = copy.deepcopy(CATALOGUE)
+        self.catalogue_status = 200
         self.blocks, self.failures = {}, {}
         self.observations = {
             sid: [
@@ -79,6 +90,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         app.router.add_get("/observations/aws/10min/latest", self.serve_observation)
         app.router.add_get("/forecast", self.serve_forecast)
         app.router.add_get("/stations/{sid}", self.serve_metadata)
+        app.router.add_get("/stations", self.serve_catalogue)
         app.router.add_get("/capbroker/active/category/Met", self.serve_cap)
         app.router.add_get("/observations/synop/latest", self.serve_synop)
         self.runner = web.AppRunner(app)
@@ -159,6 +171,12 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         sid = int(request.match_info["sid"])
         return await self.serve(("metadata", sid), self.metadata[sid])
 
+    async def serve_catalogue(self, request):
+        self.catalogue_requests.append(dict(request.query))
+        return web.json_response(
+            list(self.catalogue_rows.values()), status=self.catalogue_status
+        )
+
     async def serve_cap(self, _request):
         self.requests[("cap", "Met")] += 1
         return web.Response(status=204)
@@ -168,7 +186,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         return await self.serve((SYNOP, sid), self.synop_rows)
 
     def put(self, source, sid=1474, state="not_home", **attrs):
-        lat, lon = STATION_LOCATIONS[sid]
+        lat, lon = CATALOGUE[sid]["lat"], CATALOGUE[sid]["lon"]
         self.hass.states.async_set(
             source,
             state,
@@ -398,6 +416,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await refresh()
         self.assertEqual(self.hass.states.get(entity_id).state, "unknown")
         self.assertEqual(set(self.requests), {(SYNOP, 178)})
+        self.assertEqual(self.catalogue_requests, [{"active": "true"}])
 
     async def test_people_share_requests_unload_one_keeps_other(self):
         self.put("person.first")
@@ -647,7 +666,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         for delta in (0.00001, 0.00002, 0.00003):
             self.put(
                 "device_tracker.route",
-                latitude=STATION_LOCATIONS[1474][0] + delta,
+                latitude=CATALOGUE[1474]["lat"] + delta,
                 friendly_name="Different destination",
             )
             await self.settle()
@@ -744,8 +763,6 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(entry.runtime_data._leases)
         self.assertFalse(entry.runtime_data._pending)
         self.assertEqual(self.selection(entry).state, "invalid_location")
-        from custom_components.vedur_is import station_runtime
-
         self.assertFalse(station_runtime(self.hass)._slots)
 
     async def test_home_zone_changes_even_when_person_state_does_not(self):
@@ -760,16 +777,42 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.settle()
         self.assertEqual(self.selection(entry).state, "invalid_location")
 
-    async def test_reviewed_coordinates_equal_saved_public_catalogue(self):
-        rows = {
-            row["station_id"]: row
-            for row in json.loads((ROOT / "research/stations.json").read_text())
-        }
-        self.assertEqual(
-            set(STATION_LOCATIONS), set(FORECAST_STATIONS) | set(PILOT_STATIONS)
+    async def test_location_uses_catalogue_coordinates_and_shares_request(self):
+        # A synthetic relocation proves the old built-in coordinates aren't used.
+        self.catalogue_rows[1474]["lat"] += 1
+        self.put("person.first")
+        self.put("person.second")
+        first = await self.setup_location("person.first", observation_override="1474")
+        second = await self.setup_location(
+            "person.second", observation_override="1474"
         )
-        for sid, coords in STATION_LOCATIONS.items():
-            self.assertEqual(coords, (rows[sid]["latitude"], rows[sid]["longitude"]))
+        self.assertEqual(self.selection(first).state, "override_out_of_range")
+        self.assertEqual(self.selection(second).state, "override_out_of_range")
+        self.assertNotIn((OBSERVATIONS, 1474), self.requests)
+        self.assertEqual(self.catalogue_requests, [{"active": "true"}])
+
+    async def test_catalogue_deduplicates_refresh_and_backs_off_after_failure(self):
+        api = station_runtime(self.hass).observation_api
+        now = 100.0
+        api._catalogue_clock = lambda: now
+        first, second = await asyncio.gather(api.catalogue(), api.catalogue())
+        self.assertIs(first, second)
+        self.assertEqual(len(self.catalogue_requests), 1)
+        self.assertEqual(first["sk", 1].latitude, CATALOGUE[1]["lat"])
+        self.assertEqual(first["sj", 1470].latitude, CATALOGUE[1470]["lat"])
+
+        now += CATALOGUE_TTL
+        self.catalogue_status = 503
+        for _ in range(2):
+            with self.assertRaisesRegex(ApiError, "http_503"):
+                await api.catalogue()
+        self.assertEqual(len(self.catalogue_requests), 2)
+        now += 60
+        self.catalogue_status = 200
+        self.catalogue_rows[1470]["lat"] += 0.1
+        updated = await api.catalogue()
+        self.assertNotEqual(updated["sj", 1470], first["sj", 1470])
+        self.assertEqual(len(self.catalogue_requests), 3)
 
     async def test_observation_admission_does_not_expand_forecasts(self):
         self.assertEqual(

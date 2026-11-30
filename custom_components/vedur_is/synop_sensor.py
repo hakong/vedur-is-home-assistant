@@ -2,20 +2,14 @@
 
 from datetime import UTC, datetime
 
-from astral import Observer
-from astral.sun import elevation
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN, WEBSITE_URL
 from .sensor import ATTRIBUTION, STATUSES, quality_attributes
-from .stations import SYNOP_LOCATIONS, SYNOP_STATIONS
+from .stations import SYNOP_STATIONS
 from .synop import CLOUDLESS, CONDITIONS, SYNOP
-
-# Geometric center of the solar disk at standard apparent sunrise/sunset.
-SUNRISE_ELEVATION_DEGREES = -0.833
-
 
 class SynopSensor(SensorEntity):
     _attr_has_entity_name = True
@@ -27,7 +21,6 @@ class SynopSensor(SensorEntity):
         self.coordinator = entry.runtime_data
         self.measurement = self.coordinator.state
         self.station_id = entry.data["station_id"]
-        self.observer = Observer(*SYNOP_LOCATIONS[self.station_id])
         self.diagnostic = diagnostic
         name = "present_weather_status" if diagnostic else "present_weather"
         self._attr_translation_key = name
@@ -68,8 +61,8 @@ class SynopSensor(SensorEntity):
         if status in {"current", "retained"}:
             sample = self.measurement.sample
             if sample.value == CLOUDLESS:
-                angle = elevation(self.observer, sample.time, with_refraction=False)
-                return "sunny" if angle >= SUNRISE_ELEVATION_DEGREES else "clear-night"
+                daylight = dict(sample.source_context)["daylight"]
+                return "sunny" if daylight else "clear-night"
             return CONDITIONS[sample.value]
         return None
 
