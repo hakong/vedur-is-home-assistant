@@ -26,6 +26,34 @@ forecast admission still separate (five stations).
 | Fresh install | Legacy entries rejected without rewriting them; offline rollback verified | No in-place migration planned |
 | Privacy/attribution | Unofficial notice retained; location coordinates not stored/exposed by these entities | Selected station and source entity IDs reveal approximate location; redact any future exported diagnostics |
 
+## November 30 product review
+
+The rewrite is a good bounded comparison build, not yet a general replacement.
+Keep the source-time and interval checks; simplify what the user configures and
+what we assume about the provider. No runtime or production changes in this review.
+
+| Priority | Finding | Release direction |
+| --- | --- | --- |
+| Before release | [Station lists](../custom_components/vedur_is/stations.py) are pilot admission policy masquerading as product coverage: eight basic stations, six fixed forecasts but only four for locations, four rain stations and three staffed stations. A working forecast at Bakkagerdi is selectable manually but unusable by location weather. | Discover automatic and staffed stations from the official inventory and forecast candidates from the provider's forecast inventory, then assess usable replies. Both fixed and location flows should use the same product capability list. Keep bounds on nearest-station selection and don't promise every field at every station. |
+| Before release | [Setup](../custom_components/vedur_is/config_flow.py) asks the user to build separate measurement, forecast, rain and condition entries for the same place. The [weather entity](../custom_components/vedur_is/weather.py) has no current fields; the stock card's `Unknown` header is a known limitation. A fixed station creates [24 enabled entities](../custom_components/vedur_is/sensor.py), including 16 time/status sensors. | Start from one place or one station. Offer normal measured current fields and forecasts in one weather entity where supported, with separate source times. Keep important measurement sensors and at most one enabled diagnostic per product; disable detailed duplicates by default. Leave the icon unknown if absent, or present a clearly labelled, optional near-term forecast icon. Keep countrywide alerts optional. |
+| Before release | [Last-owner teardown](../custom_components/vedur_is/station_runtime.py) discards still-fresh observations and forecasts but preserves the polling cooldown. Reloading or leaving and immediately returning can needlessly blank data while waiting up to the normal poll interval. | Keep per-product, per-station readings through entry unload within their original deadlines. Never display a previous location's values for a new location. No restored samples after a full process restart is a reasonable first release policy. |
+| Simplify | [Rain lookup](../custom_components/vedur_is/stations.py) pins a second ID for Reykjavik because the sensor is defined as station 1470. The website uses 1 and returns 1470; that is not a universal ID equivalence. | Let the rain product use the website lookup ID as its identity. Trust the provider's routing and report the returned station ID as provenance; reject mixed IDs, duplicate/missing times and invalid amounts. Keep the proven completed-hour semantics, not a global translation or station-specific units. If an entity instead promises instrument 1470 specifically, identity validation remains necessary. |
+| Simplify | [Forecast cache](../custom_components/vedur_is/forecast.py) treats four hours of unchanged values as expiry, even though no model issue time is supplied. Replay of 4,620 polls for the six fixed sites (November 22-30) reproduced one shared round with all six blanked despite successful replies, requests 6590-6607. | Base display on recent successful delivery and valid forecast times. Keep unchanged content as a diagnostic, not a second expiry rule standing in for an unknown model run time. No invented hourly steps or daily totals. |
+| Before tagging | The README is out of date about rain coverage; this tree still has a development manifest, no tracked code license or release CI, and an intentional fresh-install boundary. The live side-by-side package is older than this tree. | Document scope and uninstall/reinstall consequences, add license and lean HA CI, then run a packaged fresh-install and dashboard smoke on the exact candidate. Do not ship a normal HACS upgrade that surprises existing users with unsupported legacy config entries. |
+
+Also fix the CAP retirement set's [lifetime ceiling](../custom_components/vedur_is/cap_coordinator.py)
+before presenting alerts as suitable for unattended long-running use: once the
+set exceeds 4,096 references, all successful polls reject until HA restarts.
+This is a code finding, not an observed outage. Retire older entries based on a
+documented time window instead of accumulating them forever. Keep the distinction
+between a failed alert check and a successful zero count.
+
+[NWS's weather entity](https://github.com/home-assistant/core/blob/dev/homeassistant/components/nws/weather.py)
+shows that one weather entity with separate observation and forecast coordinators
+is ordinary HA design. [HA's fetching guide](https://contributors.home-assistant.io/core/integrations/fetching-data/)
+provides a standard coordinator for shared polling; lean on it when touching
+polling again, but do not rewrite working code just to switch frameworks.
+
 ## 9A: presentation and units
 
 Reproduced: a location humidity sensor rejected a synthetic 101% reading correctly,
