@@ -18,7 +18,16 @@ Live directory checks returned 300 automatic and eight staffed stations in the
 [official active inventory](https://api.vedur.is/weather/stations?active=true),
 plus 421 forecast and 249 observation locations in the website's map feeds.
 These are discovery counts, not a count of usable products at every station.
-The five-day comparison below does not measure the candidate's uptime.
+[Reykjavík's forecast lookup](https://www.vedur.is/api/forecasts/highChart/?stationId=1)
+returned both chart series. The [07:00 rain lookup](https://www.vedur.is/api/observations/detailsByHour/?stationId=1&hour=2026-12-01T07%3A00%3A00)
+returned six explicit zero amounts for instrument 1470, from 06:10 to 07:00.
+
+All 464 offline tests passed on HA 2026.10.0 and 2026.11.0. The ZIP built from
+`e8a71b6` passed an isolated fresh install on 2026.11.0. Chromium verified station
+and Home setup, measured temperature with hourly forecasts in the stock dialog,
+mobile station changes, duplicate prevention, observed conditions and optional
+alerts. The browser used replay fixtures. The existing five-day comparison
+does not measure this candidate's uptime; native companion apps were not tested.
 
 ## Earlier comparison builds
 
