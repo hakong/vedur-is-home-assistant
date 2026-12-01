@@ -80,12 +80,14 @@ def choice(browser, label, option):
     if "add" in control:
         browser.click(control["add"])
         search = browser.wait(
-            DEEP + VISIBLE
+            DEEP
+            + VISIBLE
             + "return visible('ha-picker-combo-box').flatMap(e=>all('input',e.shadowRoot)).find(e=>e.getClientRects().length);"
         )
         browser.type(search, option.strip("()"))
         item = browser.wait(
-            DEEP + VISIBLE
+            DEEP
+            + VISIBLE
             + "return visible('ha-combo-box-item').find(e=>[e.item?.primary,e.primary,e.textContent,e.shadowRoot?.textContent].some(t=>typeof t==='string'&&t.includes(arguments[0])));",
             option,
         )
@@ -319,9 +321,7 @@ def main():
 
         start_flow(browser, "Search for a place")
         search_input = browser.wait(
-            DEEP
-            + VISIBLE
-            + "return visible('input[name=query]').find(e=>!e.disabled);"
+            DEEP + VISIBLE + "return visible('input[name=query]').find(e=>!e.disabled);"
         )
         browser.type(search_input, "Þórsmörk")
         submit(browser)
