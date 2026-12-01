@@ -106,10 +106,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def setup_entry(self, sid="1470"):
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         form = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "forecast"}
@@ -457,10 +454,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hass.states.get(self.status_id).state, "missing")
         self.assertEqual(self.hass.states.get(first_id).state, "unknown")
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "forecast"}
@@ -472,10 +466,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_station_with_consistently_empty_forecasts_is_not_configurable(self):
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "forecast"}

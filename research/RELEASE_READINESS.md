@@ -1,5 +1,21 @@
 # Milestone 9: release readiness
 
+## 0.2.0rc2 follow-up
+
+- Fixed stations keep their verified product lookup IDs across catalogue
+  omissions and HA restarts. Values are fetched, not restored from metadata.
+  Discovery can add previously unknown products; it can't replace known ones.
+- Fresh setup now offers only locations, weather stations and alerts. The older
+  entry formats remain loadable for the separate comparison.
+- Automatic moving locations prefer a usable temperature among already
+  eligible nearby stations. All measured values still come from one station.
+- Reconfigure can replace a tracked person or tracker without replacing the
+  weather or sensor entities. Manual stations show distances when known and
+  a new out-of-range setting is rejected before saving.
+
+Still an opt-in, fresh-install candidate. No changes to production, publication,
+forecast derivation, or long-term statistics.
+
 ## 0.2.0rc1 scope
 
 The December 1 candidate is a fresh install. The separate-domain production

@@ -7,6 +7,10 @@ use different nearby stations for observations and forecasts; each source is
 identified. Fixed places don't fill in missing measurements from other sites.
 Provider records with the same name and coordinates within 100 metres can
 appear together; each measurement or forecast still identifies its source.
+For automatic location weather, a nearby station with a usable temperature is
+preferred. Other measurements still come from that same station. Use
+**Reconfigure** to change a person or tracker source without changing the
+existing weather or sensor entity IDs.
 **Iceland weather alerts** is a separate, optional countrywide feed.
 
 Not all stations publish every value. If there's no usable observed condition,

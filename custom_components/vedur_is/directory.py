@@ -12,6 +12,7 @@ from .synop import SYNOP
 MAP_URL = f"{WEBSITE_URL}/api/map"
 BOUNDS = {"x1": -25, "x2": -12, "y1": 62, "y2": 68, "zoom": 18}
 SAME_SITE_KM = 0.1
+FIXED_PRODUCTS = (OBSERVATIONS, FORECASTS, RAIN, SYNOP)
 
 
 def same_site(first, second):
@@ -66,6 +67,37 @@ def fixed_products(rows, station_id):
         else:
             matches = [item for item in items if same_site(anchor, item)]
             result[product] = matches if len(matches) == 1 else []
+    return result
+
+
+def encode_fixed_products(rows):
+    return {
+        product: [
+            site.station_id,
+            site.name,
+            site.location.latitude,
+            site.location.longitude,
+        ]
+        for product, items in rows.items()
+        if items
+        for site in items[:1]
+    }
+
+
+def decode_fixed_products(data):
+    """Read saved lookup metadata, not saved weather values."""
+    if not isinstance(data, dict) or not data or data.keys() - set(FIXED_PRODUCTS):
+        raise ValueError("Invalid product catalogue")
+    result = {product: [] for product in FIXED_PRODUCTS}
+    for product, row in data.items():
+        if not isinstance(row, list) or len(row) != 4:
+            raise ValueError("Invalid saved station")
+        sid, name, lat, lon = row
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Invalid saved station name")
+        result[product] = [
+            Candidate(sid, product, name, Coordinates(lat, lon), True, False)
+        ]
     return result
 
 

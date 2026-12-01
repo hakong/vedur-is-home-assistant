@@ -359,12 +359,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def setup_pilot(self):
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
+            "vedur_is", context={"source": "feeds"}
         )
         self.assertEqual(flow["type"], "menu")
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
-        )
         flow = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "temperature"}
         )
@@ -752,10 +749,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.metadata_status = 503
         self.headers = {"Retry-After": "3600"}
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         flow = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "temperature"}
@@ -1459,10 +1453,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def station_flow(self, station):
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         form = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "temperature"}

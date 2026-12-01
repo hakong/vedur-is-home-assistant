@@ -14,8 +14,9 @@ from homeassistant.helpers.selector import (
 from . import station_runtime
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
-from .directory import fixed_sites
-from .location_runtime import OVERRIDES, valid_source
+from .directory import encode_fixed_products, fixed_products, fixed_sites
+from .location import LIMIT_KM, distance_km
+from .location_runtime import OVERRIDES, source_location, valid_source
 from .stations import (
     FIXED_FORECAST_STATIONS,
     FORECAST_STATIONS,
@@ -33,10 +34,11 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
             step_id="user",
-            menu_options=["place_location", "place_station", "alerts", "feeds"],
+            menu_options=["place_location", "place_station", "alerts"],
         )
 
     async def async_step_feeds(self, user_input=None):
+        """Keep the earlier comparison harness working outside the Add integration menu."""
         return self.async_show_menu(
             step_id="feeds",
             menu_options=[
@@ -61,7 +63,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(f"place_station_{sid}")
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=stations[sid], data={"place": 1, "station_id": sid}
+                    title=stations[sid],
+                    data={
+                        "place": 1,
+                        "station_id": sid,
+                        "products": encode_fixed_products(fixed_products(rows, sid)),
+                    },
                 )
         if not stations:
             errors["base"] = "cannot_connect"
@@ -77,24 +84,59 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def _place_station_choices(self):
+    async def _place_stations(self):
         rows, _ = await station_runtime(self.hass).directory.discover()
+        return rows
+
+    def _place_station_choices(self, rows, source):
+        location = source_location(self.hass, source)
+        choices, out_of_range = {}, {}
+        for product, key in OVERRIDES.items():
+            ranked = sorted(
+                (
+                    (distance_km(location, c.location) if location else 0),
+                    c.name.casefold(),
+                    c.station_id,
+                    c,
+                )
+                for c in rows[product]
+            )
+            choices[key] = {
+                sid: f"{site.name} ({sid})"
+                + (f" - {distance:.1f} km" if location else "")
+                for distance, _, sid, site in ranked
+            }
+            out_of_range[key] = {
+                sid for distance, _, sid, _ in ranked if distance > LIMIT_KM[product]
+            }
+        return choices, out_of_range
+
+    @staticmethod
+    def _check_override_distances(overrides, out_of_range, previous=None):
+        previous = previous or {}
         return {
-            key: {item.station_id: item.name for item in rows[product]}
-            for product, key in OVERRIDES.items()
+            key: "station_out_of_range"
+            for key, sid in overrides.items()
+            if sid in out_of_range[key] and sid != previous.get(key)
         }
 
     async def async_step_place_location(self, user_input=None):
-        choices = await self._place_station_choices()
+        source = (user_input or {}).get("source_entity_id", "zone.home")
+        rows = await self._place_stations()
+        choices, out_of_range = self._place_station_choices(
+            rows, source if valid_source(source) else "zone.home"
+        )
         errors = {}
+        overrides = None
         if user_input is not None:
-            source = user_input.get("source_entity_id")
             overrides = self._overrides(user_input, choices)
             if not valid_source(source):
-                errors["base"] = "invalid_location_source"
+                errors["source_entity_id"] = "invalid_location_source"
             elif overrides is None:
                 errors["base"] = "unsupported_station"
-            else:
+            elif not (
+                errors := self._check_override_distances(overrides, out_of_range)
+            ):
                 await self.async_set_unique_id(f"location_pilot_{source}")
                 self._abort_if_unique_id_configured()
                 state = self.hass.states.get(source)
@@ -102,25 +144,32 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     title="Home"
                     if source == "zone.home"
                     else (state.name if state else source.split(".", 1)[1]),
-                    data={"place": 1, "source_entity_id": source, **overrides},
+                    data={
+                        "place": 1,
+                        "source_entity_id": source,
+                        "source_identity": self.flow_id,
+                        **overrides,
+                    },
                 )
         return self.async_show_form(
             step_id="place_location",
             data_schema=vol.Schema(
                 {
-                    **self._location_schema(),
-                    **self._override_schema(choices=choices),
+                    **self._location_schema(
+                        source if valid_source(source) else "zone.home"
+                    ),
+                    **self._override_schema(overrides, choices),
                 }
             ),
             errors=errors,
         )
 
-    def _location_schema(self):
+    def _location_schema(self, default="zone.home", *, allow_home=True):
         return {
-            vol.Required("source_entity_id", default="zone.home"): EntitySelector(
+            vol.Required("source_entity_id", default=default): EntitySelector(
                 EntitySelectorConfig(
                     include_entities=[
-                        "zone.home",
+                        *(["zone.home"] if allow_home else []),
                         *(
                             s.entity_id
                             for s in self.hass.states.async_all()
@@ -251,7 +300,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         *(
                             {
                                 "value": str(s),
-                                "label": name if choices is None else f"{name} ({s})",
+                                "label": name,
                             }
                             for s, name in stations.items()
                         ),
@@ -273,27 +322,76 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         place = entry.data.get("place") == 1 and "source_entity_id" in entry.data
         if not place and entry.data.get("location_pilot") != 1:
             return self.async_abort(reason="reconfigure_not_supported")
-        choices = await self._place_station_choices() if place else None
-        if choices is not None:
+        original = entry.data["source_entity_id"]
+        retargetable = place and original != "zone.home"
+        source = (
+            (user_input or {}).get("source_entity_id", original)
+            if retargetable
+            else original
+        )
+        source_valid = valid_source(source) and (
+            source != "zone.home" or original == "zone.home"
+        )
+        choices, out_of_range = None, {}
+        if place:
+            choices, out_of_range = self._place_station_choices(
+                await self._place_stations(), source if source_valid else original
+            )
             for key, stations in choices.items():
                 if entry.data[key] is not None:
-                    stations.setdefault(entry.data[key], "Previously selected station")
+                    stations.setdefault(
+                        entry.data[key],
+                        f"Previously selected station ({entry.data[key]})",
+                    )
         errors = {}
+        overrides = None
         if user_input is not None:
             overrides = self._overrides(user_input, choices)
-            if overrides is None:
+            if not source_valid:
+                errors["source_entity_id"] = "invalid_location_source"
+            elif overrides is None:
                 errors["base"] = "unsupported_station"
-            else:
+            elif not place or not (
+                errors := self._check_override_distances(
+                    overrides, out_of_range, entry.data if source == original else None
+                )
+            ):
+                updates = {**overrides}
+                if source != original:
+                    await self.async_set_unique_id(f"location_pilot_{source}")
+                    self._abort_if_unique_id_configured()
+                    updates.update(
+                        source_entity_id=source,
+                        source_identity=entry.data.get("source_identity", original),
+                    )
+                unique_id = (
+                    f"location_pilot_{source}"
+                    if source != original
+                    else entry.unique_id
+                )
                 if entry.state is ConfigEntryState.LOADED:
                     self.hass.config_entries.async_update_entry(
-                        entry, data={**entry.data, **overrides}
+                        entry, data={**entry.data, **updates}, unique_id=unique_id
                     )
                     entry.runtime_data.apply_station_overrides()
                     return self.async_abort(reason="reconfigure_successful")
-                return self.async_update_reload_and_abort(entry, data_updates=overrides)
+                return self.async_update_reload_and_abort(
+                    entry, data_updates=updates, unique_id=unique_id
+                )
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=vol.Schema(self._override_schema(entry.data, choices)),
+            data_schema=vol.Schema(
+                {
+                    **(
+                        self._location_schema(
+                            source if source_valid else original, allow_home=False
+                        )
+                        if retargetable
+                        else {}
+                    ),
+                    **self._override_schema(overrides or entry.data, choices),
+                }
+            ),
             errors=errors,
         )
 

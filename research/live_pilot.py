@@ -81,12 +81,8 @@ class EvidenceSession:
 
 async def create(hass, step, values):
     init = await hass.config_entries.flow.async_init(
-        "vedur_is", context={"source": "user"}
+        "vedur_is", context={"source": "user" if step == "alerts" else "feeds"}
     )
-    if step != "alerts":
-        await hass.config_entries.flow.async_configure(
-            init["flow_id"], {"next_step_id": "feeds"}
-        )
     form = await hass.config_entries.flow.async_configure(
         init["flow_id"], {"next_step_id": step}
     )

@@ -1,6 +1,6 @@
 [project]
 name = "vedur-is-research"
-version = "0.2.0rc1"
+version = "0.2.0rc2"
 description = "Observation-first Home Assistant rebuild and independent API research"
 requires-python = ">=3.12"
 dependencies = []

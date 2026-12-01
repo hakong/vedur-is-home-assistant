@@ -111,7 +111,9 @@ class Selection:
         return (self.product, self.station.station_id) if self.station else None
 
 
-def select_station(location, candidates, product, *, override=None, limit=None):
+def select_station(
+    location, candidates, product, *, override=None, limit=None, preferred=()
+):
     """Choose one whole product/station, never fill individual missing fields.
 
     Caller supplies reviewed capability and current model availability, not mere
@@ -161,16 +163,21 @@ def select_station(location, candidates, product, *, override=None, limit=None):
         return result()
     if nearest_distance > limit:
         return result(reason="out_of_range")
-    for distance, _, candidate in ranked:
+    fallback = None
+    for distance, sid, candidate in ranked:
         if distance > limit or distance - nearest_distance > MAX_FALLBACK_EXTRA_KM:
             break
         if candidate.usable:
-            return result(
+            choice = result(
                 candidate,
                 distance,
                 "nearest" if candidate.station_id == nearest_id else "nearby_fallback",
             )
-    return result(reason="no_usable_nearby_candidate")
+            if not preferred or sid in preferred:
+                return choice
+            if fallback is None:
+                fallback = choice
+    return fallback or result(reason="no_usable_nearby_candidate")
 
 
 class LocationBinding:

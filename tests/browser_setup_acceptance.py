@@ -229,7 +229,7 @@ def main():
 
         # Scope reconfiguration to the original entry, not another service.
         entry_action(browser, initial["id"], "Reconfigure")
-        browser.wait(DEEP + "return text().includes('Change weather stations');")
+        browser.wait(DEEP + "return text().includes('Reconfigure weather');")
         choice(browser, "Observation station", "(31475)")
         choice(browser, "Forecast station", "(1470)")
         browser.screenshot("setup-mobile-overrides")

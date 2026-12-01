@@ -22,6 +22,7 @@ if HA_AVAILABLE:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
+    from homeassistant.data_entry_flow import InvalidData
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.vedur_is import station_runtime
@@ -314,6 +315,151 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.settle()
         self.assertTrue(await self.get_forecasts(entry))
 
+    async def test_user_menu_offers_only_places_and_alerts(self):
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        self.assertEqual(
+            set(flow["menu_options"]), {"place_location", "place_station", "alerts"}
+        )
+        with self.assertRaises(InvalidData):
+            await self.hass.config_entries.flow.async_configure(
+                flow["flow_id"], {"next_step_id": "feeds"}
+            )
+
+    async def test_fixed_product_survives_map_omission_and_starts_offline_from_inventory(
+        self,
+    ):
+        sid = 4380
+        self.forecasts[sid] = synthetic()
+        entry = await self.setup_place("place_station", station_id=str(sid))
+        runtime = entry.runtime_data
+        saved = dict(entry.data["products"])
+        forecast = runtime.coordinator(FORECASTS)
+        self.assertIsNotNone(forecast)
+        self.map_stations["forecast"].remove(sid)
+        runtime.pool.directory._map.pop("forecast")
+        await runtime._refresh_directory()
+        await self.settle()
+        self.assertIs(runtime.coordinator(FORECASTS), forecast)
+        self.assertEqual(entry.data["products"], saved)
+
+        await self.hass.config_entries.async_unload(entry.entry_id)
+        # No cached values or request gates: the direct endpoint must be queried.
+        pool = runtime.pool
+        pool._forecast_caches.clear()
+        pool._gates.clear()
+        pool.directory._map.clear()
+        pool.observation_api._catalogue_due = 0
+        self.catalogue_status = 503
+        self.failures.update({("map", "forecast"): 503, ("map", "observation"): 503})
+        self.assertTrue(await self.hass.config_entries.async_setup(entry.entry_id))
+        await self.settle()
+        self.assertEqual(self.requests[FORECASTS, sid], 2)
+        self.assertEqual(entry.runtime_data.coordinator(FORECASTS).station_id, sid)
+        self.assertEqual(entry.data["products"], saved)
+
+    async def test_place_prefers_usable_temperature_without_mixing_stations(self):
+        self.put("zone.home", state="0")
+        self.observations[1474][0].update(t=None, rh=80)
+        self.observations[31475][0].update(t=7.5, rh=60)
+        entry = await self.setup_place("place_location", source_entity_id="zone.home")
+        weather = self.entity(entry, f"{FORECASTS}_hourly")
+        self.assertEqual(weather.attributes["observation_station_id"], 31475)
+        self.assertEqual(weather.attributes["temperature"], 7.5)
+        self.assertEqual(weather.attributes["humidity"], 60)
+
+        # If no eligible station has temperature, preserve other nearby values.
+        self.wall += timedelta(minutes=5)
+        self.observations[31475][0].update(t=None, time=self.wall.isoformat())
+        await self.refresh(entry, OBSERVATIONS, 31475)
+        self.wall += timedelta(minutes=25)
+        self.observations[1474][0].update(time=self.wall.isoformat())
+        await self.refresh(entry, OBSERVATIONS, 1474)
+        weather = self.entity(entry, f"{FORECASTS}_hourly")
+        self.assertEqual(weather.attributes["observation_station_id"], 1474)
+        self.assertNotIn("temperature", weather.attributes)
+        self.assertEqual(weather.attributes["humidity"], 80)
+
+    async def test_fixed_directory_can_add_a_product_without_replacing_bindings(self):
+        sid = 4380
+        self.map_stations["forecast"].remove(sid)
+        entry = await self.setup_place("place_station", station_id=str(sid))
+        runtime = entry.runtime_data
+        self.assertNotIn(FORECASTS, entry.data["products"])
+        previous = runtime.coordinator(OBSERVATIONS)
+
+        self.map_stations["forecast"].add(sid)
+        self.forecasts[sid] = synthetic()
+        runtime.pool.directory._map.pop("forecast")
+        await runtime._refresh_directory()
+        await self.settle()
+
+        self.assertIs(runtime.coordinator(OBSERVATIONS), previous)
+        self.assertEqual(entry.data["products"][FORECASTS][0], sid)
+        self.assertEqual(runtime.coordinator(FORECASTS).station_id, sid)
+
+    async def reconfigure_place(self, entry, **fields):
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "reconfigure", "entry_id": entry.entry_id}
+        )
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], fields
+        )
+        await self.settle()
+        return result
+
+    async def test_retarget_preserves_entity_ids_and_allows_readding_original(self):
+        original, replacement = "device_tracker.route", "device_tracker.renamed"
+        self.put(original, friendly_name="Route")
+        self.put(replacement, 3470, friendly_name="Renamed route")
+        entry = await self.setup_place("place_location", source_entity_id=original)
+        registry = er.async_get(self.hass)
+
+        def entity_ids(item):
+            return {
+                (e.unique_id, e.entity_id)
+                for e in er.async_entries_for_config_entry(registry, item.entry_id)
+            }
+
+        ids = entity_ids(entry)
+        runtime = entry.runtime_data
+        self.hass.states.async_remove(original)
+        await self.settle()
+        result = await self.reconfigure_place(entry, source_entity_id=replacement)
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        self.assertIs(entry.runtime_data, runtime)
+        self.assertEqual(entity_ids(entry), ids)
+        weather = self.entity(entry, f"{FORECASTS}_hourly")
+        self.assertEqual(weather.attributes["source_entity_id"], replacement)
+        self.assertEqual(weather.attributes["observation_station_id"], 3470)
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.settle()
+        self.assertEqual(entity_ids(entry), ids)
+        self.put(original, friendly_name="Other route")
+        other = await self.setup_place("place_location", source_entity_id=original)
+        self.assertTrue(entity_ids(other).isdisjoint(ids))
+        duplicate = await self.reconfigure_place(entry, source_entity_id=original)
+        self.assertEqual(duplicate["reason"], "already_configured")
+        self.assertEqual(entry.data["source_entity_id"], replacement)
+
+    async def test_override_distance_is_validated_for_new_location_choices(self):
+        self.put("zone.home", state="0")
+        entry = await self.setup_place("place_location", source_entity_id="zone.home")
+        result = await self.reconfigure_place(
+            entry, observation_override="3470", forecast_override="3470"
+        )
+        self.assertEqual(result["type"], "form")
+        self.assertEqual(
+            result["errors"],
+            {
+                "observation_override": "station_out_of_range",
+                "forecast_override": "station_out_of_range",
+            },
+        )
+        self.assertIsNone(entry.data["observation_override"])
+        self.assertIsNone(entry.data["forecast_override"])
+
     async def test_fixed_reykjavik_uses_website_rain_id_and_reported_provenance(self):
         capture = json.loads(
             (ROOT / "tests/fixtures/hourly-precipitation.json").read_text()
@@ -369,10 +515,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def setup_location(self, source="zone.home", **overrides):
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         form = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "location"}
@@ -395,7 +538,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         return entry
 
     def entity(self, entry, suffix):
-        prefix = f"location_{entry.data['source_entity_id']}_"
+        prefix = f"location_{entry.runtime_data.identity}_"
         entity_id = next(
             e.entity_id
             for e in er.async_entries_for_config_entry(
@@ -460,10 +603,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_synop_uses_report_time_and_does_not_extend_old_condition(self):
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "present_weather"}
@@ -528,10 +668,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.synop_rows = [copy.deepcopy(CLEAR_DAY)]
         self.wall = datetime.fromisoformat("2026-01-03T12:05:00+00:00")
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "present_weather"}
@@ -790,10 +927,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             },
         )
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "location"}

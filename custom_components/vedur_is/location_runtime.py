@@ -10,7 +10,12 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.event import async_track_time_interval
 
 from .api import ApiError
-from .directory import fixed_products
+from .directory import (
+    FIXED_PRODUCTS,
+    decode_fixed_products,
+    encode_fixed_products,
+    fixed_products,
+)
 from .location import (
     FORECASTS,
     LIMIT_KM,
@@ -42,13 +47,48 @@ def valid_source(source):
     )
 
 
+def source_location(hass, source):
+    state = hass.states.get(source)
+    if state is None:
+        return None
+    zones = (
+        {
+            s.entity_id: dict(s.attributes)
+            for s in hass.states.async_all("zone")
+            if s.state not in {"unknown", "unavailable"}
+        }
+        if source.startswith("person.")
+        else None
+    )
+    return resolve_location(state.state, dict(state.attributes), zones)
+
+
 def validate_entry(data):
     if type(data.get("place")) is int and data["place"] == 1:
-        if set(data) == {"place", "station_id"}:
-            return type(data["station_id"]) is int and data["station_id"] > 0
+        if "station_id" in data:
+            if (
+                set(data) - {"place", "station_id", "products"}
+                or type(data["station_id"]) is not int
+                or data["station_id"] <= 0
+            ):
+                return False
+            if "products" in data:
+                try:
+                    rows = decode_fixed_products(data["products"])
+                except ValueError:
+                    return False
+                return any(
+                    c.station_id == data["station_id"]
+                    for items in rows.values()
+                    for c in items
+                )
+            return True
+        fields = {"place", "source_entity_id", *OVERRIDES.values()}
         return (
-            set(data) == {"place", "source_entity_id", *OVERRIDES.values()}
+            fields <= data.keys() <= fields | {"source_identity"}
             and valid_source(data["source_entity_id"])
+            and isinstance(data.get("source_identity", data["source_entity_id"]), str)
+            and bool(data.get("source_identity", data["source_entity_id"]))
             and all(
                 data[key] is None or (type(data[key]) is int and data[key] > 0)
                 for key in OVERRIDES.values()
@@ -81,8 +121,17 @@ class LocationRuntime:
         self.discovered = entry.data.get("place") == 1
         self.fixed = entry.data.get("station_id") if self.discovered else None
         self.source = entry.data.get("source_entity_id")
-        self.identity = f"station_{self.fixed}" if self.fixed else self.source
-        self.products = (*PRODUCTS, RAIN, SYNOP) if self.fixed else tuple(PRODUCTS)
+        self.identity = (
+            f"station_{self.fixed}"
+            if self.fixed
+            else entry.data.get("source_identity", self.source)
+        )
+        self.products = FIXED_PRODUCTS if self.fixed else tuple(PRODUCTS)
+        self._catalogue = (
+            decode_fixed_products(entry.data["products"])
+            if self.fixed and "products" in entry.data
+            else {p: [] for p in self.products}
+        )
         self.overrides = self._read_overrides()
         self.bindings = {p: LocationBinding(p) for p in self.products}
         self.listeners = set()
@@ -96,7 +145,6 @@ class LocationRuntime:
         self._shutdown_listener = None
         self._directory_listener = None
         self._directory_work = None
-        self._catalogue = {p: [] for p in self.products}
         self._shortlists = self._catalogue.copy()
         self._publish()
 
@@ -109,14 +157,19 @@ class LocationRuntime:
 
     def _read_overrides(self):
         if self.fixed:
-            return dict.fromkeys(self.products, self.fixed)
+            return {
+                p: rows[0].station_id if rows else self.fixed
+                for p, rows in self._catalogue.items()
+            }
         return {product: self.entry.data[key] for product, key in OVERRIDES.items()}
 
     @callback
     def apply_station_overrides(self):
         """Reselect stations without discarding still-eligible products."""
         overrides = self._read_overrides()
-        if overrides != self.overrides:
+        source = self.entry.data["source_entity_id"]
+        if overrides != self.overrides or source != self.source:
+            self.source = source
             self.overrides = overrides
             self._resolve(force=True)
 
@@ -131,7 +184,8 @@ class LocationRuntime:
 
     async def start(self):
         if self.discovered:
-            await self._refresh_directory()
+            if not self.fixed or not any(self._catalogue.values()):
+                await self._refresh_directory()
             if not any(self._catalogue.values()):
                 raise ConfigEntryNotReady("No station inventory available")
             self._directory_listener = async_track_time_interval(
@@ -147,6 +201,8 @@ class LocationRuntime:
             EVENT_HOMEASSISTANT_STOP, self._ha_stopping
         )
         self._resolve()
+        if self.fixed and self.discovered:
+            self._check_directory(None)
 
     async def _load_legacy_catalogue(self):
         try:
@@ -171,18 +227,25 @@ class LocationRuntime:
         rows, failed = await self.pool.directory.discover(fixed=bool(self.fixed))
         if self.fixed:
             rows = fixed_products(rows, self.fixed)
-        # A transiently unavailable catalogue doesn't invalidate a known site's
-        # identity. Its actual product reply still controls value and freshness.
+        # Once bound, a fixed product is checked directly. Map markers can come
+        # and go without changing the identity or freshness of its readings.
         updated = {
-            p: self._catalogue[p] if p in failed else items for p, items in rows.items()
+            p: self._catalogue[p]
+            if p in failed or (self.fixed and self._catalogue[p])
+            else items
+            for p, items in rows.items()
         }
         if updated != self._catalogue and not self._stopped:
             self._catalogue = updated
             if self.fixed:
-                self.overrides = {
-                    product: items[0].station_id if items else self.fixed
-                    for product, items in updated.items()
-                }
+                self.overrides = self._read_overrides()
+                self.hass.config_entries.async_update_entry(
+                    self.entry,
+                    data={
+                        **self.entry.data,
+                        "products": encode_fixed_products(updated),
+                    },
+                )
             self._resolve(force=True)
 
     async def _ha_stopping(self, _event):
@@ -214,19 +277,7 @@ class LocationRuntime:
                 (items[0].location for items in self._catalogue.values() if items),
                 None,
             )
-        state = self.hass.states.get(self.source)
-        if state is None:
-            return None
-        zones = (
-            {
-                s.entity_id: dict(s.attributes)
-                for s in self.hass.states.async_all("zone")
-                if s.state not in {"unknown", "unavailable"}
-            }
-            if self.source.startswith("person.")
-            else None
-        )
-        return resolve_location(state.state, dict(state.attributes), zones)
+        return source_location(self.hass, self.source)
 
     def _eligible_keys(self):
         self._shortlists = {p: [] for p in self.products}
@@ -307,6 +358,7 @@ class LocationRuntime:
 
     def _selection(self, product):
         candidates = []
+        preferred = set()
         for candidate in self._shortlists[product]:
             lease = self._leases.get((product, candidate.station_id))
             usable = False
@@ -315,10 +367,18 @@ class LocationRuntime:
                 if product == FORECASTS:
                     usable = c.view.status in {"available", "retained"}
                 elif product == OBSERVATIONS and self.discovered:
-                    usable = any(
-                        state.status(c.now(), c.monotonic()) in {"current", "retained"}
-                        for state in c.states.values()
-                    )
+                    now, mono = c.now(), c.monotonic()
+                    if c.states["temperature"].status(now, mono) in {
+                        "current",
+                        "retained",
+                    }:
+                        preferred.add(candidate.station_id)
+                        usable = True
+                    else:
+                        usable = any(
+                            state.status(now, mono) in {"current", "retained"}
+                            for state in c.states.values()
+                        )
                 else:
                     usable = c.status in {"current", "retained"}
             candidates.append(replace(candidate, usable=usable))
@@ -328,6 +388,7 @@ class LocationRuntime:
             product,
             override=self.overrides[product],
             limit=self._limit(product),
+            preferred=preferred,
         )
 
     @callback

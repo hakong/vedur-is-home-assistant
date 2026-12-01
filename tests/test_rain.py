@@ -168,10 +168,7 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def flow(self, station_id):
         flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "user"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "feeds"}
+            "vedur_is", context={"source": "feeds"}
         )
         form = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "rain"}
