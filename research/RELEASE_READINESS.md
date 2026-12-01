@@ -20,6 +20,13 @@
 Local fresh-install candidate only. Existing production and comparison builds
 are unchanged.
 
+All 476 offline tests passed on both HA 2026.10.0 and 2026.11.0. Chromium with
+the ZIP built from `c910d72` exercised the station multi-picker, Home and person
+setup, weather dialog, reconfiguration and the 390 px native map search flow.
+The search fixture uses a published Þórsmörk point. A separate live check of
+the exact IS 50V request returned three points named Þórsmörk, which the flow
+allows the user to disambiguate.
+
 ## 0.2.0rc2 follow-up
 
 - Fixed stations keep their verified product lookup IDs across catalogue

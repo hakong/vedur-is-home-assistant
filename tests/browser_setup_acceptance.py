@@ -66,6 +66,8 @@ def choice(browser, label, option):
         const select = visible('ha-selector-select').find(e=>e.label===arguments[0]);
         if (!select?.shadowRoot) return false;
         const radio = all('ha-radio-option',select.shadowRoot).find(e=>e.textContent.includes(arguments[1]));
+        const add = select.shadowRoot.querySelector('ha-generic-picker ha-button');
+        if (add) return {add};
         const dropdown = select.shadowRoot.querySelector('ha-combo-box,ha-select,ha-md-select,ha-dropdown,.select');
         return radio ? {radio} : dropdown ? {dropdown} : false;
         """,
@@ -74,6 +76,20 @@ def choice(browser, label, option):
     )
     if "radio" in control:
         browser.click(control["radio"])
+        return
+    if "add" in control:
+        browser.click(control["add"])
+        search = browser.wait(
+            DEEP + VISIBLE
+            + "return visible('ha-picker-combo-box').flatMap(e=>all('input',e.shadowRoot)).find(e=>e.getClientRects().length);"
+        )
+        browser.type(search, option.strip("()"))
+        item = browser.wait(
+            DEEP + VISIBLE
+            + "return visible('ha-combo-box-item').find(e=>[e.item?.primary,e.primary,e.textContent,e.shadowRoot?.textContent].some(t=>typeof t==='string'&&t.includes(arguments[0])));",
+            option,
+        )
+        browser.click(item)
         return
     browser.click(control["dropdown"])
     item = browser.wait(
@@ -305,7 +321,7 @@ def main():
         search_input = browser.wait(
             DEEP
             + VISIBLE
-            + "return visible('input').find(e=>!e.disabled && e.getRootNode().host?.closest?.('ha-textfield'));"
+            + "return visible('input[name=query]').find(e=>!e.disabled);"
         )
         browser.type(search_input, "Þórsmörk")
         submit(browser)
