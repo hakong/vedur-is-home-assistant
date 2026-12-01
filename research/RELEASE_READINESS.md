@@ -29,6 +29,43 @@ mobile station changes, duplicate prevention, observed conditions and optional
 alerts. The browser used replay fixtures. The existing five-day comparison
 does not measure this candidate's uptime; native companion apps were not tested.
 
+## Second release review
+
+December 1, 2026. Candidate `0.2.0rc1` compared with the published
+[`v0.1.12`](https://github.com/hakong/vedur-is-home-assistant/tree/v0.1.12).
+The old production manifest also reports `0.1.12`. Unreleased map-picker
+changes in the old worktree are not the baseline. No production changes.
+
+| Priority | Finding | Smallest useful change |
+| --- | --- | --- |
+| Before public release | A normal same-domain HACS upgrade installs code that rejects the old entry; the README alone does not prevent loss of all integration weather and alerts on restart. | Keep this an explicitly opt-in fresh install; don't make it the regular HACS update yet. No automatic migration is necessary for that path. |
+| Before public release | [Refreshing the directory](../custom_components/vedur_is/location_runtime.py#L170) treats absence from a successful map response as loss of the configured station's product. In isolated HA, removing Bakkagerði 4380 from the map immediately removed its fixed forecast even though the direct chart still returned eight rows. On a cold start there is no previous directory state to fall back on. | Remember the chosen fixed site's lookup IDs and metadata. Use the direct product's freshness and replies to decide what is available. Maps can discover new candidates without vetoing a configured product. Distinguish explicit retirement from an omitted map marker. |
+| Before public release | [Individual data feeds](../custom_components/vedur_is/config_flow.py#L39) still exposes the old allowlists and overlapping flows. Adding it alongside the normal entry for 1474 produced a second service with 24 enabled entities from the same observation coordinator. The older location flow also uses the same unique ID as the new flow, so it can block normal setup. | Remove this menu from fresh installs; existing comparison entries can still load. Keep a single way to add weather for a place. |
+| Improve next | [Automatic observation selection](../custom_components/vedur_is/location_runtime.py#L308) lets any usable field make a station preferred. With a null temperature at 1474, Home chose it even though eligible 31475 already held 7.5 °C. | Prefer an eligible station with a usable outdoor temperature for automatic location weather, then take the rest of the observations from that same station. Keep explicit overrides and fixed-site readings exact. |
+| Improve next | [Reconfiguration](../custom_components/vedur_is/config_flow.py#L271) only changes provider stations. The tracked HA entity is stored by its string entity ID; renaming or replacing that entity leaves the weather entry pointed at the old ID and there is no UI repair except delete/re-add. The station choices include faraway manual overrides even though the runtime rejects them. | Allow retargeting without changing the weather entity ID; for overrides show the distance and explain when the choice cannot be used. |
+| Decide explicitly | [Measurement sensors](../custom_components/vedur_is/location_entity.py#L33) omit the old sensor state classes. Ordinary state history can still be recorded but new long-term statistics are not produced. For a person the series can change station; a fixed thermometer doesn't have that concern. | Restore appropriate state classes for fixed-site scalar measurements if long-term graphs are required. Keep moving series and interval rain a separate decision; never declare an hourly amount a cumulative counter. |
+
+### Behavior changes from v0.1.12
+
+| Area | Released integration | Rewrite candidate |
+| --- | --- | --- |
+| Setup and service entries | One entry can contain multiple selected stations and trackers, with options to add/remove them and toggle Home, people, and station entities. Station list, place search and map pick with nearby results, distance and owner. | Add a separate entry for each station, Home, person or tracker; remove an entry to remove that location. No bulk configuration, place search, map pin, or category toggles. Fixed selector shows names and IDs, not owners or product capabilities. |
+| Home and people | Home and all present `person.*` entities are created by default when their settings are enabled; trackers are explicitly selected. | Home is the default choice in the location form, not an automatically created service. Explicit selection for each person/tracker. Still follows coordinates; people can use an unambiguous zone fallback. Forecast/observation sources can change separately. |
+| Choice of station | Relative fallback on stale observations: up to 25 km from target and 15 km farther than preferred; the primary moving observation could be up to 150 km away. Fixed weather could use a nearby forecast or observation. | Moving observations within 10 km, forecasts within 25 km, at most three candidates within an extra 2 km. Manual overrides are also distance-limited. Fixed weather uses its own or validated co-located products only; some locations lose the forecast they got from a neighboring station. |
+| Enabled entities | At a configured place: one weather entity and nine enabled diagnostic sensors, including condition and precipitation intensity. Weather alerts are automatically added. | At a moving place: one weather entity, seven enabled measurement sensors and one enabled observation-selection diagnostic; station-level pressure and forecast-selection diagnostic are disabled. Fixed entries create sensors according to listed products, including separate measured rain/condition where supported. |
+| Current weather | Official observations plus website field fallback. An observation icon or forecast proxy supplies the current condition. Rain is an hourly-average intensity in mm/h, with amount/window attributes. | Official AWS measurements with individual time and expiry, no field fill. Observed condition only from a fresh supported staffed report. Home/people/trackers have no current rain or condition sensor; numeric observations and forecasts remain usable even when the weather state is `unknown`. Fixed rain is a completed-hour amount in mm. |
+| Weather attributes | Observation and forecast station IDs/names/distances; source-specific person/tracker/zone keys; preferred-station flags, field sources/times/missing list, condition source/raw/time, rain and stale/error attributes. | Keeps station IDs/names/distances for usable products. Adds generic `source_entity_id`, selection reasons and `observation_times`; `observation_time` is specifically the temperature sample time. Per-sensor source, quality and expiry are available, but the weather entity no longer exposes the old diagnostic keys or the configured fixed ID separately. Also loses owner/link in the main device details. |
+| Forecast actions | Entity `weather.get_forecasts`: hourly plus optional derived daily/twice daily. Vedur one-off action accepts coordinates without adding an entity. | Entity action is hourly only; contiguous provider time steps, no XML fallback or derived summaries. No `vedur_is.get_forecast_for_location` action. |
+| Warning entities | Automatically adds `sensor.weather_alerts`: area count with highest color/severity and area summaries. | Optional separate CAP service: Active and Upcoming counts distinct messages, not areas, with raw warning details and enabled feed health/last successful check sensors. Successful zero differs from unavailable. Aggregate color/severity keys are gone. |
+
+The directory omission, sparse-station choice and duplicate service were
+reproduced in HA 2026.11.0 using existing replay fixtures and controlled inputs.
+The December 1 published inventory snapshot also contained 53 automatic/staffed
+IDs without a direct or co-located chart entry; that is not a measurement of
+long-term forecast coverage. Prioritize the release gates over feature parity.
+Don't restore forecast proxies, arbitrary distance, or daily summaries merely
+to match the old integration.
+
 ## Earlier comparison builds
 
 Initial audit, November 16, 2026. This is a bounded pilot, **not ready to replace
