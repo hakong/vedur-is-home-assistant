@@ -16,6 +16,12 @@
 Still an opt-in, fresh-install candidate. No changes to production, publication,
 forecast derivation, or long-term statistics.
 
+All 470 offline tests passed on HA 2026.10.0 and 2026.11.0. The ZIP built from
+`69659f4` passed disposable Chromium setup, reconfiguration and duplicate-entry
+checks at desktop and mobile widths on HA 2026.11.0. The retarget-after-rename
+and fixed-station startup during a catalogue outage were tested through real HA
+config entries with fixture API responses.
+
 ## 0.2.0rc1 scope
 
 The December 1 candidate is a fresh install. The separate-domain production
