@@ -12,9 +12,11 @@ from homeassistant.helpers.event import async_track_time_interval
 from .api import ApiError
 from .directory import (
     FIXED_PRODUCTS,
+    SAME_SITE_KM,
     decode_fixed_products,
     encode_fixed_products,
     fixed_products,
+    matching_site,
 )
 from .location import (
     FORECASTS,
@@ -126,7 +128,13 @@ class LocationRuntime:
             if self.fixed
             else entry.data.get("source_identity", self.source)
         )
-        self.products = FIXED_PRODUCTS if self.fixed else tuple(PRODUCTS)
+        self.moving_rain = self.discovered and not self.fixed
+        self.products = (
+            FIXED_PRODUCTS
+            if self.fixed
+            else ((*PRODUCTS, RAIN) if self.moving_rain else tuple(PRODUCTS))
+        )
+        self._rain_instrument = None
         self._catalogue = (
             decode_fixed_products(entry.data["products"])
             if self.fixed and "products" in entry.data
@@ -161,7 +169,10 @@ class LocationRuntime:
                 p: rows[0].station_id if rows else self.fixed
                 for p, rows in self._catalogue.items()
             }
-        return {product: self.entry.data[key] for product, key in OVERRIDES.items()}
+        return {
+            RAIN: None,
+            **{product: self.entry.data[key] for product, key in OVERRIDES.items()},
+        }
 
     @callback
     def apply_station_overrides(self):
@@ -224,7 +235,9 @@ class LocationRuntime:
             self._directory_work = self._task(self._refresh_directory())
 
     async def _refresh_directory(self):
-        rows, failed = await self.pool.directory.discover(fixed=bool(self.fixed))
+        rows, failed = await self.pool.directory.discover(
+            fixed=bool(self.fixed), include_rain=self.moving_rain
+        )
         if self.fixed:
             rows = fixed_products(rows, self.fixed)
         # Once bound, a fixed product is checked directly. Map markers can come
@@ -285,6 +298,8 @@ class LocationRuntime:
             return set()
         keys = set()
         for product, candidates in self._catalogue.items():
+            if product == RAIN and self.moving_rain:
+                continue
             ranked = sorted(
                 (distance_km(self.location, c.location), c.station_id, c)
                 for c in candidates
@@ -309,6 +324,8 @@ class LocationRuntime:
         return keys
 
     def _limit(self, product):
+        if product == RAIN and self.moving_rain:
+            return LIMIT_KM[OBSERVATIONS] + SAME_SITE_KM
         # Allow small differences in coordinates across directories for a fixed ID.
         return 1.0 if product in {RAIN, SYNOP} else LIMIT_KM[product]
 
@@ -325,16 +342,40 @@ class LocationRuntime:
             return
         self.location = location
         self._wanted = self._eligible_keys()
+        self._publish()
+
+    def _sync_requests(self):
         for key in set(self._pending) - self._wanted:
             self._pending.pop(key).cancel()
         for key in set(self._leases) - self._wanted:
             self._unsubscribers.pop(key)()
             lease = self._leases.pop(key)
             self._task(lease.release())
-        # Withdraw previous-location state before any asynchronous acquisition.
-        self._publish()
         for key in sorted(self._wanted - self._leases.keys() - self._pending.keys()):
             self._pending[key] = self._task(self._acquire(key))
+
+    def _choose_rain_station(self):
+        # Rain has its own expiry and can remain available during an AWS gap,
+        # but only at an eligible instrument for this location.
+        observed = self._selection(OBSERVATIONS).station or next(
+            (
+                site
+                for site in self._shortlists[OBSERVATIONS]
+                if (OBSERVATIONS, site.station_id) in self._wanted
+            ),
+            None,
+        )
+        self._rain_instrument = observed.station_id if observed else None
+        candidate = matching_site(observed, self._catalogue[RAIN]) if observed else None
+        if (
+            candidate
+            and distance_km(observed.location, candidate.location) > SAME_SITE_KM
+        ):
+            candidate = None
+        self._shortlists[RAIN] = [candidate] if candidate else []
+        self._wanted = {key for key in self._wanted if key[0] != RAIN}
+        if candidate:
+            self._wanted.add((RAIN, candidate.station_id))
 
     async def _acquire(self, key):
         lease = None
@@ -381,6 +422,13 @@ class LocationRuntime:
                         )
                 else:
                     usable = c.status in {"current", "retained"}
+                    if usable and product == RAIN and self.moving_rain:
+                        usable = (
+                            dict(c.state.sample.source_context).get(
+                                "measurement_station_id"
+                            )
+                            == self._rain_instrument
+                        )
             candidates.append(replace(candidate, usable=usable))
         return select_station(
             self.location,
@@ -395,6 +443,9 @@ class LocationRuntime:
     def _publish(self):
         if self._stopped:
             return
+        if self.moving_rain:
+            self._choose_rain_station()
+        self._sync_requests()
         for product, binding in self.bindings.items():
             binding.update(self.location, self._selection(product))
         for listener in tuple(self.listeners):

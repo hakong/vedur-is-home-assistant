@@ -40,6 +40,7 @@ CATALOGUE = {
         "station": row["station_id"],
         "type": row["type"],
         "name": row["name"],
+        "owner": row["owner"],
         "lat": row["latitude"],
         "lon": row["longitude"],
     }
@@ -96,6 +97,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             "observation": {1, 1474},
         }
         self.rain_rows = []
+        self.place_queries = []
         app = web.Application()
         app.router.add_get("/observations/aws/10min/latest", self.serve_observation)
         app.router.add_get("/forecast", self.serve_forecast)
@@ -105,6 +107,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         app.router.add_get("/observations/synop/latest", self.serve_synop)
         app.router.add_get("/map/{kind}/boundary/", self.serve_map)
         app.router.add_get("/rain", self.serve_rain)
+        app.router.add_get("/gazetteer", self.serve_places)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", 0)
@@ -165,6 +168,10 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             patch(
                 "custom_components.vedur_is.api.RAIN_URL",
                 f"http://127.0.0.1:{port}/rain",
+            ),
+            patch(
+                "custom_components.vedur_is.place_search.GAZETTEER_URL",
+                f"http://127.0.0.1:{port}/gazetteer",
             ),
         ]
         for p in self.patches:
@@ -246,6 +253,176 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             ("rain", int(request.query["stationId"])), self.rain_rows
         )
 
+    async def serve_places(self, request):
+        self.place_queries.append(dict(request.query))
+        return web.json_response(
+            {
+                "features": [
+                    {
+                        "properties": {"ornefni": "Þórsmörk", "nafnberi": "sveit"},
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [-19.4368, 63.6922],
+                        },
+                    }
+                ],
+            }
+        )
+
+    async def start_public_flow(self, step):
+        menu = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        return await self.hass.config_entries.flow.async_configure(
+            menu["flow_id"], {"next_step_id": step}
+        )
+
+    async def test_home_and_people_setup_creates_existing_people_without_duplicates(
+        self,
+    ):
+        self.put("zone.home", state="0")
+        self.put("person.first", friendly_name="First")
+        self.put("person.second", 3470, friendly_name="Second")
+        await self.setup_place("place_location", source_entity_id="person.first")
+        form = await self.start_public_flow("home_people")
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        entries = self.hass.config_entries.async_entries("vedur_is")
+        self.entries.extend(entry for entry in entries if entry not in self.entries)
+        await self.settle()
+        self.assertEqual(
+            {entry.data["source_entity_id"] for entry in entries},
+            {"zone.home", "person.first", "person.second"},
+        )
+        self.assertEqual(len(entries), 3)
+        first, second = [
+            self.entity(entry, f"{FORECASTS}_hourly")
+            for entry in entries
+            if entry.data["source_entity_id"].startswith("person.")
+        ]
+        self.assertNotEqual(first.entity_id, second.entity_id)
+
+    async def test_bulk_setup_skips_existing_and_keeps_station_entries_independent(
+        self,
+    ):
+        fixed = await self.setup_place("place_station", station_id="1474")
+        form = await self.start_public_flow("place_station")
+        selector = next(iter(form["data_schema"].schema.values()))
+        label = next(
+            option["label"]
+            for option in selector.config["options"]
+            if option["value"] == "1474"
+        )
+        self.assertIn(CATALOGUE[1474]["owner"], label)
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {"station_ids": ["1474", "31475", "4380"]}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        entries = self.hass.config_entries.async_entries("vedur_is")
+        self.entries.extend(entry for entry in entries if entry not in self.entries)
+        await self.settle()
+        self.assertEqual(
+            {entry.data["station_id"] for entry in entries}, {1474, 31475, 4380}
+        )
+        self.assertEqual(len(entries), 3)
+        await self.hass.config_entries.async_unload(fixed.entry_id)
+        self.assertEqual(sum(entry.state.value == "loaded" for entry in entries), 2)
+
+    async def test_place_search_opens_native_map_then_distance_sorted_station_picker(
+        self,
+    ):
+        form = await self.start_public_flow("search_place")
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {"query": "Þórsmörk"}
+        )
+        self.assertEqual(result["step_id"], "pick_on_map")
+        marker = next(iter(result["data_schema"].schema))
+        self.assertEqual(marker.default(), {"latitude": 63.6922, "longitude": -19.4368})
+        self.assertEqual(len(self.place_queries), 1)
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {"point": marker.default()}
+        )
+        self.assertEqual(result["step_id"], "place_station")
+        item, selector = next(iter(result["data_schema"].schema.items()))
+        self.assertEqual(item.default(), [])
+        options = selector.config["options"]
+        distances = [float(o["label"].split()[0]) for o in options]
+        self.assertEqual(distances, sorted(distances))
+        self.assertLessEqual(len(options), 12)
+
+    async def test_one_off_forecast_snaps_and_shares_station_without_adding_entry(self):
+        self.forecasts[4380] = synthetic()
+        await self.setup_place("place_station", station_id="4380")
+        lat, lon = CATALOGUE[4380]["lat"], CATALOGUE[4380]["lon"]
+        result = await self.hass.services.async_call(
+            "vedur_is",
+            "get_forecast_for_location",
+            {"latitude": lat, "longitude": lon},
+            blocking=True,
+            return_response=True,
+        )
+        self.assertEqual(result["forecast_station"]["station_id"], 4380)
+        self.assertEqual(result["forecast_station"]["distance_km"], 0)
+        self.assertEqual(len(result["forecast"]), 8)
+        self.assertEqual(result["units"]["wind_speed"], "m/s")
+        self.assertEqual(self.requests[FORECASTS, 4380], 1)
+        self.assertEqual(len(self.hass.config_entries.async_entries("vedur_is")), 1)
+
+    async def test_moving_rain_shares_measured_interval_and_drops_old_instrument_on_move(
+        self,
+    ):
+        examples = json.loads(
+            (ROOT / "tests/fixtures/hourly-precipitation.json").read_text()
+        )
+        wet = examples["wet"]
+        self.wall = datetime.fromisoformat(wet["end"] + "+00:00") + timedelta(
+            minutes=21
+        )
+        self.rain_rows = wet["body"]
+        self.observations[1474][0]["time"] = (
+            self.wall - timedelta(minutes=5)
+        ).isoformat()
+        self.put("zone.home", state="0")
+        self.put("device_tracker.route")
+        home = await self.setup_place("place_location", source_entity_id="zone.home")
+        route = await self.setup_place(
+            "place_location", source_entity_id="device_tracker.route"
+        )
+        rain_product = "website_hourly_precipitation"
+        before = self.entity(route, rain_product)
+        self.assertEqual(float(before.state), wet["amount"])
+        self.assertEqual(before.attributes["measurement_station_id"], 1474)
+        self.assertEqual(before.attributes["period_end"], wet["end"] + "+00:00")
+        self.assertEqual(self.requests["rain", 1474], 1)
+        self.put("device_tracker.route", 3470)
+        await self.settle()
+        self.assertEqual(self.hass.states.get(before.entity_id).state, "unavailable")
+        self.assertEqual(float(self.entity(home, rain_product).state), wet["amount"])
+
+    async def test_forecast_condition_is_labelled_and_only_fixed_values_are_statistics(
+        self,
+    ):
+        self.put("zone.home", state="0")
+        self.forecasts[1474] = synthetic()
+        home = await self.setup_place("place_location", source_entity_id="zone.home")
+        fixed = await self.setup_place("place_station", station_id="1474")
+        condition = self.entity(home, FORECASTS)
+        self.assertIn("forecast_time", condition.attributes)
+        self.assertEqual(condition.attributes["source_product"], FORECASTS)
+        self.assertEqual(self.entity(home, f"{FORECASTS}_hourly").state, "unknown")
+        self.assertNotIn("state_class", self.temperature(home).attributes)
+        self.assertEqual(
+            self.temperature(fixed).attributes["state_class"], "measurement"
+        )
+        self.assertEqual(
+            self.entity(fixed, f"{OBSERVATIONS}_wind_direction").attributes[
+                "state_class"
+            ],
+            "measurement_angle",
+        )
+
     async def setup_place(self, step, **fields):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
@@ -254,6 +431,8 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": step}
         )
+        if "station_id" in fields:
+            fields["station_ids"] = [fields.pop("station_id")]
         result = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], fields
         )
@@ -280,7 +459,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(await self.get_forecasts(entry))
         self.assertEqual(self.requests[("map", "forecast")], 1)
-        self.assertEqual(self.requests[("map", "observation")], 0)
+        self.assertEqual(self.requests[("map", "observation")], 1)
         self.assertEqual(len(self.catalogue_requests), 1)
         registry = er.async_entries_for_config_entry(
             er.async_get(self.hass), entry.entry_id
@@ -320,7 +499,15 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             "vedur_is", context={"source": "user"}
         )
         self.assertEqual(
-            set(flow["menu_options"]), {"place_location", "place_station", "alerts"}
+            set(flow["menu_options"]),
+            {
+                "home_people",
+                "place_location",
+                "place_station",
+                "search_place",
+                "pick_on_map",
+                "alerts",
+            },
         )
         with self.assertRaises(InvalidData):
             await self.hass.config_entries.flow.async_configure(

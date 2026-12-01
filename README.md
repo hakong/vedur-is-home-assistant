@@ -1,8 +1,10 @@
 # Icelandic Met Office Weather for Home Assistant
 
-Add a **Weather station** or choose **Home, person or device tracker**. Each
-place has one weather entity for supported current measurements and hourly
-forecasts, plus individual measurement sensors. Home and moving locations can
+Choose **Home and people** to add weather for Home and existing people at once.
+Add an individual person or tracker separately, or select several **Weather
+stations** in one step. **Search for a place** and **Pick on a map** both lead to
+the nearest stations, with distances and station owners where supplied.
+Each place has its own entry and weather entity. Home and moving locations can
 use different nearby stations for observations and forecasts; each source is
 identified. Fixed places don't fill in missing measurements from other sites.
 Provider records with the same name and coordinates within 100 metres can
@@ -15,10 +17,20 @@ existing weather or sensor entity IDs.
 
 Not all stations publish every value. If there's no usable observed condition,
 Home Assistant can show **Unknown** even while measurements and forecasts are
-available. A forecast icon is never used as an observed condition. At fixed
-stations with measured precipitation, the sensor reports millimeters for one
-completed hour, not a live rate. A missing interval is not zero. Forecast rain
-is separate; daily and twice-daily summaries are not supplied.
+available. A **Next hourly forecast condition** sensor gives the forecast icon
+and its time without using it as an observed condition. Staffed reports remain
+separate where available.
+
+**Hourly precipitation** is the measured amount in millimeters for one completed
+hour, not a live rate. For Home, people, and trackers, it follows the selected
+observation station only if the readings identify that same instrument. A missing
+interval is not zero. Numeric readings at a fixed station support Home Assistant
+long-term statistics; moving measurements and individual rain amounts do not.
+
+Use `vedur_is.get_forecast_for_location` with `latitude` and `longitude` to get
+the nearest forecast site's name, distance, and hourly forecast without adding
+an entity. Forecast rain is separate from measured rain; daily and twice-daily
+summaries are not supplied.
 
 Requires Home Assistant 2026.10 or later. This rewrite is a **fresh install**,
 not a normal HACS upgrade: back up Home Assistant and remove the old Vedur entry
@@ -30,5 +42,7 @@ approved, or endorsed by the Icelandic Meteorological Office (IMO), and is not
 affiliated with that organisation. Provider names identify data sources only.
 The bundled artwork is not the IMO logo. The [code license](LICENSE) does not
 cover upstream weather data or trademarks; see the [IMO website terms](https://en.vedur.is/about-imo/the-web/conditions).
+Place search uses the [IS 50V place-name dataset](https://www.natt.is/is/frettir/2020/12/jolagjof-gagnagruparans)
+from the National Land Survey of Iceland.
 
 [Release validation](research/RELEASE_READINESS.md) · [Milestones](MILESTONES.md)

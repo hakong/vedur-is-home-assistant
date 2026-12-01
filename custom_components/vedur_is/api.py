@@ -82,6 +82,7 @@ class OfficialApi:
         self._catalogue_lock = asyncio.Lock()
         self._catalogue_rows = {}
         self.station_names = {}
+        self.station_owners = {}
         self._catalogue_due = 0
         self._catalogue_error = None
         self._catalogue_clock = monotonic
@@ -128,6 +129,13 @@ class OfficialApi:
                 if (row.get("type"), row["station"]) in rows
                 and isinstance(row.get("name"), str)
                 and row["name"].strip()
+            }
+            self.station_owners = {
+                row["station"]: row["owner"].strip()
+                for row in payload
+                if (row.get("type"), row["station"]) in rows
+                and isinstance(row.get("owner"), str)
+                and row["owner"].strip()
             }
             self._catalogue_error = None
             self._catalogue_due = self._catalogue_clock() + CATALOGUE_TTL

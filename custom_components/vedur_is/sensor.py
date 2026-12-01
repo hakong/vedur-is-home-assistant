@@ -111,6 +111,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
                     ]
                 elif product == FORECASTS:
                     entities = [LocationStatus(entry, product)]
+                    if runtime.discovered:
+                        entities.append(PlaceProductSensor(entry, product))
                 else:
                     entities = [PlaceProductSensor(entry, product)]
                 async_add_entities(entities)

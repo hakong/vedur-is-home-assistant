@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN, WEBSITE_URL
-from .forecast import SOURCE
+from .forecast import SOURCE, forecast_rows
 from .stations import FIXED_FORECAST_STATIONS
 
 PARALLEL_UPDATES = 0
@@ -90,20 +90,4 @@ class StationForecast(WeatherEntity):
             "retained",
         }:
             return None
-        forecasts = []
-        for point in coordinator.view.hourly_points:
-            row = {"datetime": point.time.isoformat()}
-            for field, key in (
-                ("temperature", "native_temperature"),
-                ("dew_point", "native_dew_point"),
-                ("humidity", "humidity"),
-                ("pressure", "native_pressure"),
-                ("wind_speed", "native_wind_speed"),
-                ("wind_direction", "wind_bearing"),
-                ("condition", "condition"),
-                ("precipitation", "native_precipitation"),
-            ):
-                if (value := getattr(point, field).value) is not None:
-                    row[key] = value
-            forecasts.append(row)
-        return forecasts
+        return forecast_rows(coordinator.view.hourly_points, native=True)

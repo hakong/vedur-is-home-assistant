@@ -84,6 +84,7 @@ class Candidate:
     location: Coordinates
     reviewed: bool
     usable: bool
+    owner: str | None = None
 
     def __post_init__(self):
         if (

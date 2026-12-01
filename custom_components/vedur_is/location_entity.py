@@ -2,12 +2,17 @@
 
 from datetime import UTC, datetime, timedelta
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.components.weather import WeatherEntity
 from homeassistant.const import EntityCategory, UnitOfPrecipitationDepth
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN
+from .forecast import CONDITIONS as FORECAST_CONDITIONS
 from .location import FORECASTS, OBSERVATIONS
 from .rain import PERIOD_SECONDS, RAIN
 from .sensor import ATTRIBUTION, PERIODS, VALUE_TYPES, quality_attributes
@@ -43,6 +48,12 @@ class LocationObservation(SensorEntity):
         self._attr_native_unit_of_measurement = unit
         self._attr_suggested_unit_of_measurement = unit
         self._attr_suggested_display_precision = precision
+        if self.location.fixed:
+            self._attr_state_class = (
+                SensorStateClass.MEASUREMENT_ANGLE
+                if field == "wind_direction"
+                else SensorStateClass.MEASUREMENT
+            )
         if self.location.discovered and field == "station_pressure":
             self._attr_entity_registry_enabled_default = False
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -296,6 +307,10 @@ class PlaceProductSensor(SensorEntity):
                 UnitOfPrecipitationDepth.MILLIMETERS
             )
             self._attr_suggested_display_precision = 1
+        elif product == FORECASTS:
+            self._attr_translation_key = "next_forecast_condition"
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = sorted(set(FORECAST_CONDITIONS.values()))
         else:
             self._attr_translation_key = "present_weather"
             self._attr_device_class = SensorDeviceClass.ENUM
@@ -312,6 +327,9 @@ class PlaceProductSensor(SensorEntity):
     @property
     def native_value(self):
         if c := self.location.coordinator(self.product):
+            if self.product == FORECASTS:
+                points = c.view.hourly_points
+                return points[0].condition.value if points else None
             sample = c.state.sample
             return sample.value if self.product == RAIN else observed_condition(sample)
         return None
@@ -320,6 +338,15 @@ class PlaceProductSensor(SensorEntity):
     def extra_state_attributes(self):
         attrs = self.location.attributes(self.product)
         if c := self.location.coordinator(self.product):
+            if self.product == FORECASTS:
+                if points := c.view.hourly_points:
+                    point = points[0]
+                    attrs.update(
+                        forecast_time=point.time.isoformat(),
+                        source_icon=point.condition.raw,
+                        data_status=c.view.status,
+                    )
+                return attrs
             sample = c.state.sample
             attrs.update(data_status=c.status, **dict(sample.source_context))
             if self.product == RAIN:

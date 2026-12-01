@@ -5,6 +5,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.config_validation import config_entry_only_config_schema
 
 from .api import OfficialApi, RainApi
 from .cap_api import CapApi
@@ -25,6 +26,14 @@ from .stations import (
 from .synop import SYNOP
 
 PLATFORMS = [Platform.SENSOR]
+CONFIG_SCHEMA = config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass, config):
+    from .services import async_setup_services
+
+    async_setup_services(hass)
+    return True
 
 
 def station_runtime(hass):

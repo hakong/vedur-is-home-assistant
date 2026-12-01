@@ -150,11 +150,11 @@ def main():
     with Browser() as browser:
         browser.login(tokens)
         browser.call("url", {"url": BASE + CONFIG})
-        start_flow(browser, "Weather station", initial=True)
+        start_flow(browser, "Weather stations", initial=True)
         browser.wait(
             DEEP + "return text().includes('Not all stations report every value');"
         )
-        choice(browser, "Station", "(1474)")
+        choice(browser, "Stations", "(1474)")
         browser.screenshot("setup-desktop-station-form")
         submit(browser)
         finish_setup(browser)
@@ -253,7 +253,7 @@ def main():
         )
         assert changed["data"]["observation_override"] == 31475
         assert changed["data"]["forecast_override"] == 1470
-        assert len(changed["entities"]) == 11
+        assert len(changed["entities"]) == 13
 
         start_flow(browser, "Home, person or device tracker")
         submit(browser)
@@ -270,8 +270,8 @@ def main():
         state(browser, entry_entity(alerts, "_upcoming"), {"state": "0"})
         assert len(entries()) == 3
 
-        start_flow(browser, "Weather station")
-        choice(browser, "Station", "(1)")
+        start_flow(browser, "Weather stations")
+        choice(browser, "Stations", "(1)")
         submit(browser)
         finish_setup(browser)
         [synop] = [e for e in entries() if e["data"].get("station_id") == 1]
@@ -285,6 +285,42 @@ def main():
             },
         )
         assert len(entries()) == 4
+
+        start_flow(browser, "Home and people")
+        submit(browser)
+        finish_setup(browser)
+        assert len(entries()) == 5
+        [person] = [
+            entry
+            for entry in entries()
+            if entry["data"].get("source_entity_id") == "person.browser"
+        ]
+        state(
+            browser,
+            entry_entity(person, "_hourly"),
+            {"source_entity_id": "person.browser"},
+        )
+
+        start_flow(browser, "Search for a place")
+        search_input = browser.wait(
+            DEEP
+            + VISIBLE
+            + "return visible('input').find(e=>!e.disabled && e.getRootNode().host?.closest?.('ha-textfield'));"
+        )
+        browser.type(search_input, "Þórsmörk")
+        submit(browser)
+        browser.wait(
+            DEEP
+            + "return all('ha-selector-location').find(e=>e.value?.latitude===63.6922);"
+        )
+        browser.screenshot("setup-mobile-native-map")
+        submit(browser)
+        distances = browser.wait(
+            DEEP
+            + "const opts=all('ha-selector-select').find(e=>e.label==='Stations')?.selector?.select?.options;"
+            + "return opts?.length && opts.slice(0,3).map(o=>parseFloat(o.label));"
+        )
+        assert distances == sorted(distances)
 
         errors = [
             item

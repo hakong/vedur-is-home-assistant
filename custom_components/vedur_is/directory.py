@@ -44,7 +44,15 @@ def fixed_sites(rows):
             and products[sid].isdisjoint(products[nearby[0]])
         ):
             continue
-        yield sid, item.name
+        yield sid, item
+
+
+def matching_site(anchor, items):
+    exact = next((item for item in items if item.station_id == anchor.station_id), None)
+    if exact is not None:
+        return exact
+    matches = [item for item in items if same_site(anchor, item)]
+    return matches[0] if len(matches) == 1 else None
 
 
 def fixed_products(rows, station_id):
@@ -59,15 +67,10 @@ def fixed_products(rows, station_id):
     )
     if anchor is None:
         return {product: [] for product in rows}
-    result = {}
-    for product, items in rows.items():
-        exact = next((item for item in items if item.station_id == station_id), None)
-        if exact is not None:
-            result[product] = [exact]
-        else:
-            matches = [item for item in items if same_site(anchor, item)]
-            result[product] = matches if len(matches) == 1 else []
-    return result
+    return {
+        product: [site] if (site := matching_site(anchor, items)) else []
+        for product, items in rows.items()
+    }
 
 
 def encode_fixed_products(rows):
@@ -175,12 +178,18 @@ class StationDirectory:
             self._map[kind] = self._clock() + CATALOGUE_TTL, locations, None
             return locations
 
-    async def discover(self, *, fixed=False):
+    async def forecast_sites(self):
+        return [
+            Candidate(sid, FORECASTS, name, coords, True, False)
+            for sid, (name, coords) in (await self._website("forecast")).items()
+        ]
+
+    async def discover(self, *, fixed=False, include_rain=False):
         """Load each inventory independently so one outage need not block setup."""
         results = await asyncio.gather(
             self._official_api.catalogue(),
             self._website("forecast"),
-            *([self._website("observation")] if fixed else []),
+            *([self._website("observation")] if fixed or include_rain else []),
             return_exceptions=True,
         )
         for result in results:
@@ -194,7 +203,7 @@ class StationDirectory:
             failed.update((OBSERVATIONS, SYNOP))
         if isinstance(results[1], ApiError):
             failed.add(FORECASTS)
-        if fixed and isinstance(results[2], ApiError):
+        if rain and isinstance(results[2], ApiError):
             failed.add(RAIN)
         names = self._official_api.station_names
         rows = {
@@ -213,12 +222,21 @@ class StationDirectory:
                         for (kind, sid), coords in official.items()
                         if kind == "sk"
                     },
-                    RAIN: rain[0],
                 }
             )
+        if rain:
+            rows[RAIN] = rain[0]
         return {
             product: [
-                Candidate(sid, product, name, position, True, False)
+                Candidate(
+                    sid,
+                    product,
+                    name,
+                    position,
+                    True,
+                    False,
+                    self._official_api.station_owners.get(sid),
+                )
                 for sid, (name, position) in items.items()
             ]
             for product, items in rows.items()

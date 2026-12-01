@@ -5,18 +5,23 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
+    LocationSelector,
+    LocationSelectorConfig,
     SelectSelector,
     SelectSelectorConfig,
+    SelectSelectorMode,
 )
 
 from . import station_runtime
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
 from .directory import encode_fixed_products, fixed_products, fixed_sites
-from .location import LIMIT_KM, distance_km
-from .location_runtime import OVERRIDES, source_location, valid_source
+from .location import LIMIT_KM, coordinates, distance_km
+from .location_runtime import OVERRIDES, source_location, valid_source, validate_entry
+from .place_search import PlaceSearch
 from .stations import (
     FIXED_FORECAST_STATIONS,
     FORECAST_STATIONS,
@@ -30,11 +35,20 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Set up weather for a place or a separate alert feed."""
 
     VERSION = 1
+    _nearby_position = None
+    _search_results = ()
 
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
             step_id="user",
-            menu_options=["place_location", "place_station", "alerts"],
+            menu_options=[
+                "home_people",
+                "place_location",
+                "place_station",
+                "search_place",
+                "pick_on_map",
+                "alerts",
+            ],
         )
 
     async def async_step_feeds(self, user_input=None):
@@ -52,36 +66,203 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_place_station(self, user_input=None):
         rows, _ = await station_runtime(self.hass).directory.discover(fixed=True)
-        stations = dict(fixed_sites(rows))
+        sites = sorted(
+            fixed_sites(rows), key=lambda item: (item[1].name.casefold(), item[0])
+        )
+        point = self._nearby_position
+        if point is not None:
+            sites = sorted(
+                sites, key=lambda item: distance_km(point, item[1].location)
+            )[:12]
+        stations = dict(sites)
         errors = {}
         if user_input is not None:
-            selected = user_input.get("station_id")
-            if selected not in {str(sid) for sid in stations}:
-                errors["station_id"] = "unsupported_station"
+            selected = user_input.get("station_ids", [])
+            if not selected or not all(
+                sid in {str(k) for k in stations} for sid in selected
+            ):
+                errors["station_ids"] = "unsupported_station"
             else:
-                sid = int(selected)
-                await self.async_set_unique_id(f"place_station_{sid}")
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=stations[sid],
-                    data={
-                        "place": 1,
-                        "station_id": sid,
-                        "products": encode_fixed_products(fixed_products(rows, sid)),
-                    },
+                return await self._finish_places(
+                    (
+                        f"place_station_{sid}",
+                        stations[sid].name,
+                        {
+                            "place": 1,
+                            "station_id": sid,
+                            "products": encode_fixed_products(
+                                fixed_products(rows, sid)
+                            ),
+                        },
+                    )
+                    for sid in dict.fromkeys(map(int, selected))
                 )
         if not stations:
             errors["base"] = "cannot_connect"
+        options = []
+        for sid, site in sites:
+            label = f"{site.name} ({sid})"
+            if site.owner:
+                label += f" - {site.owner}"
+            if point:
+                label = f"{distance_km(point, site.location):05.1f} km - {label}"
+            options.append({"value": str(sid), "label": label})
         return self.async_show_form(
             step_id="place_station",
             data_schema=vol.Schema(
                 {
-                    vol.Required("station_id"): SelectSelector(
-                        SelectSelectorConfig(options=self._station_options(stations))
+                    vol.Required("station_ids", default=[]): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options,
+                            multiple=True,
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
                     )
                 }
             ),
             errors=errors,
+        )
+
+    async def async_step_home_people(self, user_input=None):
+        if user_input is not None:
+            sources = ["zone.home"] if user_input["home"] else []
+            if user_input["people"]:
+                sources.extend(sorted(self.hass.states.async_entity_ids("person")))
+            defaults = dict.fromkeys(OVERRIDES.values())
+            if sources:
+                return await self._finish_places(
+                    (
+                        f"location_pilot_{source}",
+                        self._source_name(source),
+                        self._source_data(source, defaults),
+                    )
+                    for source in sources
+                )
+            return self.async_abort(reason="no_locations_selected")
+        return self.async_show_form(
+            step_id="home_people",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("home", default=True): BooleanSelector(),
+                    vol.Required("people", default=True): BooleanSelector(),
+                }
+            ),
+        )
+
+    def _source_name(self, source):
+        if source == "zone.home":
+            return "Home"
+        state = self.hass.states.get(source)
+        return state.name if state else source.split(".", 1)[1]
+
+    def _source_data(self, source, overrides):
+        return {
+            "place": 1,
+            "source_entity_id": source,
+            "source_identity": f"{self.flow_id}_{source}",
+            **overrides,
+        }
+
+    async def _finish_places(self, places):
+        # A config flow returns one entry; the rest use the same entry lifecycle.
+        pending = [
+            (uid, title, data)
+            for uid, title, data in places
+            if self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, uid)
+            is None
+        ]
+        if not pending:
+            return self.async_abort(reason="already_configured")
+        primary, title, data = pending[0]
+        await self.async_set_unique_id(primary)
+        self._abort_if_unique_id_configured()
+        for uid, extra_title, extra_data in pending[1:]:
+            await self.hass.config_entries.flow.async_init(
+                DOMAIN,
+                context={"source": "chosen_place"},
+                data=(uid, extra_title, extra_data),
+            )
+        return self.async_create_entry(title=title, data=data)
+
+    async def async_step_chosen_place(self, selection):
+        uid, title, data = selection
+        if not validate_entry(data):
+            raise ValueError("Invalid place selection")
+        await self.async_set_unique_id(uid)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=title, data=data)
+
+    async def async_step_pick_on_map(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            if point := coordinates(user_input["point"]):
+                self._nearby_position = point
+                return await self.async_step_place_station()
+            errors["point"] = "invalid_map_location"
+        point = self._nearby_position
+        default = (
+            {"latitude": point.latitude, "longitude": point.longitude}
+            if point
+            else {
+                "latitude": self.hass.config.latitude,
+                "longitude": self.hass.config.longitude,
+            }
+        )
+        return self.async_show_form(
+            step_id="pick_on_map",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("point", default=default): LocationSelector(
+                        LocationSelectorConfig(radius=False)
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_search_place(self, user_input=None):
+        errors = {}
+        query = ""
+        if user_input is not None:
+            query = user_input["query"]
+            shared = self.hass.data.setdefault(DOMAIN, {})
+            if "place_search" not in shared:
+                shared["place_search"] = PlaceSearch(async_get_clientsession(self.hass))
+            try:
+                self._search_results = await shared["place_search"].search(query)
+            except ApiError:
+                errors["query"] = "place_search_unavailable"
+            else:
+                if len(self._search_results) == 1:
+                    self._nearby_position = self._search_results[0][1]
+                    return await self.async_step_pick_on_map()
+                if self._search_results:
+                    return await self.async_step_search_result()
+                errors["query"] = "no_matching_places"
+        return self.async_show_form(
+            step_id="search_place",
+            data_schema=vol.Schema({vol.Required("query", default=query): str}),
+            errors=errors,
+        )
+
+    async def async_step_search_result(self, user_input=None):
+        if user_input is not None:
+            self._nearby_position = self._search_results[int(user_input["place"])][1]
+            return await self.async_step_pick_on_map()
+        return self.async_show_form(
+            step_id="search_result",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("place"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                {"value": str(index), "label": label}
+                                for index, (label, _) in enumerate(self._search_results)
+                            ]
+                        )
+                    )
+                }
+            ),
         )
 
     async def _place_stations(self):
@@ -104,6 +285,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             choices[key] = {
                 sid: f"{site.name} ({sid})"
                 + (f" - {distance:.1f} km" if location else "")
+                + (f" - {site.owner}" if site.owner else "")
                 for distance, _, sid, site in ranked
             }
             out_of_range[key] = {
@@ -139,17 +321,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ):
                 await self.async_set_unique_id(f"location_pilot_{source}")
                 self._abort_if_unique_id_configured()
-                state = self.hass.states.get(source)
                 return self.async_create_entry(
-                    title="Home"
-                    if source == "zone.home"
-                    else (state.name if state else source.split(".", 1)[1]),
-                    data={
-                        "place": 1,
-                        "source_entity_id": source,
-                        "source_identity": self.flow_id,
-                        **overrides,
-                    },
+                    title=self._source_name(source),
+                    data=self._source_data(source, overrides),
                 )
         return self.async_show_form(
             step_id="place_location",
@@ -179,15 +353,6 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
             ),
         }
-
-    @staticmethod
-    def _station_options(stations):
-        return [
-            {"value": str(sid), "label": f"{name} ({sid})"}
-            for sid, name in sorted(
-                stations.items(), key=lambda item: (item[1].casefold(), item[0])
-            )
-        ]
 
     async def async_step_rain(self, user_input=None):
         errors = {}

@@ -259,6 +259,28 @@ def hourly_prefix(points):
     return tuple(result)
 
 
+def forecast_rows(points, *, native=False):
+    rows = []
+    for point in points:
+        row = {"datetime": point.time.isoformat()}
+        for field, key in (
+            ("temperature", "temperature"),
+            ("dew_point", "dew_point"),
+            ("humidity", "humidity"),
+            ("pressure", "pressure"),
+            ("wind_speed", "wind_speed"),
+            ("wind_direction", "wind_bearing"),
+            ("condition", "condition"),
+            ("precipitation", "precipitation"),
+        ):
+            if (value := getattr(point, field).value) is not None:
+                if native and key not in {"humidity", "wind_bearing", "condition"}:
+                    key = f"native_{key}"
+                row[key] = value
+        rows.append(row)
+    return rows
+
+
 class ForecastCache:
     """Expire on unsuccessful delivery and elapsed valid times, not repeated values."""
 

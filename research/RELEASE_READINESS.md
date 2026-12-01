@@ -1,5 +1,25 @@
 # Milestone 9: release readiness
 
+## 0.2.0rc3 feature restoration
+
+- Home and existing people can be added together. Station multiselect, provider
+  owner labels, IS 50V place-name search and the native HA map lead to independent
+  station entries without creating duplicates.
+- Moving rain gets its own expiry and uses the selected AWS instrument's verified
+  website readings. A different or incomplete instrument reply stays unknown.
+- The next hourly condition uses the forecast already fetched, not a second
+  observation request. A staffed observation, when present, remains a different
+  product. The saved active directory lists eight staffed IDs, not eight proven
+  present-condition feeds.
+- The coordinate action snaps to the nearest forecast site and returns hourly
+  points, station name, distance and native units without creating an entry.
+- Fixed numeric observation sensors support long-term statistics. Moving
+  observations, forecast summaries and hourly rain amounts are not treated as
+  long-term gauges or cumulative counters.
+
+Local fresh-install candidate only. Existing production and comparison builds
+are unchanged.
+
 ## 0.2.0rc2 follow-up
 
 - Fixed stations keep their verified product lookup IDs across catalogue

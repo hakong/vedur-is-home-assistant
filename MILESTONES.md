@@ -13,7 +13,7 @@ Done means the documented, bounded scope is complete, not production readiness.
 | 6 | Expand validated basic observations | Eight AWS stations and separate SYNOP conditions at three stations | [Station admission](research/STATION_ADMISSION.md); [SYNOP conditions](research/CORE_READINESS.md#synop-observed-conditions) |
 | 7 | Validate forecasts and precipitation separately | Hourly forecasts and measured rain at four stations | [Measured rain acceptance](research/RAIN_COMPARISON.md#november-27-station-admission); [Reykjavik rain](research/CORE_READINESS.md#legacy-issue-review); forecast gusts out of scope |
 | 8 | Add dynamic locations and CAP alerts | Bounded backend and live alert lifecycle validated | [Location acceptance](research/LOCATION_POLICY.md#8c-bounded-acceptance-review); [live CAP validation](research/CAP_PILOT.md#november-24-25-wind-warnings); geographic alerts deferred |
-| 9 | Validate fresh-install release | Local 0.2.0rc2 follow-up | [Candidate checks](research/RELEASE_READINESS.md#020rc2-follow-up); separate-domain comparison unchanged |
+| 9 | Validate fresh-install release | Local 0.2.0rc3 candidate | [Candidate checks](research/RELEASE_READINESS.md#020rc3-feature-restoration); separate-domain comparison unchanged |
 
 The legacy production integration remains unchanged. Update this table with each completed work package;
 keep detailed evidence and limitations in the linked reports.
