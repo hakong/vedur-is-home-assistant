@@ -22,7 +22,6 @@ class ForecastCoordinator:
         self.jitter = lambda: random.uniform(0, 30)
         self.listeners = set()
         self._last_view = None
-        self._sequence = 0
         self._task = self._poll = self._clock_check = self._shutdown_listener = None
         self._stopped = False
 
@@ -108,14 +107,14 @@ class ForecastCoordinator:
         await asyncio.shield(self._task)
 
     async def _fetch(self):
-        self._sequence += 1
+        request_id = self.cache.next_request_id
         retry = 0
         try:
             payload = await self.api.fetch(self.station_id)
         except ApiError as err:
             self.cache.fail(
                 err.reason,
-                request_id=self._sequence,
+                request_id=request_id,
                 now=self.now(),
                 monotonic=self.monotonic(),
             )
@@ -124,7 +123,7 @@ class ForecastCoordinator:
         else:
             self.cache.update(
                 payload,
-                request_id=self._sequence,
+                request_id=request_id,
                 now=self.now(),
                 monotonic=self.monotonic(),
             )

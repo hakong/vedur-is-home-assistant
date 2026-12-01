@@ -105,7 +105,7 @@ class SharedStationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.forecast.fetch.await_count, 1)
         self.assertEqual(lease.coordinator.view.status, "waiting")
 
-    async def test_final_release_drops_values_not_backoff(self):
+    async def test_final_release_preserves_sample_and_request_gate(self):
         lease = await self.pool.acquire(OBSERVATIONS, 1474)
         old = lease.coordinator
         self.assertEqual(old.state.sample.value, 8)
@@ -113,7 +113,7 @@ class SharedStationTests(unittest.IsolatedAsyncioTestCase):
         replacement = await self.pool.acquire(OBSERVATIONS, 1474)
         self.assertIsNot(replacement.coordinator, old)
         self.assertIs(replacement.coordinator.gate, old.gate)
-        self.assertIsNone(replacement.coordinator.state.sample)
+        self.assertIs(replacement.coordinator.state.sample, old.state.sample)
         self.assertEqual(self.obs.observations.await_count, 1)
 
     async def test_joining_does_not_renew_measurement_age_or_fetch(self):
@@ -211,11 +211,10 @@ class SharedStationTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError):
             await self.pool.acquire(FORECASTS, 1474)
 
-    async def test_unreviewed_and_malformed_identity_rejected_before_fetch(self):
+    async def test_unrecognized_product_and_malformed_ids_rejected_before_fetch(self):
         for product, sid in (
-            (OBSERVATIONS, 2862),
-            (FORECASTS, 5960),
-            (FORECASTS, 999999),
+            (OBSERVATIONS, 0),
+            (FORECASTS, -1),
             ("xml", 1474),
             (OBSERVATIONS, "1474"),
             (FORECASTS, True),

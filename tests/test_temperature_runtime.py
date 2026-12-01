@@ -362,6 +362,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             "vedur_is", context={"source": "user"}
         )
         self.assertEqual(flow["type"], "menu")
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "feeds"}
+        )
         flow = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "temperature"}
         )
@@ -496,13 +499,14 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sensor().attributes["unit_of_measurement"], "°F")
         self.assertAlmostEqual(float(self.sensor().state), 41.225)
         before = dict(self.ids)
+        observed = self.sensor("observation_time").state
         await self.hass.config_entries.async_reload(self.entry.entry_id)
         await self.hass.async_block_till_done()
         self.assertEqual(
             len(self.requests), 1, "Reload must respect the previous request gate"
         )
-        self.assertEqual(self.sensor().state, "unavailable")
-        self.assertEqual(self.sensor("observation_time").state, "unknown")
+        self.assertAlmostEqual(float(self.sensor().state), 41.225)
+        self.assertEqual(self.sensor("observation_time").state, observed)
         self.coordinator = self.entry.runtime_data
         await self.fetch()
         registered = {
@@ -625,7 +629,8 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         wall = stamp.timestamp() + 660
         await self.hass.config_entries.async_reload(self.entry.entry_id)
         await self.hass.async_block_till_done()
-        self.assertEqual(self.sensor("observation_time").state, "unknown")
+        self.assertEqual(self.sensor().state, "unavailable")
+        self.assertEqual(self.sensor("observation_time").state, stamp.isoformat())
         self.coordinator = self.entry.runtime_data
         self.coordinator.now = lambda: wall
         await self.fetch()
@@ -748,6 +753,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.headers = {"Retry-After": "3600"}
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
+        )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "feeds"}
         )
         flow = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "temperature"}
@@ -1036,7 +1044,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sensor("dew_point").state, "-3")
         self.assertEqual(self.sensor("dew_point_data_status").state, "retained")
 
-    async def test_moisture_reload_preserves_ids_and_unit_override_not_samples(self):
+    async def test_moisture_reload_preserves_ids_units_and_sample_times(self):
         await self.setup_pilot()
         registry = er.async_get(self.hass)
         registry.async_update_entity_options(
@@ -1047,10 +1055,16 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             item.unique_id: item.entity_id
             for item in er.async_entries_for_config_entry(registry, self.entry.entry_id)
         }
+        times = {
+            field: self.sensor(field).attributes["observation_time"]
+            for field in ("humidity", "dew_point")
+        }
         await self.hass.config_entries.async_reload(self.entry.entry_id)
         await self.hass.async_block_till_done()
-        for field in ("humidity", "dew_point"):
-            self.assertEqual(self.sensor(field).state, "unavailable")
+        for field, observed in times.items():
+            self.assertEqual(
+                self.sensor(field).attributes["observation_time"], observed
+            )
         self.coordinator = self.entry.runtime_data
         await self.fetch()
         after = {
@@ -1342,7 +1356,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         await self.hass.config_entries.async_reload(self.entry.entry_id)
         await self.hass.async_block_till_done()
-        self.assertEqual(self.sensor("wind_speed").state, "unavailable")
+        self.assertAlmostEqual(float(self.sensor("wind_speed").state), 7.2)
         self.coordinator = self.entry.runtime_data
         await self.fetch()
         self.assertEqual(
@@ -1446,6 +1460,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def station_flow(self, station):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
+        )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "feeds"}
         )
         form = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "temperature"}

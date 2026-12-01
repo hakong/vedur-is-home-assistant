@@ -2,12 +2,15 @@
 
 import asyncio
 from dataclasses import replace
+from datetime import timedelta
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
 from homeassistant.core import callback, valid_entity_id
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers.event import async_track_time_interval
 
 from .api import ApiError
+from .directory import fixed_products
 from .location import (
     FORECASTS,
     LIMIT_KM,
@@ -19,9 +22,13 @@ from .location import (
     resolve_location,
     select_station,
 )
+from .rain import RAIN
 from .stations import FORECAST_STATIONS, PILOT_STATIONS
+from .synop import SYNOP
 
 PRODUCTS = {OBSERVATIONS: PILOT_STATIONS, FORECASTS: FORECAST_STATIONS}
+OVERRIDES = {OBSERVATIONS: "observation_override", FORECASTS: "forecast_override"}
+MAX_NEARBY_CANDIDATES = 3
 
 
 def valid_source(source):
@@ -36,6 +43,17 @@ def valid_source(source):
 
 
 def validate_entry(data):
+    if type(data.get("place")) is int and data["place"] == 1:
+        if set(data) == {"place", "station_id"}:
+            return type(data["station_id"]) is int and data["station_id"] > 0
+        return (
+            set(data) == {"place", "source_entity_id", *OVERRIDES.values()}
+            and valid_source(data["source_entity_id"])
+            and all(
+                data[key] is None or (type(data[key]) is int and data[key] > 0)
+                for key in OVERRIDES.values()
+            )
+        )
     return (
         set(data)
         == {
@@ -60,9 +78,13 @@ def validate_entry(data):
 class LocationRuntime:
     def __init__(self, hass, entry, pool):
         self.hass, self.entry, self.pool = hass, entry, pool
-        self.source = entry.data["source_entity_id"]
+        self.discovered = entry.data.get("place") == 1
+        self.fixed = entry.data.get("station_id") if self.discovered else None
+        self.source = entry.data.get("source_entity_id")
+        self.identity = f"station_{self.fixed}" if self.fixed else self.source
+        self.products = (*PRODUCTS, RAIN, SYNOP) if self.fixed else tuple(PRODUCTS)
         self.overrides = self._read_overrides()
-        self.bindings = {p: LocationBinding(p) for p in PRODUCTS}
+        self.bindings = {p: LocationBinding(p) for p in self.products}
         self.listeners = set()
         self.location = None
         self._leases, self._unsubscribers, self._pending = {}, {}, {}
@@ -72,18 +94,23 @@ class LocationRuntime:
         self._stop_task = None
         self._source_listener = None
         self._shutdown_listener = None
-        self._catalogue = {p: [] for p in PRODUCTS}
+        self._directory_listener = None
+        self._directory_work = None
+        self._catalogue = {p: [] for p in self.products}
+        self._shortlists = self._catalogue.copy()
         self._publish()
 
     def subscribe(self, listener):
         self.listeners.add(listener)
         return lambda: self.listeners.discard(listener)
 
+    def station_listed(self, product):
+        return bool(self._catalogue[product])
+
     def _read_overrides(self):
-        return {
-            OBSERVATIONS: self.entry.data["observation_override"],
-            FORECASTS: self.entry.data["forecast_override"],
-        }
+        if self.fixed:
+            return dict.fromkeys(self.products, self.fixed)
+        return {product: self.entry.data[key] for product, key in OVERRIDES.items()}
 
     @callback
     def apply_station_overrides(self):
@@ -103,6 +130,25 @@ class LocationRuntime:
         return task
 
     async def start(self):
+        if self.discovered:
+            await self._refresh_directory()
+            if not any(self._catalogue.values()):
+                raise ConfigEntryNotReady("No station inventory available")
+            self._directory_listener = async_track_time_interval(
+                self.hass, self._check_directory, timedelta(minutes=5)
+            )
+        else:
+            await self._load_legacy_catalogue()
+        if not self.fixed:
+            self._source_listener = self.hass.bus.async_listen(
+                EVENT_STATE_CHANGED, self._source_changed
+            )
+        self._shutdown_listener = self.hass.bus.async_listen_once(
+            EVENT_HOMEASSISTANT_STOP, self._ha_stopping
+        )
+        self._resolve()
+
+    async def _load_legacy_catalogue(self):
         try:
             positions = await self.pool.observation_api.catalogue()
         except ApiError as err:
@@ -115,13 +161,29 @@ class LocationRuntime:
             ]
             for product, stations in PRODUCTS.items()
         }
-        self._source_listener = self.hass.bus.async_listen(
-            EVENT_STATE_CHANGED, self._source_changed
-        )
-        self._shutdown_listener = self.hass.bus.async_listen_once(
-            EVENT_HOMEASSISTANT_STOP, self._ha_stopping
-        )
-        self._resolve()
+
+    @callback
+    def _check_directory(self, _now):
+        if self._directory_work is None or self._directory_work.done():
+            self._directory_work = self._task(self._refresh_directory())
+
+    async def _refresh_directory(self):
+        rows, failed = await self.pool.directory.discover(fixed=bool(self.fixed))
+        if self.fixed:
+            rows = fixed_products(rows, self.fixed)
+        # A transiently unavailable catalogue doesn't invalidate a known site's
+        # identity. Its actual product reply still controls value and freshness.
+        updated = {
+            p: self._catalogue[p] if p in failed else items for p, items in rows.items()
+        }
+        if updated != self._catalogue and not self._stopped:
+            self._catalogue = updated
+            if self.fixed:
+                self.overrides = {
+                    product: items[0].station_id if items else self.fixed
+                    for product, items in updated.items()
+                }
+            self._resolve(force=True)
 
     async def _ha_stopping(self, _event):
         self._shutdown_listener = None
@@ -136,6 +198,22 @@ class LocationRuntime:
             self._resolve()
 
     def _read_location(self):
+        if self.fixed:
+            anchor = next(
+                (
+                    item
+                    for items in self._catalogue.values()
+                    for item in items
+                    if item.station_id == self.fixed
+                ),
+                None,
+            )
+            if anchor is not None:
+                return anchor.location
+            return next(
+                (items[0].location for items in self._catalogue.values() if items),
+                None,
+            )
         state = self.hass.states.get(self.source)
         if state is None:
             return None
@@ -151,17 +229,21 @@ class LocationRuntime:
         return resolve_location(state.state, dict(state.attributes), zones)
 
     def _eligible_keys(self):
+        self._shortlists = {p: [] for p in self.products}
         if self.location is None:
             return set()
         keys = set()
         for product, candidates in self._catalogue.items():
             ranked = sorted(
-                (distance_km(self.location, c.location), c.station_id)
+                (distance_km(self.location, c.location), c.station_id, c)
                 for c in candidates
             )
             override = self.overrides[product]
-            for distance, sid in ranked:
-                if distance > LIMIT_KM[product]:
+            choices = self._shortlists[product]
+            for distance, sid, candidate in ranked:
+                if not choices or sid == override:
+                    choices.append(candidate)
+                if distance > self._limit(product):
                     continue
                 if override is not None:
                     eligible = sid == override
@@ -169,7 +251,15 @@ class LocationRuntime:
                     eligible = distance - ranked[0][0] <= MAX_FALLBACK_EXTRA_KM
                 if eligible:
                     keys.add((product, sid))
+                    if candidate not in choices:
+                        choices.append(candidate)
+                    if self.discovered and len(choices) >= MAX_NEARBY_CANDIDATES:
+                        break
         return keys
+
+    def _limit(self, product):
+        # Allow small differences in coordinates across directories for a fixed ID.
+        return 1.0 if product in {RAIN, SYNOP} else LIMIT_KM[product]
 
     @callback
     def _resolve(self, *, force=False):
@@ -217,19 +307,27 @@ class LocationRuntime:
 
     def _selection(self, product):
         candidates = []
-        for candidate in self._catalogue[product]:
+        for candidate in self._shortlists[product]:
             lease = self._leases.get((product, candidate.station_id))
             usable = False
             if lease:
                 c = lease.coordinator
-                usable = (
-                    c.status in {"current", "retained"}
-                    if product == OBSERVATIONS
-                    else c.view.status in {"available", "retained"}
-                )
+                if product == FORECASTS:
+                    usable = c.view.status in {"available", "retained"}
+                elif product == OBSERVATIONS and self.discovered:
+                    usable = any(
+                        state.status(c.now(), c.monotonic()) in {"current", "retained"}
+                        for state in c.states.values()
+                    )
+                else:
+                    usable = c.status in {"current", "retained"}
             candidates.append(replace(candidate, usable=usable))
         return select_station(
-            self.location, candidates, product, override=self.overrides[product]
+            self.location,
+            candidates,
+            product,
+            override=self.overrides[product],
+            limit=self._limit(product),
         )
 
     @callback
@@ -268,7 +366,7 @@ class LocationRuntime:
                 **{
                     str(sid): (
                         lease.coordinator.status
-                        if product == OBSERVATIONS
+                        if product != FORECASTS
                         else lease.coordinator.view.status
                     )
                     for (p, sid), lease in self._leases.items()
@@ -278,7 +376,7 @@ class LocationRuntime:
             "candidate_last_results": {
                 str(sid): (
                     lease.coordinator.state.latest_result
-                    if product == OBSERVATIONS
+                    if product != FORECASTS
                     else lease.coordinator.view.last_result
                 )
                 for (p, sid), lease in self._leases.items()
@@ -295,6 +393,11 @@ class LocationRuntime:
             if self._source_listener:
                 self._source_listener()
                 self._source_listener = None
+            if self._directory_listener:
+                self._directory_listener()
+                self._directory_listener = None
+            if self._directory_work and not self._directory_work.done():
+                self._directory_work.cancel()
             # An unload/setup caller may be cancelled while leases are closing.
             # Own cleanup independently, and let later callers join the same work.
             self._stop_task = self.hass.async_create_background_task(

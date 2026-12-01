@@ -1,5 +1,27 @@
 # Milestone 9: release readiness
 
+## 0.2.0rc1 scope
+
+The December 1 candidate is a fresh install. The separate-domain production
+comparison remains on its prior build. No public tag or HACS release is implied.
+
+| Gate | Candidate behavior |
+| --- | --- |
+| Station discovery | Shared, cached provider inventories; fixed and moving setup use the same forecast directory. Candidate presence alone never makes a measurement available. |
+| One entry per place | One weather entity for measured current values and the hourly forecast. Observation and forecast sources remain visible. Unknown measured conditions are not filled with forecast icons. Detailed diagnostics are opt-in. |
+| Fixed place and precipitation | Prefer the selected ID, then only an unambiguous same-name match within 100 m. Rain uses the website lookup ID and records the actual measurement ID from six valid ten-minute rows. No Reykjavik-specific ID or unit conversion. |
+| Refresh and reload | Same product and station can reuse a sample through reload with its original expiry. Successful unchanged forecast responses remain usable while their valid times cover the near term. |
+| CAP | Supersession history expires after seven days unless the retired message is still indexed. An error remains distinct from a successful empty feed. |
+| Distribution | Local brand assets, code license, minimum HA version, offline CI matrix and fresh-install instructions. A public upgrade must not silently reuse pre-rewrite entries. |
+
+Live directory checks returned 300 automatic and eight staffed stations in the
+[official active inventory](https://api.vedur.is/weather/stations?active=true),
+plus 421 forecast and 249 observation locations in the website's map feeds.
+These are discovery counts, not a count of usable products at every station.
+The five-day comparison below does not measure the candidate's uptime.
+
+## Earlier comparison builds
+
 Initial audit, November 16, 2026. This is a bounded pilot, **not ready to replace
 production**. Passing backend tests does not establish card compatibility, current
 upstream reliability or safe migration.

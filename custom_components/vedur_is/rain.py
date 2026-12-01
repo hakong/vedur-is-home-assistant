@@ -19,7 +19,7 @@ def completed_hour(now):
     return datetime.fromtimestamp(end, UTC)
 
 
-def parse_precipitation(payload, station_id, end):
+def parse_precipitation(payload, end):
     """Sum the six exact, nonoverlapping ten-minute amounts from one response."""
     if end.tzinfo is None or end.timestamp() % PERIOD_SECONDS:
         raise InvalidResponse("invalid_hour_end")
@@ -28,13 +28,14 @@ def parse_precipitation(payload, station_id, end):
         raise InvalidResponse("invalid_hour_response")
     expected = {end - timedelta(minutes=i * 10) for i in range(6)}
     rows = {}
+    source_id = None
     for row in payload:
-        if (
-            not isinstance(row, dict)
-            or type(row.get("station")) is not int
-            or row["station"] != station_id
-        ):
-            raise InvalidResponse("wrong_station")
+        station = row.get("station") if isinstance(row, dict) else None
+        if type(station) is not int or station <= 0:
+            raise InvalidResponse("invalid_station")
+        if source_id is not None and station != source_id:
+            raise InvalidResponse("mixed_stations")
+        source_id = station
         stamp = observation_time(row.get("observationTime"))
         if stamp not in expected or stamp in rows:
             raise InvalidResponse("invalid_interval")
@@ -53,4 +54,6 @@ def parse_precipitation(payload, station_id, end):
     amount = float(sum(Decimal(str(value)) for value in amounts))
     if not numeric(amount):
         raise InvalidResponse("invalid_precipitation")
-    return Reading(end, amount, "value")
+    return Reading(
+        end, amount, "value", source_context=(("measurement_station_id", source_id),)
+    )

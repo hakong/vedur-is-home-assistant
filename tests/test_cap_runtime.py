@@ -16,7 +16,10 @@ try:
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.vedur_is.cap import InvalidCap, identity, parse_message
-    from custom_components.vedur_is.cap_coordinator import CapCoordinator
+    from custom_components.vedur_is.cap_coordinator import (
+        RETIRE_SECONDS,
+        CapCoordinator,
+    )
 except ModuleNotFoundError as err:
     if err.name not in {"homeassistant", "aiohttp"}:
         raise
@@ -328,6 +331,27 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.fetch()
         self.assertEqual(self.state("feed_status").state, "current")
         self.assertEqual(self.state("active").state, "0")
+
+    async def test_old_retirements_expire_unless_the_provider_still_indexes_them(self):
+        prior = synthetic(ident="old")
+        update = synthetic("Update", ident="update", references=[ref(prior)])
+        self.install(prior, update)
+        await self.setup_cap()
+        history = self.coordinator.history
+        key = identity(prior["alert"])
+        self.assertIn(key, history.retired)
+        for i in range(4200):
+            history.retired[(key[0], f"expired-{i}", key[2])] = self.wall - 1
+        self.wall += RETIRE_SECONDS + 1
+        self.install(prior)
+        await self.fetch()
+        self.assertEqual(set(history.retired), {key})
+        self.assertEqual(self.state("feed_status").state, "current")
+        self.assertEqual(self.state("active").state, "0")
+        self.install()
+        await self.fetch()
+        self.assertFalse(history.retired)
+        self.assertEqual(self.state("feed_status").state, "current")
 
     async def test_reload_after_clock_rollback_does_not_revive_expired_message(self):
         original = synthetic()

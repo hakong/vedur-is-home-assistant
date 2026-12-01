@@ -6,6 +6,7 @@ credentials/screenshots stay in ignored data/browser-acceptance. Run from repo.
 
 import base64
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -14,7 +15,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-OUTPUT = Path("data/browser-acceptance")
+OUTPUT = Path(os.environ.get("VEDUR_BROWSER_OUTPUT", "data/browser-acceptance"))
 BASE = "http://127.0.0.1:8137"
 DRIVER = "http://127.0.0.1:9517"
 ELEMENT = "element-6066-11e4-a52e-4f735466cecf"
@@ -302,12 +303,8 @@ def main():
         healthy("desktop-recovered")
         before = list(tokens["sensors"].values()) + [tokens["weather"]]
         control("reload")
-        # Final-owner unload discards data but preserves request cooldown. Do not
-        # mistake the waiting state for restored fresh values. The control then
-        # explicitly forces the next fake response; this is not a timing test.
-        state(tokens["weather"], "unavailable")
-        browser.screenshot("desktop-reload-waiting")
-        control("healthy")
+        # Restarting ownership does not discard still-valid data or renew its age.
+        state(tokens["weather"], "unknown")
         healthy("desktop-integration-reloaded")
         assert browser.js(
             "return arguments[0].every(id=>!!document.querySelector('home-assistant').hass.states[id]);",

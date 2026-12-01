@@ -5,12 +5,11 @@ import json
 import sqlite3
 from collections import Counter
 from contextlib import closing
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from itertools import pairwise
 from pathlib import Path
 
 from custom_components.vedur_is.forecast import (
-    CACHE_SECONDS,
     CHECK_SECONDS,
     ForecastCache,
     parse_forecast,
@@ -23,7 +22,7 @@ from .forecast_study import provenance
 STATIONS = (1474, 31475, 3470, 3229)
 
 
-def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=False):
+def replay(snapshot, archive, *, all_stations=False):
     stations = STATIONS
     if all_stations:
         with closing(
@@ -38,9 +37,7 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
                     }
                 )
             )
-    caches = {
-        sid: ForecastCache(sid, content_max_age=content_max_age) for sid in stations
-    }
+    caches = {sid: ForecastCache(sid) for sid in stations}
     counts = {sid: Counter() for sid in stations}
     results = {sid: Counter() for sid in stations}
     changed = {sid: [] for sid in stations}
@@ -51,7 +48,6 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
     boundary_examples = {}
     examples = {}
     sources = {}
-    expiry_episodes, open_expiry = [], {}
     with closing(
         sqlite3.connect(f"{snapshot.resolve().as_uri()}?mode=ro", uri=True)
     ) as db:
@@ -95,35 +91,6 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
             view = cache.view(now, now.timestamp())
             counts[station][view.status] += 1
             results[station][view.last_result] += 1
-            if view.expiry_reason == "content_unchanged":
-                if view.last_result == "success":
-                    if station not in open_expiry:
-                        episode = {
-                            "station_id": station,
-                            "deadline_utc": (
-                                view.content_changed_at
-                                + timedelta(seconds=content_max_age)
-                            ).isoformat(),
-                            "first_seen_utc": now.isoformat(),
-                            "first_request_id": request["id"],
-                            "successful_but_expired_polls": 0,
-                        }
-                        expiry_episodes.append(episode)
-                        open_expiry[station] = episode
-                    open_expiry[station]["successful_but_expired_polls"] += 1
-            elif episode := open_expiry.pop(station, None):
-                episode.update(
-                    ended_utc=now.isoformat(),
-                    ended_as=view.status,
-                    end_request_id=request["id"],
-                    minutes_from_deadline=round(
-                        (
-                            now - datetime.fromisoformat(episode["deadline_utc"])
-                        ).total_seconds()
-                        / 60,
-                        2,
-                    ),
-                )
             if (
                 previous_change is not None
                 and view.content_changed_at != previous_change
@@ -173,7 +140,6 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
                             )
             if view.points:
                 assert view.model_issue_time is None
-                assert (now - view.content_changed_at).total_seconds() < content_max_age
                 assert (now - view.last_success_at).total_seconds() < CHECK_SECONDS
                 assert view.points[0].time >= now
                 for point in view.points:
@@ -221,23 +187,8 @@ def replay(snapshot, archive, content_max_age=CACHE_SECONDS, *, all_stations=Fal
         cutoff = db.execute("SELECT MAX(finished) FROM requests").fetchone()[0]
     return {
         "cutoff_utc": datetime.fromtimestamp(cutoff, UTC).isoformat(),
-        "cache_seconds": content_max_age,
         "check_seconds": CHECK_SECONDS,
         "station_count": len(stations),
-        "content_expiry": {
-            "episodes": len(expiry_episodes),
-            "stations": len({entry["station_id"] for entry in expiry_episodes}),
-            "successful_but_expired_polls": sum(
-                entry["successful_but_expired_polls"] for entry in expiry_episodes
-            ),
-            "ending_states": dict(
-                Counter(
-                    entry.get("ended_as", "ongoing_at_cutoff")
-                    for entry in expiry_episodes
-                )
-            ),
-            "episode_records": expiry_episodes,
-        },
         "full_horizon": {
             "method": "All parsed points, including past and non-hourly points; "
             "each station/body pair counted once. Not independent forecasts or uptime. "
@@ -271,7 +222,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("snapshot", "archive", "output"):
         parser.add_argument(f"--{name}", type=Path, required=True)
-    parser.add_argument("--content-max-age", type=float, default=CACHE_SECONDS)
     parser.add_argument("--all-stations", action="store_true")
     args = parser.parse_args()
     args.output.write_text(
@@ -279,7 +229,6 @@ def main():
             replay(
                 args.snapshot,
                 args.archive,
-                args.content_max_age,
                 all_stations=args.all_stations,
             ),
             indent=2,

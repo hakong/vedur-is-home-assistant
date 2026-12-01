@@ -3,12 +3,14 @@
 from dataclasses import dataclass
 from math import asin, cos, radians, sin, sqrt
 
+from .rain import RAIN
+from .synop import SYNOP
 from .temperature import numeric
 
 OBSERVATIONS = "official_aws_10min"
 FORECASTS = "gottvedur_highchart"
 # Policy limits, not meteorological accuracy guarantees. No terrain correction.
-LIMIT_KM = {OBSERVATIONS: 10.0, FORECASTS: 25.0}
+LIMIT_KM = {OBSERVATIONS: 10.0, FORECASTS: 25.0, RAIN: 0.0, SYNOP: 0.0}
 MAX_FALLBACK_EXTRA_KM = 2.0
 
 
@@ -109,7 +111,7 @@ class Selection:
         return (self.product, self.station.station_id) if self.station else None
 
 
-def select_station(location, candidates, product, *, override=None):
+def select_station(location, candidates, product, *, override=None, limit=None):
     """Choose one whole product/station, never fill individual missing fields.
 
     Caller supplies reviewed capability and current model availability, not mere
@@ -117,6 +119,8 @@ def select_station(location, candidates, product, *, override=None):
     """
     if product not in LIMIT_KM:
         raise ValueError("unknown_product")
+    if limit is None:
+        limit = LIMIT_KM[product]
     if location is None:
         return Selection(product, None, None, "invalid_location")
     indexed = {}
@@ -146,7 +150,7 @@ def select_station(location, candidates, product, *, override=None):
             return result(reason="invalid_override")
         chosen = indexed[override]
         distance = distance_km(location, chosen.location)
-        if distance > LIMIT_KM[product]:
+        if distance > limit:
             return result(reason="override_out_of_range")
         return (
             result(chosen, distance, "override")
@@ -155,13 +159,10 @@ def select_station(location, candidates, product, *, override=None):
         )
     if not ranked:
         return result()
-    if nearest_distance > LIMIT_KM[product]:
+    if nearest_distance > limit:
         return result(reason="out_of_range")
     for distance, _, candidate in ranked:
-        if (
-            distance > LIMIT_KM[product]
-            or distance - nearest_distance > MAX_FALLBACK_EXTRA_KM
-        ):
+        if distance > limit or distance - nearest_distance > MAX_FALLBACK_EXTRA_KM:
             break
         if candidate.usable:
             return result(

@@ -58,9 +58,7 @@ class RainParserTests(unittest.TestCase):
         ):
             with self.subTest(case=case):
                 example = CAPTURE[case]
-                reading = parse_precipitation(
-                    example["body"], example["station"], stamp(example["end"])
-                )
+                reading = parse_precipitation(example["body"], stamp(example["end"]))
                 self.assertEqual(reading.time, stamp(example["end"]))
                 self.assertEqual((reading.result, reading.value), (result, expected))
 
@@ -68,14 +66,15 @@ class RainParserTests(unittest.TestCase):
         rows = deepcopy(CAPTURE["dry"]["body"])
         end = stamp(CAPTURE["dry"]["end"])
         rows[1]["precipitation"] = None
-        self.assertEqual(parse_precipitation(rows, 1474, end).result, "null")
+        self.assertEqual(parse_precipitation(rows, end).result, "null")
         del rows[1]["precipitation"]
-        self.assertEqual(parse_precipitation(rows, 1474, end).result, "missing_field")
-        self.assertIsNone(parse_precipitation([], 1474, end).value)
+        self.assertEqual(parse_precipitation(rows, end).result, "missing_field")
+        self.assertIsNone(parse_precipitation([], end).value)
 
     def test_invalid_rows_rejected(self):
         for field, value, reason in (
-            ("station", 31475, "wrong_station"),
+            ("station", 31475, "mixed_stations"),
+            ("station", None, "invalid_station"),
             ("observationTime", "2026-11-25T17:00:00", "invalid_interval"),
             ("observationTime", "2026-11-25T18:10:00", "invalid_interval"),
             ("observationTime", "2026-11-25T17:50:00", "invalid_interval"),
@@ -90,12 +89,12 @@ class RainParserTests(unittest.TestCase):
                 rows = deepcopy(CAPTURE["wet"]["body"])
                 rows[0][field] = value
                 with self.assertRaisesRegex(InvalidResponse, reason):
-                    parse_precipitation(rows, 1474, WET_END)
+                    parse_precipitation(rows, WET_END)
         huge = [dict(row, precipitation=1e308) for row in CAPTURE["wet"]["body"]]
         with self.assertRaisesRegex(InvalidResponse, "invalid_precipitation"):
-            parse_precipitation(huge, 1474, WET_END)
+            parse_precipitation(huge, WET_END)
         with self.assertRaisesRegex(InvalidResponse, "invalid_hour_end"):
-            parse_precipitation([], 1474, WET_END + timedelta(minutes=10))
+            parse_precipitation([], WET_END + timedelta(minutes=10))
 
     def test_choose_closed_hour_across_utc_midnight(self):
         midnight = stamp("2026-11-26T00:00:00")
@@ -171,6 +170,9 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
         )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "feeds"}
+        )
         form = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "rain"}
         )
@@ -211,19 +213,19 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         example = CAPTURE["reykjavik"]
         self.wall = stamp(example["end"]).timestamp() + 20 * 60
         self.body = example["body"]
-        await self.setup_entry(1470)
-        self.assertEqual(
-            self.requests, [{"stationId": "1", "hour": example["end"]}]
-        )
+        await self.setup_entry(1)
+        self.assertEqual(self.requests, [{"stationId": "1", "hour": example["end"]}])
         self.assertEqual(float(self.value.state), example["amount"])
-        self.assertEqual(self.value.attributes["station_id"], 1470)
+        self.assertEqual(self.value.attributes["station_id"], 1)
+        self.assertEqual(self.value.attributes["measurement_station_id"], 1470)
         period_end = self.value.attributes["period_end"]
 
         self.advance(60)
-        self.body = [dict(row, station=1) for row in shift(example["body"], 1)]
+        self.body = shift(example["body"], 1)
+        self.body[0]["station"] = 1
         await self.coordinator.async_refresh()
         self.assertEqual(self.requests[-1]["stationId"], "1")
-        self.assertEqual(self.diagnostic.attributes["latest_result"], "wrong_station")
+        self.assertEqual(self.diagnostic.attributes["latest_result"], "mixed_stations")
         self.assertEqual(self.value.attributes["period_end"], period_end)
 
     async def test_wet_capture_to_ha_and_sparse_polling(self):

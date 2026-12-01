@@ -108,6 +108,9 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
         )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "feeds"}
+        )
         form = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "forecast"}
         )
@@ -232,18 +235,16 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.raw = first["raw_body"].encode()
         await self.setup_entry("1474")
         self.assertEqual(len(await self.forecasts()), 70)
-        initial_change = self.c.view.content_changed_at
 
         self.wall = datetime.fromisoformat(unchanged["received_utc"])
         self.raw = unchanged["raw_body"].encode()
         await self.fetch()
         diagnostic = self.hass.states.get(self.status_id)
-        self.assertEqual(self.state().state, "unavailable")
-        self.assertEqual(diagnostic.state, "expired")
+        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(diagnostic.state, "available")
         self.assertEqual(diagnostic.attributes["last_result"], "success")
-        self.assertEqual(diagnostic.attributes["expiry_reason"], "content_unchanged")
         self.assertEqual(self.c.view.last_success_at, self.wall)
-        self.assertEqual(self.c.view.content_changed_at, initial_change)
+        self.assertTrue(await self.forecasts())
 
         self.wall = datetime.fromisoformat(revised["received_utc"])
         self.raw = revised["raw_body"].encode()
@@ -300,7 +301,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[2]["precipitation"], 0)
         self.assertIsNotNone(rows[1]["temperature"])
 
-    async def test_synthetic_ecm_only_changes_cannot_keep_ha_hourly_forecast_alive(
+    async def test_recent_success_keeps_unchanged_hourly_forecast_available(
         self,
     ):
         from datetime import datetime
@@ -309,7 +310,6 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.wall = datetime.fromisoformat(capture["received_utc"])
         self.response = json.loads(capture["raw_body"])
         await self.setup_entry("1474")
-        original_change = self.state().attributes["content_changed_at"]
         updates = []
         unsubscribe = self.entity.async_subscribe_forecast("hourly", updates.append)
         self.addCleanup(unsubscribe)
@@ -319,13 +319,11 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 if row["model"] == "ecm-is":
                     row["temperature"] += 1
             await self.fetch()
-        self.assertEqual(self.state().state, "unavailable")
-        self.assertIsNone(updates[-1])
+        self.assertEqual(self.state().state, "unknown")
+        self.assertIsNotNone(updates[-1])
         diagnostic = self.hass.states.get(self.status_id)
-        self.assertEqual(diagnostic.attributes["expiry_reason"], "content_unchanged")
-        self.assertEqual(diagnostic.attributes["content_changed_at"], original_change)
         self.assertEqual(diagnostic.attributes["last_result"], "success")
-        # A real hourly-content change recovers, without relaxing the lease.
+        # A change to the hourly series updates the diagnostic.
         for row in self.response["nextDays"]:
             if row["model"] == "ig" and row["time"] == "2026-11-18T00:00:00":
                 row["temperature"] += 1
@@ -406,34 +404,32 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(old._stopped)
         self.assertFalse(old.listeners)
         self.assertEqual(len(self.requests), count)
-        self.assertEqual(self.hass.states.get(original_id).state, "unavailable")
+        self.assertEqual(self.hass.states.get(original_id).state, "unknown")
         self.assertIs(self.entry.runtime_data.gate, old.gate)
 
-    async def test_final_owner_reload_does_not_renew_unchanged_forecast(self):
+    async def test_final_owner_reload_preserves_forecast_until_original_expiry(self):
         self.response = synthetic()
         await self.setup_entry()
         initial_change = self.state().attributes["content_changed_at"]
-        self.wall += timedelta(hours=4, seconds=1)
-        self.c._tick()
-        self.assertEqual(self.state().state, "unavailable")
         self.c.gate.next_allowed = self.mono + 60
         request_count = len(self.requests)
         await self.hass.config_entries.async_reload(self.entry.entry_id)
         await self.hass.async_block_till_done()
         self.assertEqual(len(self.requests), request_count)
-        self.assertEqual(self.state().state, "unavailable")
-
         self.c = self.entry.runtime_data
-        await self.fetch()
+        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.c.view.last_success_at, self.wall)
+        self.wall += timedelta(hours=1, seconds=1)
+        self.c._tick()
         diagnostic = self.hass.states.get(self.status_id)
         self.assertEqual(diagnostic.state, "expired")
-        self.assertEqual(diagnostic.attributes["expiry_reason"], "content_unchanged")
+        self.assertEqual(diagnostic.attributes["expiry_reason"], "check_overdue")
         self.assertEqual(diagnostic.attributes["content_changed_at"], initial_change)
 
         self.response["today"][4]["temperature"] += 1
         await self.fetch()
         self.assertEqual(self.state().state, "unknown")
-        self.assertEqual((await self.forecasts())[0]["temperature"], 10)
+        self.assertTrue(await self.forecasts())
 
     async def test_concurrent_refresh_single_request_and_unload_cancels(self):
         await self.setup_entry()
@@ -464,6 +460,9 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             "vedur_is", context={"source": "user"}
         )
         await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "feeds"}
+        )
+        await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "forecast"}
         )
         duplicate = await self.hass.config_entries.flow.async_configure(
@@ -474,6 +473,9 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_station_with_consistently_empty_forecasts_is_not_configurable(self):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
+        )
+        await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"next_step_id": "feeds"}
         )
         await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "forecast"}
@@ -551,7 +553,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.status = 502
         for expected in (300, 600, 900, 900):
             await self.fetch()
-            self.assertEqual(self.c.gate.next_allowed - self.mono, expected)
+            self.assertAlmostEqual(self.c.gate.next_allowed - self.mono, expected)
         count = len(self.requests)
         await self.forecasts()
         await self.c.async_refresh()

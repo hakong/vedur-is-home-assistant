@@ -11,9 +11,11 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
+from . import station_runtime
 from .api import ApiError, OfficialApi
 from .const import DOMAIN
-from .location_runtime import valid_source
+from .directory import fixed_sites
+from .location_runtime import OVERRIDES, valid_source
 from .stations import (
     FIXED_FORECAST_STATIONS,
     FORECAST_STATIONS,
@@ -24,22 +26,119 @@ from .stations import (
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Explicit opt-in to reviewed stations, not general station support."""
+    """Set up weather for a place or a separate alert feed."""
 
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
             step_id="user",
+            menu_options=["place_location", "place_station", "alerts", "feeds"],
+        )
+
+    async def async_step_feeds(self, user_input=None):
+        return self.async_show_menu(
+            step_id="feeds",
             menu_options=[
                 "temperature",
                 "rain",
                 "forecast",
                 "location",
                 "present_weather",
-                "alerts",
             ],
         )
+
+    async def async_step_place_station(self, user_input=None):
+        rows, _ = await station_runtime(self.hass).directory.discover(fixed=True)
+        stations = dict(fixed_sites(rows))
+        errors = {}
+        if user_input is not None:
+            selected = user_input.get("station_id")
+            if selected not in {str(sid) for sid in stations}:
+                errors["station_id"] = "unsupported_station"
+            else:
+                sid = int(selected)
+                await self.async_set_unique_id(f"place_station_{sid}")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=stations[sid], data={"place": 1, "station_id": sid}
+                )
+        if not stations:
+            errors["base"] = "cannot_connect"
+        return self.async_show_form(
+            step_id="place_station",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("station_id"): SelectSelector(
+                        SelectSelectorConfig(options=self._station_options(stations))
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
+    async def _place_station_choices(self):
+        rows, _ = await station_runtime(self.hass).directory.discover()
+        return {
+            key: {item.station_id: item.name for item in rows[product]}
+            for product, key in OVERRIDES.items()
+        }
+
+    async def async_step_place_location(self, user_input=None):
+        choices = await self._place_station_choices()
+        errors = {}
+        if user_input is not None:
+            source = user_input.get("source_entity_id")
+            overrides = self._overrides(user_input, choices)
+            if not valid_source(source):
+                errors["base"] = "invalid_location_source"
+            elif overrides is None:
+                errors["base"] = "unsupported_station"
+            else:
+                await self.async_set_unique_id(f"location_pilot_{source}")
+                self._abort_if_unique_id_configured()
+                state = self.hass.states.get(source)
+                return self.async_create_entry(
+                    title="Home"
+                    if source == "zone.home"
+                    else (state.name if state else source.split(".", 1)[1]),
+                    data={"place": 1, "source_entity_id": source, **overrides},
+                )
+        return self.async_show_form(
+            step_id="place_location",
+            data_schema=vol.Schema(
+                {
+                    **self._location_schema(),
+                    **self._override_schema(choices=choices),
+                }
+            ),
+            errors=errors,
+        )
+
+    def _location_schema(self):
+        return {
+            vol.Required("source_entity_id", default="zone.home"): EntitySelector(
+                EntitySelectorConfig(
+                    include_entities=[
+                        "zone.home",
+                        *(
+                            s.entity_id
+                            for s in self.hass.states.async_all()
+                            if valid_source(s.entity_id) and s.entity_id != "zone.home"
+                        ),
+                    ]
+                )
+            ),
+        }
+
+    @staticmethod
+    def _station_options(stations):
+        return [
+            {"value": str(sid), "label": f"{name} ({sid})"}
+            for sid, name in sorted(
+                stations.items(), key=lambda item: (item[1].casefold(), item[0])
+            )
+        ]
 
     async def async_step_rain(self, user_input=None):
         errors = {}
@@ -112,18 +211,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         },
                     )
         fields = {
-            vol.Required("source_entity_id", default="zone.home"): EntitySelector(
-                EntitySelectorConfig(
-                    include_entities=[
-                        "zone.home",
-                        *(
-                            s.entity_id
-                            for s in self.hass.states.async_all()
-                            if valid_source(s.entity_id) and s.entity_id != "zone.home"
-                        ),
-                    ]
-                )
-            ),
+            **self._location_schema(),
             **self._override_schema(),
         }
         return self.async_show_form(
@@ -131,12 +219,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     @staticmethod
-    def _overrides(user_input):
+    def _overrides(user_input, choices=None):
         result = {}
         for key, stations in (
-            ("observation_override", PILOT_STATIONS),
-            ("forecast_override", FORECAST_STATIONS),
-        ):
+            choices
+            if choices is not None
+            else {
+                "observation_override": PILOT_STATIONS,
+                "forecast_override": FORECAST_STATIONS,
+            }
+        ).items():
             value = user_input.get(key, "auto")
             if value != "auto" and value not in {str(s) for s in stations}:
                 return None
@@ -144,7 +236,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return result
 
     @staticmethod
-    def _override_schema(data=None):
+    def _override_schema(data=None, choices=None):
         data = data or {}
         return {
             vol.Required(
@@ -157,25 +249,38 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             "label": "Nearby station (automatic)",
                         },
                         *(
-                            {"value": str(s), "label": name}
+                            {
+                                "value": str(s),
+                                "label": name if choices is None else f"{name} ({s})",
+                            }
                             for s, name in stations.items()
                         ),
                     ]
                 )
             )
             for key, stations in (
-                ("observation_override", PILOT_STATIONS),
-                ("forecast_override", FORECAST_STATIONS),
-            )
+                choices
+                if choices is not None
+                else {
+                    "observation_override": PILOT_STATIONS,
+                    "forecast_override": FORECAST_STATIONS,
+                }
+            ).items()
         }
 
     async def async_step_reconfigure(self, user_input=None):
         entry = self._get_reconfigure_entry()
-        if entry.data.get("location_pilot") != 1:
+        place = entry.data.get("place") == 1 and "source_entity_id" in entry.data
+        if not place and entry.data.get("location_pilot") != 1:
             return self.async_abort(reason="reconfigure_not_supported")
+        choices = await self._place_station_choices() if place else None
+        if choices is not None:
+            for key, stations in choices.items():
+                if entry.data[key] is not None:
+                    stations.setdefault(entry.data[key], "Previously selected station")
         errors = {}
         if user_input is not None:
-            overrides = self._overrides(user_input)
+            overrides = self._overrides(user_input, choices)
             if overrides is None:
                 errors["base"] = "unsupported_station"
             else:
@@ -188,7 +293,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(entry, data_updates=overrides)
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=vol.Schema(self._override_schema(entry.data)),
+            data_schema=vol.Schema(self._override_schema(entry.data, choices)),
             errors=errors,
         )
 

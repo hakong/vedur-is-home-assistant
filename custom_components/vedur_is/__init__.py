@@ -1,4 +1,4 @@
-"""Isolated fixed-station pilot; never reinterpret legacy production entries."""
+"""Icelandic Met Office observations, forecasts and warnings."""
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -54,7 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Accept only explicit research entries; never reinterpret production data."""
     if entry.data == {"research_scaffold": True}:
         return True
-    if "location_pilot" in entry.data:
+    if "place" in entry.data or "location_pilot" in entry.data:
         if not validate_entry(entry.data):
             raise ConfigEntryError("Invalid location settings")
         entry.runtime_data = runtime = LocationRuntime(
@@ -153,6 +153,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         [Platform.WEATHER, Platform.SENSOR]
         if entry.data.get("forecast_pilot") == 1
         or entry.data.get("location_pilot") == 1
+        or entry.data.get("place") == 1
         else PLATFORMS
     )
     if await hass.config_entries.async_unload_platforms(entry, platforms):

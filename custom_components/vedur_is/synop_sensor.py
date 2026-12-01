@@ -9,7 +9,8 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from .const import DOMAIN, WEBSITE_URL
 from .sensor import ATTRIBUTION, STATUSES, quality_attributes
 from .stations import SYNOP_STATIONS
-from .synop import CLOUDLESS, CONDITIONS, SYNOP
+from .synop import CONDITIONS, SYNOP, observed_condition
+
 
 class SynopSensor(SensorEntity):
     _attr_has_entity_name = True
@@ -59,11 +60,7 @@ class SynopSensor(SensorEntity):
         if self.diagnostic:
             return status
         if status in {"current", "retained"}:
-            sample = self.measurement.sample
-            if sample.value == CLOUDLESS:
-                daylight = dict(sample.source_context)["daylight"]
-                return "sunny" if daylight else "clear-night"
-            return CONDITIONS[sample.value]
+            return observed_condition(self.measurement.sample)
         return None
 
     @property

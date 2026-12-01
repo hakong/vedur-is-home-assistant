@@ -25,9 +25,11 @@ from tests.test_forecast import START
 from tests.test_location_runtime import LocationRuntimeTests
 
 
-async def run(*, setup_mode):
+async def run(*, setup_mode, components=None):
     output = Path("/output")
     fixture = LocationRuntimeTests()
+    if components:
+        fixture.components_dir = components
     original_bootstrap = bootstrap.async_from_config_dict
 
     async def bootstrap_browser(config, hass):
@@ -283,4 +285,6 @@ def write_dashboard(fixture, entry):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--setup", action="store_true", help="Start without Vedur entries")
-    asyncio.run(run(setup_mode=cli.parse_args().setup))
+    cli.add_argument("--components", type=Path, help="Use extracted release components")
+    args = cli.parse_args()
+    asyncio.run(run(setup_mode=args.setup, components=args.components))

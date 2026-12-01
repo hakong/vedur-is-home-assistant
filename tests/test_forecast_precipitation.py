@@ -230,7 +230,7 @@ class ForecastPrecipitationTests(unittest.TestCase):
         self.assertEqual(view.points[1].precipitation.status, "null")
         self.assertEqual(view.content_changed_at, START + timedelta(seconds=120))
 
-    def test_losing_and_restoring_predecessor_does_not_renew_content_age(self):
+    def test_losing_and_restoring_predecessor_controls_interval_availability(self):
         cache = ForecastCache(1470)
         data = synthetic()
         cache.update(data, request_id=0, now=START, monotonic=0)
@@ -240,10 +240,8 @@ class ForecastPrecipitationTests(unittest.TestCase):
         )
         view = cache.view(START + timedelta(seconds=3900), 3900)
         self.assertIsNone(view.points[0].precipitation.value)
-        self.assertEqual(view.content_changed_at, START)
         cache.update(
             data, request_id=2, now=START + timedelta(seconds=3960), monotonic=3960
         )
         view = cache.view(START + timedelta(seconds=3960), 3960)
         self.assertIsNotNone(view.points[0].precipitation.value)
-        self.assertEqual(view.content_changed_at, START)

@@ -76,20 +76,22 @@ def choice(browser, label, option):
         browser.click(control["radio"])
         return
     browser.click(control["dropdown"])
-    browser.click(
-        browser.wait(
-            DEEP
-            + VISIBLE
-            + """
+    item = browser.wait(
+        DEEP
+        + VISIBLE
+        + """
             return all('ha-dropdown-item, [role=option], vaadin-combo-box-item',
               arguments[1].shadowRoot).find(e=>
                 e.getClientRects().length && e.textContent.includes(arguments[0])
               );
             """,
-            option,
-            control["dropdown"],
-        )
+        option,
+        control["dropdown"],
     )
+    browser.js(
+        "arguments[0].scrollIntoView({block: 'center', container: 'nearest'});", item
+    )
+    browser.click(item)
 
 
 def state(browser, entity_id, expected):
@@ -148,30 +150,34 @@ def main():
     with Browser() as browser:
         browser.login(tokens)
         browser.call("url", {"url": BASE + CONFIG})
-        start_flow(browser, "Station observations", initial=True)
+        start_flow(browser, "Weather station", initial=True)
         browser.wait(
-            DEEP + "return text().includes('Each reading shows its measurement time');"
+            DEEP + "return text().includes('Not all stations report every value');"
         )
-        browser.screenshot("setup-desktop-observation-form")
+        choice(browser, "Station", "(1474)")
+        browser.screenshot("setup-desktop-station-form")
         submit(browser)
         finish_setup(browser)
         [fixed] = entries()
         assert fixed["state"] == "loaded", fixed
         state(browser, entry_entity(fixed, "_temperature"), {"state": "8.9"})
 
-        start_flow(browser, "Hourly forecast")
-        browser.wait(DEEP + "return text().includes('Use observation sensors');")
-        assert not browser.js(DEEP + "return text().includes('Blönduvirkjun');")
-        choice(browser, "Forecast location", "(1470)")
-        submit(browser)
-        finish_setup(browser)
-        [forecast] = [e for e in entries() if e["data"].get("forecast_pilot")]
-        assert forecast["state"] == "loaded" and forecast["data"]["station_id"] == 1470
+        fixed_weather = entry_entity(fixed, "_hourly")
         state(
             browser,
-            entry_entity(forecast, "_hourly"),
-            {"state": "unknown", "forecast_station_id": 1470},
+            fixed_weather,
+            {"state": "unknown", "forecast_station_id": 1474, "temperature": 8.9},
         )
+        browser.js(
+            "document.querySelector('home-assistant').dispatchEvent(new CustomEvent('hass-more-info',"
+            "{detail:{entityId:arguments[0]},bubbles:true,composed:true}));",
+            fixed_weather,
+        )
+        browser.wait(
+            DEEP
+            + "return all('more-info-weather').some(e=>e.shadowRoot?.textContent.includes('8.9') && text(e.shadowRoot).includes('9°'));"
+        )
+        browser.screenshot("setup-desktop-station-weather")
 
         start_flow(browser, "Home, person or device tracker")
         browser.wait(DEEP + "return text().includes('Weather for a location');")
@@ -194,7 +200,11 @@ def main():
         temperature = entry_entity(initial, "_temperature")
         weather = entry_entity(initial, "_hourly")
         state(browser, temperature, {"station_id": 1474, "state": "8.9"})
-        state(browser, weather, {"state": "unknown", "forecast_station_id": 1474})
+        state(
+            browser,
+            weather,
+            {"state": "unknown", "forecast_station_id": 1474, "temperature": 8.9},
+        )
 
         browser.call("goog/cdp/execute", {"cmd": "Network.enable", "params": {}})
         browser.call(
@@ -230,7 +240,11 @@ def main():
         state(
             browser,
             weather,
-            {"forecast_station_id": 1470, "selection_reason": "override"},
+            {
+                "forecast_station_id": 1470,
+                "forecast_selection": "override",
+                "observation_station_id": 31475,
+            },
         )
         changed = home_entry()
         assert (
@@ -244,7 +258,7 @@ def main():
         start_flow(browser, "Home, person or device tracker")
         submit(browser)
         browser.wait(DEEP + "return text().includes('already configured');")
-        assert len(entries()) == 3
+        assert len(entries()) == 2
         browser.screenshot("setup-mobile-duplicate-home")
 
         start_flow(browser, "Iceland weather alerts")
@@ -254,26 +268,23 @@ def main():
         state(browser, entry_entity(alerts, "_feed_status"), {"state": "current"})
         state(browser, entry_entity(alerts, "_active"), {"state": "0"})
         state(browser, entry_entity(alerts, "_upcoming"), {"state": "0"})
-        assert len(entries()) == 4
+        assert len(entries()) == 3
 
-        start_flow(browser, "Observed weather conditions")
-        browser.wait(
-            DEEP + "return text().includes('Reports can be several hours apart');"
-        )
+        start_flow(browser, "Weather station")
+        choice(browser, "Station", "(1)")
         submit(browser)
         finish_setup(browser)
-        [synop] = [e for e in entries() if e["data"].get("synop")]
+        [synop] = [e for e in entries() if e["data"].get("station_id") == 1]
         state(
             browser,
-            entry_entity(synop, "_present_weather"),
+            entry_entity(synop, "_official_synop"),
             {
                 "state": "rainy",
                 "station_id": 1,
                 "source_product": "official_synop",
-                "weather_code": 80,
             },
         )
-        assert len(entries()) == 5
+        assert len(entries()) == 4
 
         errors = [
             item

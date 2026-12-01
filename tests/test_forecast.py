@@ -5,11 +5,9 @@ import json
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from unittest.mock import patch
 
 try:
     from custom_components.vedur_is.forecast import (
-        CACHE_SECONDS,
         CHECK_SECONDS,
         CONDITIONS,
         MAX_ROWS,
@@ -305,19 +303,18 @@ class ForecastCacheTests(unittest.TestCase):
         self.assertGreater(view.points[0].time, START)
         self.assertIsNone(view.model_issue_time)
         self.assertEqual(len(view.hourly_points), 8)
-        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
-        self.assertEqual(self.view(CACHE_SECONDS).points, ())
+        self.assertEqual(self.view(CHECK_SECONDS).status, "expired")
+        self.assertEqual(self.view(CHECK_SECONDS).points, ())
 
-    def test_repeated_and_trimmed_success_do_not_extend_lease(self):
+    def test_unchanged_success_stays_available_after_four_hours(self):
         self.update()
-        self.update(seconds=1800, sequence=1)
-        trimmed = payload(*self.data["today"][1:])
-        self.update(trimmed, seconds=3900, sequence=2)
-        self.update(trimmed, seconds=CACHE_SECONDS, sequence=3)
-        view = self.view(CACHE_SECONDS)
-        self.assertEqual(view.status, "expired")
+        elapsed = 4 * 3600
+        self.update(seconds=elapsed, sequence=1)
+        view = self.view(elapsed)
+        self.assertEqual(view.status, "available")
         self.assertEqual(view.content_changed_at, START)
-        self.assertEqual(view.last_success_at, START + timedelta(seconds=CACHE_SECONDS))
+        self.assertEqual(view.last_success_at, START + timedelta(seconds=elapsed))
+        self.assertEqual(self.view(elapsed + CHECK_SECONDS).status, "expired")
 
     def test_transport_and_body_failure_retain_only_until_original_deadline(self):
         self.update()
@@ -329,7 +326,7 @@ class ForecastCacheTests(unittest.TestCase):
         view = self.view(1800)
         self.assertEqual(view.status, "retained")
         self.assertEqual(view.last_success_at, START)
-        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
+        self.assertEqual(self.view(CHECK_SECONDS).status, "expired")
 
     def test_conflict_does_not_partially_replace_usable_forecast(self):
         self.update()
@@ -359,24 +356,12 @@ class ForecastCacheTests(unittest.TestCase):
         self.assertIsNone(point.humidity.value)
         self.assertEqual(point.temperature.value, 9)
 
-    def test_empty_withdrawal_does_not_rejuvenate_identical_return(self):
+    def test_empty_withdrawal_and_valid_recovery(self):
         self.update()
         self.update(payload(), seconds=900, sequence=1)
         self.assertEqual(self.view(900).status, "missing")
-        self.update(seconds=CACHE_SECONDS, sequence=2)
-        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
-        self.assertEqual(self.view(CACHE_SECONDS).content_changed_at, START)
-
-    def test_irrelevant_changes_or_only_past_revisions_do_not_renew(self):
-        self.update()
-        data = copy.deepcopy(self.data)
-        for row in data["today"]:
-            row["maxWindGust"] = 22  # Synthetic, not a confirmed forecast field.
-        data["today"][0]["precipitation"] = 42
-        data["today"][0]["temperature"] = 15
-        self.update(data, seconds=3900, sequence=1)
-        self.assertEqual(self.view(3900).content_changed_at, START)
-        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
+        self.update(seconds=1800, sequence=2)
+        self.assertEqual(self.view(1800).status, "available")
 
     def test_pressure_only_hourly_revision_counts_as_changed_content(self):
         self.update()
@@ -389,11 +374,11 @@ class ForecastCacheTests(unittest.TestCase):
 
     def test_future_horizon_extension_allows_recovery(self):
         self.update()
-        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
-        self.update(synthetic(hours=9), seconds=CACHE_SECONDS + 1, sequence=1)
-        self.assertEqual(self.view(CACHE_SECONDS + 1).status, "available")
+        self.assertEqual(self.view(CHECK_SECONDS).status, "expired")
+        self.update(synthetic(hours=9), seconds=CHECK_SECONDS + 1, sequence=1)
+        self.assertEqual(self.view(CHECK_SECONDS + 1).status, "available")
 
-    def test_later_nonhourly_revisions_cannot_refresh_unchanged_hourly_forecast(self):
+    def test_later_nonhourly_revisions_do_not_change_hourly_spacing(self):
         data = synthetic()
         data["nextDays"] = [
             {
@@ -406,15 +391,11 @@ class ForecastCacheTests(unittest.TestCase):
         for step in range(1, 17):
             data["nextDays"][0]["temperature"] += 1
             self.update(data, seconds=step * 900, sequence=step)
-        view = self.view(CACHE_SECONDS)
-        self.assertEqual(view.status, "expired")
-        self.assertEqual(view.expiry_reason, "content_unchanged")
-        self.assertEqual(view.content_changed_at, START)
-        data["today"][-1]["temperature"] += 1
-        self.update(data, seconds=CACHE_SECONDS + 1, sequence=17)
-        self.assertEqual(self.view(CACHE_SECONDS + 1).status, "available")
+        view = self.view(4 * 3600)
+        self.assertEqual(view.status, "available")
+        self.assertEqual(view.hourly_points[-1].model, "ig")
 
-    def test_known_later_point_becoming_first_does_not_restart_content_age(self):
+    def test_elapsed_points_do_not_change_response_diagnostic(self):
         data = synthetic(hours=2)
         data["nextDays"] = [
             {
@@ -424,9 +405,10 @@ class ForecastCacheTests(unittest.TestCase):
             }
         ]
         self.update(data)
-        self.update(data, seconds=CACHE_SECONDS, sequence=1)
-        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
-        self.assertEqual(self.view(CACHE_SECONDS).content_changed_at, START)
+        self.update(data, seconds=4 * 3600, sequence=1)
+        view = self.view(4 * 3600)
+        self.assertEqual(view.points[0].time, START + timedelta(hours=5))
+        self.assertEqual(view.content_changed_at, START)
 
     def test_hourly_prefix_stops_at_gap_not_interpolated(self):
         data = synthetic()
@@ -465,12 +447,14 @@ class ForecastCacheTests(unittest.TestCase):
         self.update(seconds=3000, sequence=1)
         view = self.cache.view(START - timedelta(hours=1), 3900)
         self.assertGreater(view.points[0].time, START + timedelta(hours=1))
-        view = self.cache.view(START - timedelta(hours=1), CACHE_SECONDS)
+        elapsed = 4 * 3600
+        view = self.cache.view(START - timedelta(hours=1), elapsed)
         self.assertEqual(view.status, "expired")
-        self.cache.update(
-            self.data, request_id=2, now=START, monotonic=CACHE_SECONDS + 1
+        self.cache.update(self.data, request_id=2, now=START, monotonic=elapsed + 1)
+        self.assertGreater(
+            self.cache.view(START, elapsed + 1).points[0].time,
+            START + timedelta(seconds=elapsed),
         )
-        self.assertEqual(self.cache.view(START, CACHE_SECONDS + 1).status, "expired")
 
     def test_forward_wall_jump_latches_expiry_and_does_not_restore_old_points(self):
         self.update()
@@ -490,17 +474,13 @@ class ForecastCacheTests(unittest.TestCase):
         self.cache = ForecastCache(1474)
         self.assertEqual(self.view().status, "waiting")
 
-    def test_check_age_and_content_age_expire_independently(self):
+    def test_successful_check_recovers_without_new_forecast_content(self):
         self.update()
         self.assertEqual(self.view(CHECK_SECONDS).expiry_reason, "check_overdue")
         self.update(seconds=CHECK_SECONDS, sequence=1)
         view = self.view(CHECK_SECONDS)
         self.assertEqual(view.status, "available")
         self.assertEqual(view.content_changed_at, START)
-        self.update(seconds=CACHE_SECONDS, sequence=2)
-        view = self.view(CACHE_SECONDS)
-        self.assertEqual(view.expiry_reason, "content_unchanged")
-        self.assertEqual(view.last_success_at, START + timedelta(seconds=CACHE_SECONDS))
 
     def test_three_hour_model_cadence_does_not_require_hourly_content_changes(self):
         self.update()
@@ -510,60 +490,13 @@ class ForecastCacheTests(unittest.TestCase):
             self.assertEqual(self.view(seconds).status, "available")
         self.assertEqual(self.view(seconds).content_changed_at, START)
 
-    def test_partial_response_withdraws_points_without_renewing_identical_return(self):
+    def test_partial_response_withdraws_points(self):
         self.update()
         self.update(payload(*self.data["today"][:2]), seconds=900, sequence=1)
         self.assertEqual(len(self.view(900).points), 2)
-        self.assertEqual(self.view(900).content_changed_at, START)
-        self.update(seconds=CACHE_SECONDS, sequence=2)
-        view = self.view(CACHE_SECONDS)
-        self.assertEqual(view.status, "expired")
-        self.assertEqual(view.content_changed_at, START)
-
-    def test_unverified_first_point_rain_change_cannot_renew_content(self):
-        self.update()
-        data = payload(*self.data["today"][4:])
-        data["today"][0]["precipitation"] = 123.4
-        self.update(data, seconds=CACHE_SECONDS + 1, sequence=1)
-        self.assertEqual(self.view(CACHE_SECONDS + 1).status, "expired")
-        self.assertEqual(self.view(CACHE_SECONDS + 1).content_changed_at, START)
-
-    def test_verified_rain_revision_can_recover_content_after_missing_context(self):
-        self.update()
-        previous, first = self.data["today"][3:5]
-        later = payload(first, *self.data["today"][5:])
-        self.update(later, seconds=CACHE_SECONDS, sequence=1)
-        self.assertEqual(self.view(CACHE_SECONDS).status, "expired")
-        self.update(
-            payload(previous, first, *self.data["today"][5:]),
-            seconds=CACHE_SECONDS + 1,
-            sequence=2,
+        self.assertEqual(
+            self.view(900).content_changed_at, START + timedelta(seconds=900)
         )
-        self.assertEqual(self.view(CACHE_SECONDS + 1).status, "expired")
-        revised = {**first, "precipitation": 0.2}
-        self.update(
-            payload(previous, revised, *self.data["today"][5:]),
-            seconds=CACHE_SECONDS + 2,
-            sequence=3,
-        )
-        view = self.view(CACHE_SECONDS + 2)
-        self.assertEqual(view.status, "available")
-        self.assertEqual(view.points[0].precipitation.value, 0.2)
-
-    def test_exceeding_baseline_capacity_does_not_accept_a_partial_response(self):
-        self.update()
-        original = self.view().points
-        later = payload(
-            *self.data["today"][:1],
-            {**self.data["today"][-1], "time": "2026-11-02T09:00:00"},
-        )
-        with patch("custom_components.vedur_is.forecast.MAX_REFERENCE_POINTS", 8):
-            self.update(later, seconds=900, sequence=1)
-        view = self.view(900)
-        self.assertEqual(view.last_result, "reference_capacity")
-        self.assertEqual(view.status, "retained")
-        self.assertEqual(view.last_success_at, START)
-        self.assertEqual(view.points, original)
 
     def test_empty_check_expires_too_and_can_be_confirmed_again(self):
         self.update(payload())

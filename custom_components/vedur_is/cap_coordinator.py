@@ -11,13 +11,14 @@ from .api import ApiError
 from .cap import visible
 
 FRESH_SECONDS = 900
+RETIRE_SECONDS = 7 * 86400
 
 
 @dataclass
 class CapHistory:
     """Supersession and the last evaluated clock survive entry reloads only."""
 
-    retired: set[tuple[str, str, datetime]] = field(default_factory=set)
+    retired: dict[tuple[str, str, datetime], float] = field(default_factory=dict)
     clock_high: float = 0
 
 
@@ -136,14 +137,17 @@ class CapCoordinator:
             messages = await self.api.snapshot()
             if any(msg.key[2].timestamp() > self.now() + 120 for msg in messages):
                 raise ApiError("future_sent_time")
-            retired = self.history.retired | {
-                ref
-                for msg in messages
-                if msg.public_actual and msg.kind in {"Update", "Cancel"}
-                for ref in msg.refs
+            indexed = {msg.key for msg in messages}
+            now = max(self.history.clock_high, self.now())
+            retired = {
+                key: until
+                for key, until in self.history.retired.items()
+                if until > now or key in indexed
             }
-            if len(retired) > 4096:
-                raise ApiError("reference_capacity")
+            for msg in messages:
+                if msg.public_actual and msg.kind in {"Update", "Cancel"}:
+                    for ref in msg.refs:
+                        retired[ref] = now + RETIRE_SECONDS
         except ApiError as err:
             self.error = err.reason
             self.gate.failures += 1

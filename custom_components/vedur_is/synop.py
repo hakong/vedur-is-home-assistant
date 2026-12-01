@@ -14,6 +14,13 @@ CLOUDLESS = 100
 # Geometric center of the solar disk at standard apparent sunrise/sunset.
 SUNRISE_ELEVATION_DEGREES = -0.833
 
+
+def observed_condition(sample):
+    if sample.value == CLOUDLESS:
+        return "sunny" if dict(sample.source_context)["daylight"] else "clear-night"
+    return CONDITIONS[sample.value]
+
+
 # Reviewed WMO 4677 codes found in the archive. Other codes may describe
 # nearby or earlier weather, or describe the sky without a usable condition.
 CONDITIONS = {

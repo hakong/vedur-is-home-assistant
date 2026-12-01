@@ -11,6 +11,7 @@ from homeassistant.const import (
     UnitOfSpeed,
     UnitOfTemperature,
 )
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .api import BASE_URL
@@ -84,17 +85,39 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
         async_add_entities([SynopSensor(entry), SynopSensor(entry, diagnostic=True)])
         return
-    if entry.data.get("location_pilot") == 1:
+    if entry.data.get("place") == 1 or entry.data.get("location_pilot") == 1:
         from .location import FORECASTS, OBSERVATIONS
-        from .location_entity import LocationObservation, LocationStatus
-
-        async_add_entities(
-            [
-                *(LocationObservation(entry, field) for field in FIELDS),
-                LocationStatus(entry, OBSERVATIONS),
-                LocationStatus(entry, FORECASTS),
-            ]
+        from .location_entity import (
+            LocationObservation,
+            LocationStatus,
+            PlaceProductSensor,
         )
+
+        runtime = entry.runtime_data
+        added = set()
+
+        @callback
+        def add_products():
+            for product in runtime.products:
+                if product in added or (
+                    runtime.fixed and not runtime.station_listed(product)
+                ):
+                    continue
+                added.add(product)
+                if product == OBSERVATIONS:
+                    entities = [
+                        *(LocationObservation(entry, field) for field in FIELDS),
+                        LocationStatus(entry, product),
+                    ]
+                elif product == FORECASTS:
+                    entities = [LocationStatus(entry, product)]
+                else:
+                    entities = [PlaceProductSensor(entry, product)]
+                async_add_entities(entities)
+
+        add_products()
+        if runtime.fixed:
+            entry.async_on_unload(runtime.subscribe(add_products))
         return
     if entry.data.get("forecast_pilot") == 1:
         from .forecast_sensor import ForecastStatus

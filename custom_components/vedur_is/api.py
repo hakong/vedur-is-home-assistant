@@ -11,7 +11,6 @@ import aiohttp
 from .const import WEBSITE_URL
 from .location import Coordinates
 from .rain import parse_precipitation
-from .stations import RAIN_LOOKUP_IDS
 from .synop import CLOUDLESS, clear_sky_in_daylight, parse_present_weather
 from .temperature import InvalidResponse, Reading, numeric, parse_observations
 
@@ -82,6 +81,7 @@ class OfficialApi:
         self.session = session
         self._catalogue_lock = asyncio.Lock()
         self._catalogue_rows = {}
+        self.station_names = {}
         self._catalogue_due = 0
         self._catalogue_error = None
         self._catalogue_clock = monotonic
@@ -122,6 +122,13 @@ class OfficialApi:
                 raise
 
             self._catalogue_rows = rows
+            self.station_names = {
+                (row["type"], row["station"]): row["name"].strip()
+                for row in payload
+                if (row.get("type"), row["station"]) in rows
+                and isinstance(row.get("name"), str)
+                and row["name"].strip()
+            }
             self._catalogue_error = None
             self._catalogue_due = self._catalogue_clock() + CATALOGUE_TTL
             return rows
@@ -192,7 +199,7 @@ class RainApi:
             self.session,
             RAIN_URL,
             {
-                "stationId": RAIN_LOOKUP_IDS.get(station_id, station_id),
+                "stationId": station_id,
                 "hour": end.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S"),
             },
         )
@@ -206,6 +213,6 @@ class RainApi:
                 return Reading(end, None, "omitted")
             raise ApiError("provider_error", retry)
         try:
-            return parse_precipitation(payload, station_id, end)
+            return parse_precipitation(payload, end)
         except InvalidResponse as err:
             raise ApiError(str(err), retry) from err

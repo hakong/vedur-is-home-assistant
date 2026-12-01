@@ -1,0 +1,23 @@
+name: Home Assistant tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        home-assistant: ["2026.10.0", "2026.11.0"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run integration and replay tests
+        run: |
+          docker run --rm --network=none -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "${GITHUB_WORKSPACE}:/work:ro" -w /work --entrypoint python \
+            ghcr.io/home-assistant/home-assistant:${{ matrix.home-assistant }} \
+            -m unittest discover -s tests

@@ -9,11 +9,9 @@ from .temperature import numeric
 
 # Keep the product key stable: it is also used in HA registry IDs.
 SOURCE = "gottvedur_highchart"
-CACHE_SECONDS = 4 * 60 * 60
 CHECK_SECONDS = 60 * 60
 NEAR_TERM_SECONDS = 60 * 60 + 120
 MAX_ROWS = 2000
-MAX_REFERENCE_POINTS = 2 * MAX_ROWS
 # Explicit website icons, including codes restored from the issue #5 fix.
 CONDITIONS = {
     "ClearSky": "sunny",
@@ -116,24 +114,6 @@ class ForecastPoint:
     wind_direction: ForecastValue
     condition: ForecastValue
     precipitation: ForecastPrecipitation
-
-    def meaning(self):
-        """Validated point values; precipitation is compared separately by interval."""
-        return (
-            self.model,
-            *(
-                getattr(self, key).value
-                for key in (
-                    "temperature",
-                    "dew_point",
-                    "humidity",
-                    "pressure",
-                    "wind_speed",
-                    "wind_direction",
-                    "condition",
-                )
-            ),
-        )
 
 
 def _precipitation(row, stamp, previous):
@@ -268,7 +248,7 @@ class ForecastView:
 
 
 def hourly_prefix(points):
-    """The publishable sequence, shared by the view and its content-age check."""
+    """The publishable hourly sequence without an invented point at a gap."""
     if not points:
         return ()
     result = [points[0]]
@@ -280,37 +260,25 @@ def hourly_prefix(points):
 
 
 class ForecastCache:
-    """Station-local hourly-content lease, not known model/run freshness.
+    """Expire on unsuccessful delivery and elapsed valid times, not repeated values."""
 
-    Allocate increasing request IDs when requests START, including failures.
-    Late completions cannot replace newer results. No persistence/HA scheduling
-    here: a future coordinator must expire entities independently of fetching.
-    """
-
-    def __init__(self, station_id, *, content_max_age=CACHE_SECONDS):
+    def __init__(self, station_id):
         if type(station_id) is not int or station_id <= 0:
             raise ValueError("invalid_station")
-        if not numeric(content_max_age) or content_max_age <= 0:
-            raise ValueError("positive finite content limit required")
         self.station_id = station_id
-        self._content_max_age = content_max_age
-        self._reference = {}
         self._effective_now = None
         self._monotonic = None
-        self._deadline = None
-        self._mono_deadline = None
-        self._expired = False
         self.content_changed_at = None
-        self.discard_response()
-
-    def discard_response(self):
-        """A new owner needs a fresh check, but cannot refresh old content."""
         self._batch = None
         self._request_id = -1
         self._check_deadline = self._check_mono_deadline = None
         self._check_expired = False
         self.last_checked_at = self.last_success_at = None
         self.last_result = "not_checked"
+
+    @property
+    def next_request_id(self):
+        return self._request_id + 1
 
     def _advance(self, now, monotonic):
         if now.tzinfo is None or not numeric(monotonic):
@@ -321,8 +289,6 @@ class ForecastCache:
         if self._effective_now is not None:
             wall = max(wall, self._effective_now + monotonic - self._monotonic)
         self._effective_now, self._monotonic = wall, monotonic
-        if self._deadline is not None:
-            self._expired |= wall >= self._deadline or monotonic >= self._mono_deadline
         if self._check_deadline is not None:
             self._check_expired |= (
                 wall >= self._check_deadline or monotonic >= self._check_mono_deadline
@@ -347,53 +313,12 @@ class ForecastCache:
         except InvalidForecast as err:
             self.last_result = str(err)
             return
-        future_points = tuple(
-            point
-            for point in batch.points
-            if point.time.timestamp() >= self._effective_now
-        )
-        # A missing point disappears from the view but stays in the comparison
-        # baseline until its valid time passes. Its identical return is not new.
-        reference = {
-            stamp: value
-            for stamp, value in self._reference.items()
-            if stamp.timestamp() >= self._effective_now
-        }
-        hourly = {point.time for point in hourly_prefix(future_points)}
-        changed = False
-        for point in future_points:
-            meaning = point.meaning()
-            previous = reference.get(point.time)
-            rain = point.precipitation
-            interval = (rain.start, rain.value) if rain.start is not None else None
-            previous_interval = previous[1] if previous is not None else None
-            if point.time in hourly and (
-                previous is None
-                or previous[0] != meaning
-                or (
-                    interval is not None
-                    and previous_interval is not None
-                    and interval[0] == previous_interval[0]
-                    and interval[1] != previous_interval[1]
-                )
-            ):
-                changed = True
-            # Dropping or regaining a predecessor alone doesn't revise an amount.
-            reference[point.time] = (meaning, interval or previous_interval)
-        if len(reference) > MAX_REFERENCE_POINTS:
-            self.last_result = "reference_capacity"
-            return
-
         self.last_success_at = now.astimezone(UTC)
         self._check_deadline = self._effective_now + CHECK_SECONDS
         self._check_mono_deadline = monotonic + CHECK_SECONDS
         self._check_expired = False
-        if changed:
+        if batch != self._batch:
             self.content_changed_at = now.astimezone(UTC)
-            self._deadline = self._effective_now + self._content_max_age
-            self._mono_deadline = monotonic + self._content_max_age
-            self._expired = False
-        self._reference = reference
         self._batch = batch
         self.last_result = "success" if batch.points else "empty"
 
@@ -411,8 +336,6 @@ class ForecastCache:
         expiry_reason = None
         if self._check_expired:
             expiry_reason = "check_overdue"
-        if self._expired and self._batch is not None and self._batch.points:
-            expiry_reason = "content_unchanged"
         if self._batch is None:
             status = "waiting" if self.last_result == "not_checked" else "error"
         elif expiry_reason is not None:

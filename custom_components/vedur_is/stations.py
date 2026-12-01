@@ -32,11 +32,8 @@ SYNOP_STATIONS = {
 
 # Verified wet and dry whole hours against the website observation table.
 RAIN_STATIONS = {
-    1470: "Reykjavík",
+    1: "Reykjavík",
     1474: "Garðabær Urriðaholt",
     3471: "Akureyri - Krossanesbraut",
     4380: "Bakkagerði",
 }
-
-# Website lookup only; the rain parser still requires the configured station ID.
-RAIN_LOOKUP_IDS = {1470: 1}

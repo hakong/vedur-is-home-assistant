@@ -1,26 +1,30 @@
-# Vedur: observation-first rebuild
+# Icelandic Met Office Weather for Home Assistant
 
-This research branch rebuilds `vedur_is` with separate measured sensors and
-hourly forecast-only weather entities, optional Home/person/tracker locations,
-separate observed-condition sensors, and countrywide CAP weather alerts.
-Coverage is limited to reviewed stations.
-Add **Measured precipitation** for Garðabær Urriðaholt, Akureyri -
-Krossanesbraut, or Bakkagerði. The sensor reports millimeters for one
-completed hour and shows the interval; it is not a rain rate. An incomplete
-hour is not reported as dry. This is a fixed-station product, separate from
-both location-following weather and forecast rain.
+Add a **Weather station** or choose **Home, person or device tracker**. Each
+place has one weather entity for supported current measurements and hourly
+forecasts, plus individual measurement sensors. Home and moving locations can
+use different nearby stations for observations and forecasts; each source is
+identified. Fixed places don't fill in missing measurements from other sites.
+Provider records with the same name and coordinates within 100 metres can
+appear together; each measurement or forecast still identifies its source.
+**Iceland weather alerts** is a separate, optional countrywide feed.
 
-The rewrite is a fresh install. Remove the old Vedur integration entry before
-setting up the new one. There is no automatic migration. See
-[release readiness](research/RELEASE_READINESS.md).
-The [side-by-side comparison](research/PARALLEL_TRIAL.md) uses a separate
-local package and does not install the rewrite over the old domain.
+Not all stations publish every value. If there's no usable observed condition,
+Home Assistant can show **Unknown** even while measurements and forecasts are
+available. A forecast icon is never used as an observed condition. At fixed
+stations with measured precipitation, the sensor reports millimeters for one
+completed hour, not a live rate. A missing interval is not zero. Forecast rain
+is separate; daily and twice-daily summaries are not supplied.
+
+Requires Home Assistant 2026.10 or later. This rewrite is a **fresh install**,
+not a normal HACS upgrade: back up Home Assistant and remove the old Vedur entry
+before installing and configuring this version. Old entries are not migrated,
+and dashboard or automation references may need updating.
 
 This is an independent, unofficial project. It is not created, maintained,
 approved, or endorsed by the Icelandic Meteorological Office (IMO), and is not
 affiliated with that organisation. Provider names identify data sources only.
-Weather data and trademarks remain subject to their owners' rights and terms.
+The bundled artwork is not the IMO logo. The [code license](LICENSE) does not
+cover upstream weather data or trademarks; see the [IMO website terms](https://en.vedur.is/about-imo/the-web/conditions).
 
-The [milestone tracker](MILESTONES.md) summarises progress.
-The [build plan](BUILD_PLAN.md) proposes the milestones and review gates for the
-rebuild. The [research plan](research/README.md) describes the collection and its goals.
+[Release validation](research/RELEASE_READINESS.md) · [Milestones](MILESTONES.md)

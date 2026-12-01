@@ -18,10 +18,11 @@ PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    if entry.data.get("location_pilot") == 1:
-        from .location_entity import LocationForecast
+    if entry.data.get("place") == 1 or entry.data.get("location_pilot") == 1:
+        from .location_entity import LocationForecast, PlaceWeather
 
-        async_add_entities([LocationForecast(entry)])
+        cls = PlaceWeather if entry.data.get("place") == 1 else LocationForecast
+        async_add_entities([cls(entry)])
         return
     async_add_entities([StationForecast(entry)])
 
@@ -83,10 +84,14 @@ class StationForecast(WeatherEntity):
         return self.coordinator.attributes
 
     async def async_forecast_hourly(self):
-        if not self.available:
+        coordinator = self.coordinator
+        if coordinator is None or coordinator.view.status not in {
+            "available",
+            "retained",
+        }:
             return None
         forecasts = []
-        for point in self.coordinator.view.hourly_points:
+        for point in coordinator.view.hourly_points:
             row = {"datetime": point.time.isoformat()}
             for field, key in (
                 ("temperature", "native_temperature"),

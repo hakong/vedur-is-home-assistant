@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
 from .coordinator import RequestGate, TemperatureCoordinator
+from .directory import StationDirectory
 from .forecast import ForecastCache
 from .forecast_coordinator import ForecastCoordinator
 from .location import FORECASTS, OBSERVATIONS
@@ -13,12 +14,6 @@ from .rain import CURRENT_SECONDS as RAIN_CURRENT_SECONDS
 from .rain import EXPIRE_SECONDS as RAIN_EXPIRE_SECONDS
 from .rain import RAIN
 from .rain_coordinator import RainCoordinator
-from .stations import (
-    FIXED_FORECAST_STATIONS,
-    PILOT_STATIONS,
-    RAIN_STATIONS,
-    SYNOP_STATIONS,
-)
 from .synop import SYNOP
 from .temperature import FIELDS, MeasurementState
 
@@ -51,13 +46,13 @@ class StationRuntime:
 
     All mutation happens on HA's event loop. Startup and teardown tasks belong to
     this pool, not to the first config entry, which may unload while others remain.
-    Gates and freshness history survive the final release. Only completed-hour
-    rain can be reused without a new fetch, with its original expiry unchanged.
+    Gates and cached samples survive the final release with their original expiry.
     """
 
     def __init__(self, hass, observation_api, forecast_api, rain_api):
         self.hass = hass
         self.observation_api = observation_api
+        self.directory = StationDirectory(observation_api)
         self.forecast_api = forecast_api
         self.rain_api = rain_api
         self._slots = {}
@@ -73,18 +68,12 @@ class StationRuntime:
         return self.hass.async_create_background_task(coro, name, eager_start=False)
 
     async def acquire(self, product, station_id):
-        catalogue = {
-            OBSERVATIONS: PILOT_STATIONS,
-            FORECASTS: FIXED_FORECAST_STATIONS,
-            SYNOP: SYNOP_STATIONS,
-            RAIN: RAIN_STATIONS,
-        }
         if (
-            product not in catalogue
+            product not in {OBSERVATIONS, FORECASTS, SYNOP, RAIN}
             or type(station_id) is not int
-            or station_id not in catalogue[product]
+            or station_id <= 0
         ):
-            raise ValueError("Unreviewed station/product")
+            raise ValueError("Invalid station/product")
         key = (product, station_id)
         while True:
             if self._closed:
@@ -166,11 +155,6 @@ class StationRuntime:
                 slot.starting.cancel()
             await asyncio.gather(slot.starting, return_exceptions=True)
             await slot.coordinator.stop()
-            if key[0] == FORECASTS:
-                self._forecast_caches[key[1]].discard_response()
-            elif key[0] != RAIN:
-                for state in self._observation_states[key].values():
-                    state.discard_response()
         finally:
             if self._slots.get(key) is slot:
                 del self._slots[key]
