@@ -6,12 +6,18 @@ Initial setup creates one weather service with native HA location subentries.
 The five-station Chromium flow offered an independent **Area** picker for each
 device. Areas are optional; no station name is used to create an HA area.
 Later locations are added from the service menu. Adding, changing or removing
-one location does not reload the others. Countrywide CAP and existing separate
-comparison entries remain independent; no automatic migration or deployment.
+one location does not reload the others. Countrywide CAP is independent;
+existing separate entries are not migrated.
 
 All 482 offline tests passed on HA 2026.11.0, and 58 location tests passed on
 2026.10.0. These cover grouped creation, duplicate filtering, removal, and
 reconfiguration without reloading other locations.
+
+On December 2 at 22:49 UTC the empty side-by-side slot (`vedur_is_parallel`)
+was upgraded to local `0.2.0rc4` from `7afe1aa`. HA 2026.11.3 passed its
+configuration check and restarted. The bulk picker showed 474 choices; the
+flow was cancelled without adding entries. Both released `vedur_is` entries
+loaded unchanged. No HACS release was published.
 
 ## Forecast condition fallback
 
@@ -21,7 +27,7 @@ one hour when no fresh staffed condition is available. It records
 the existing forecast cache, including recent past points still in the chart,
 and does not change forecast availability, measurement values or timestamps.
 The next-hour sensor and the hourly forecast response keep their prior meaning.
-This change is local; it is not part of the deployed rc3 build.
+Included in the local side-by-side `0.2.0rc4` build.
 
 All 481 offline tests passed on HA 2026.11.0, and 67 focused tests passed on
 2026.10.0. Chromium verified the stock card and newly configured Home and
