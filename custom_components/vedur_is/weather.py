@@ -10,7 +10,7 @@ from homeassistant.const import (
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
-from .const import DOMAIN, WEBSITE_URL
+from .const import DOMAIN, WEATHER_GROUP_ID, WEBSITE_URL
 from .forecast import SOURCE, forecast_rows
 from .stations import FIXED_FORECAST_STATIONS
 
@@ -18,11 +18,20 @@ PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get(WEATHER_GROUP_ID) == 1:
+        from .location_entity import PlaceWeather
+
+        entry.runtime_data.add_platform(
+            lambda runtime: async_add_entities(
+                [PlaceWeather(runtime)], config_subentry_id=runtime.subentry.subentry_id
+            )
+        )
+        return
     if entry.data.get("place") == 1 or entry.data.get("location_pilot") == 1:
         from .location_entity import LocationForecast, PlaceWeather
 
         cls = PlaceWeather if entry.data.get("place") == 1 else LocationForecast
-        async_add_entities([cls(entry)])
+        async_add_entities([cls(entry.runtime_data)])
         return
     async_add_entities([StationForecast(entry)])
 

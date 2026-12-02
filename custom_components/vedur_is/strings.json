@@ -5,7 +5,7 @@
       "user": {"title": "Add weather data", "menu_options": {"home_people": "Home and people", "place_location": "Home, person or device tracker", "place_station": "Weather stations", "search_place": "Search for a place", "pick_on_map": "Pick on a map", "alerts": "Iceland weather alerts"}},
       "feeds": {"title": "Individual data feeds", "menu_options": {"temperature": "Station observations", "rain": "Measured precipitation", "forecast": "Hourly forecast", "location": "Location forecasts and separate observation sensors", "present_weather": "Observed weather conditions"}},
       "home_people": {"title": "Home and people", "description": "Add weather for Home and for people already in Home Assistant. Existing weather entries are kept.", "data": {"home": "Home weather", "people": "Weather for all people"}},
-      "place_station": {"title": "Weather stations", "description": "Each chosen station gets its own weather entry. Nearby stations are sorted by distance. Not all stations report every value.", "data": {"station_ids": "Stations"}},
+      "place_station": {"title": "Weather stations", "description": "Add all selected stations under one Vedur.is service. Nearby stations are sorted by distance. Not all stations report every value.", "data": {"station_ids": "Stations"}},
       "search_place": {"title": "Search for a place", "description": "Search Icelandic place names using the Landmælingar Íslands IS 50V place-name dataset. The place name is sent only when you submit.", "data": {"query": "Place name"}},
       "search_result": {"title": "Choose a matching place", "data": {"place": "Place"}},
       "pick_on_map": {"title": "Pick a location on the map", "data": {"point": "Location"}},
@@ -18,8 +18,26 @@
       "present_weather": {"title": "Observed weather conditions", "description": "Weather reported by the selected station. Reports can be several hours apart, and not every report describes a usable condition. Conditions expire 30 minutes after they were observed.", "data": {"station_id": "Station"}},
       "alerts": {"title": "Iceland weather alerts", "description": "Warnings cover all of Iceland, not just your location. An unavailable count does not mean there are no warnings. For safety information, check the Icelandic Met Office.", "data": {"language": "Warning language"}}
     },
-    "abort": {"single_instance_allowed": "The integration is already configured.", "already_configured": "The selected stations, locations or alert feed are already configured.", "no_locations_selected": "There are no Home or person locations to add.", "reconfigure_not_supported": "Station settings can be changed for Home, people and device trackers.", "reconfigure_successful": "Weather settings updated."},
+    "abort": {"single_instance_allowed": "The integration is already configured.", "use_add_location": "Open the existing Vedur.is Weather service and choose Add location.", "already_configured": "The selected stations, locations or alert feed are already configured.", "no_locations_selected": "There are no Home or person locations to add.", "reconfigure_not_supported": "Station settings can be changed for Home, people and device trackers.", "reconfigure_successful": "Weather settings updated."},
     "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later.", "unsupported_station": "Choose a station from the list.", "station_out_of_range": "This station is too far from the selected location. Choose a closer station or automatic selection.", "invalid_location_source": "Choose Home, a person or a device tracker.", "invalid_map_location": "Choose a valid point on the map.", "place_search_unavailable": "Place search is unavailable. Try again or pick a point on the map.", "no_matching_places": "No places matched that name."}
+  },
+  "config_subentries": {
+    "location": {
+      "entry_type": "Location",
+      "initiate_flow": {"user": "Add location", "reconfigure": "Change location settings"},
+      "step": {
+        "user": {"title": "Add weather location", "menu_options": {"home_people": "Home and people", "place_location": "Home, person or device tracker", "place_station": "Weather stations", "search_place": "Search for a place", "pick_on_map": "Pick on a map"}},
+        "home_people": {"title": "Home and people", "data": {"home": "Home weather", "people": "Weather for all people"}},
+        "place_station": {"title": "Weather stations", "description": "Nearby stations are sorted by distance. Not all stations report every value.", "data": {"station_ids": "Stations"}},
+        "search_place": {"title": "Search for a place", "data": {"query": "Place name"}},
+        "search_result": {"title": "Choose a matching place", "data": {"place": "Place"}},
+        "pick_on_map": {"title": "Pick a location on the map", "data": {"point": "Location"}},
+        "place_location": {"title": "Weather for a location", "data": {"source_entity_id": "Location source", "observation_override": "Observation station", "forecast_override": "Forecast station"}},
+        "reconfigure": {"title": "Change location settings", "data": {"source_entity_id": "Location source", "observation_override": "Observation station", "forecast_override": "Forecast station"}}
+      },
+      "abort": {"already_configured": "The selected locations are already configured.", "no_locations_selected": "There are no Home or person locations to add.", "reconfigure_not_supported": "Only Home, people and device tracker locations have adjustable station settings."},
+      "error": {"cannot_connect": "Could not load the station list. Try again later.", "unsupported_station": "Choose a station from the list.", "station_out_of_range": "Choose a closer station or automatic selection.", "invalid_location_source": "Choose Home, a person or a device tracker.", "invalid_map_location": "Choose a valid point on the map.", "place_search_unavailable": "Place search is unavailable. Try again or pick a point on the map.", "no_matching_places": "No places matched that name."}
+    }
   },
   "services": {
     "get_forecast_for_location": {"name": "Get forecast for location", "description": "Get the hourly forecast for the nearest forecast site to the given coordinates.", "fields": {"latitude": {"name": "Latitude"}, "longitude": {"name": "Longitude"}, "type": {"name": "Forecast type"}}}

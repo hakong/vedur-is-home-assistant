@@ -131,18 +131,31 @@ async def run(*, setup_mode, components=None):
             stop.set()
         elif action == "entries":
             registry = er.async_get(hass)
+
+            def entities(entry, subentry_id=None):
+                return {
+                    entity.unique_id: entity.entity_id
+                    for entity in er.async_entries_for_config_entry(
+                        registry, entry.entry_id
+                    )
+                    if entity.config_subentry_id == subentry_id
+                }
+
             return web.json_response(
                 [
                     {
                         "id": item.entry_id,
                         "state": item.state.value,
                         "data": dict(item.data),
-                        "entities": {
-                            e.unique_id: e.entity_id
-                            for e in er.async_entries_for_config_entry(
-                                registry, item.entry_id
-                            )
-                        },
+                        "entities": entities(item),
+                        "locations": [
+                            {
+                                "id": sub.subentry_id,
+                                "data": dict(sub.data),
+                                "entities": entities(item, sub.subentry_id),
+                            }
+                            for sub in item.subentries.values()
+                        ],
                     }
                     for item in hass.config_entries.async_entries("vedur_is")
                 ]

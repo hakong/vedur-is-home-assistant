@@ -21,12 +21,12 @@ from .temperature import FIELDS
 from .weather import StationForecast
 
 
-def device_info(entry):
+def device_info(location):
     return DeviceInfo(
-        identifiers={(DOMAIN, f"location_{entry.runtime_data.identity}")},
-        name=entry.title,
+        identifiers={(DOMAIN, f"location_{location.identity}")},
+        name=location.settings.title,
         entry_type=DeviceEntryType.SERVICE,
-        model="Location: observations and forecasts are separate products",
+        model="Weather station" if location.fixed else "Location weather",
     )
 
 
@@ -35,14 +35,14 @@ class LocationObservation(SensorEntity):
     _attr_should_poll = False
     _attr_attribution = ATTRIBUTION
 
-    def __init__(self, entry, field):
-        self.location = entry.runtime_data
+    def __init__(self, location, field):
+        self.location = location
         self.field = field
         self._attr_translation_key = field
         self._attr_unique_id = (
             f"location_{self.location.identity}_{OBSERVATIONS}_{field}"
         )
-        self._attr_device_info = device_info(entry)
+        self._attr_device_info = device_info(location)
         device_class, unit, precision = VALUE_TYPES[field]
         self._attr_device_class = device_class
         self._attr_native_unit_of_measurement = unit
@@ -114,13 +114,13 @@ class LocationStatus(SensorEntity):
     _attr_should_poll = False
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, entry, product):
-        self.location, self.product = entry.runtime_data, product
+    def __init__(self, location, product):
+        self.location, self.product = location, product
         self._attr_name = (
             "Observation selection" if product == OBSERVATIONS else "Forecast selection"
         )
         self._attr_unique_id = f"location_{self.location.identity}_{product}_selection"
-        self._attr_device_info = device_info(entry)
+        self._attr_device_info = device_info(location)
         if self.location.discovered and product == FORECASTS:
             self._attr_entity_registry_enabled_default = False
 
@@ -170,11 +170,11 @@ class LocationStatus(SensorEntity):
 
 
 class LocationForecast(StationForecast):
-    def __init__(self, entry):
-        self.entry = entry
-        self.location = entry.runtime_data
+    def __init__(self, location):
+        self.entry = location.entry
+        self.location = location
         self._attr_unique_id = f"location_{self.location.identity}_{FORECASTS}_hourly"
-        self._attr_device_info = device_info(entry)
+        self._attr_device_info = device_info(location)
         self._notify_task = None
 
     @property
@@ -299,11 +299,11 @@ class PlaceProductSensor(SensorEntity):
     _attr_should_poll = False
     _attr_attribution = ATTRIBUTION
 
-    def __init__(self, entry, product):
-        self.location = entry.runtime_data
+    def __init__(self, location, product):
+        self.location = location
         self.product = product
         self._attr_unique_id = f"location_{self.location.identity}_{product}"
-        self._attr_device_info = device_info(entry)
+        self._attr_device_info = device_info(location)
         if product == RAIN:
             self._attr_translation_key = "hourly_precipitation"
             self._attr_device_class = SensorDeviceClass.PRECIPITATION

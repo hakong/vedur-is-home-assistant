@@ -1,6 +1,7 @@
 """Exercise stock HA setup and reconfiguration in a disposable Chromium session."""
 
 import json
+import time
 from datetime import UTC, datetime
 
 from tests.browser_acceptance import BASE, DEEP, OUTPUT, Browser, request
@@ -15,18 +16,18 @@ function visible(selector) {
 
 
 def click_text(browser, selector, label):
-    browser.click(
-        browser.wait(
-            DEEP
-            + VISIBLE
-            + "return visible(arguments[0]).find(e=>e.textContent.trim()===arguments[1]);",
-            selector,
-            label,
-        )
+    control = browser.wait(
+        DEEP
+        + VISIBLE
+        + "return visible(arguments[0]).find(e=>e.textContent.trim()===arguments[1]);",
+        selector,
+        label,
     )
+    browser.js("arguments[0].scrollIntoView({block:'nearest'});", control)
+    browser.click(control)
 
 
-def start_flow(browser, step, *, initial=False):
+def start_flow(browser, step, *, initial=False, group=None):
     if initial:
         click_text(browser, "ha-button", "Add integration")
         browser.type(
@@ -40,7 +41,10 @@ def start_flow(browser, step, *, initial=False):
         click_text(browser, "[part=headline]", INTEGRATION)
     else:
         browser.call("url", {"url": BASE + CONFIG + "/integration/vedur_is"})
-        click_text(browser, "ha-button", "Add service")
+        if group is None:
+            click_text(browser, "ha-button", "Add service")
+        else:
+            entry_action(browser, group, "Add location")
     click_text(browser, "ha-list-item", step)
 
 
@@ -92,6 +96,8 @@ def choice(browser, label, option):
             option,
         )
         browser.click(item)
+        # The chip moves the next Add button; allow the picker to close first.
+        time.sleep(0.35)
         return
     browser.click(control["dropdown"])
     item = browser.wait(
@@ -130,14 +136,12 @@ def entry_action(browser, entry_id, action):
     trigger = browser.wait(
         DEEP
         + """
-        const suffix = 'config_entry=' + arguments[0];
-        const row = all('ha-config-entry-row').find(e=>
-          [...(e.shadowRoot?.querySelectorAll('a') ?? [])].some(a=>a.href.endsWith(suffix))
-        );
+        const row = all('ha-config-entry-row').find(e=>e.data?.entry?.entry_id===arguments[0]);
         return row?.shadowRoot.querySelector('ha-dropdown ha-icon-button[slot=trigger]');
         """,
         entry_id,
     )
+    browser.js("arguments[0].scrollIntoView({block:'center'});", trigger)
     browser.click(trigger)
     click_text(browser, "ha-dropdown[open] ha-dropdown-item", action)
 
@@ -173,11 +177,25 @@ def main():
             DEEP + "return text().includes('Not all stations report every value');"
         )
         choice(browser, "Stations", "(1474)")
+        choice(browser, "Stations", "(31475)")
+        choice(browser, "Stations", "(4380)")
+        choice(browser, "Stations", "(3471)")
+        choice(browser, "Stations", "(3229)")
         browser.screenshot("setup-desktop-station-form")
         submit(browser)
+        area_pickers = browser.wait(
+            DEEP
+            + VISIBLE
+            + "const n=visible('ha-area-picker').length; return n===5 && n;"
+        )
+        browser.screenshot("setup-desktop-station-areas")
         finish_setup(browser)
-        [fixed] = entries()
-        assert fixed["state"] == "loaded", fixed
+        [group] = entries()
+        group_id = group["id"]
+        assert group["state"] == "loaded" and len(group["locations"]) == 5, group
+        [fixed] = [
+            row for row in group["locations"] if row["data"].get("station_id") == 1474
+        ]
         state(browser, entry_entity(fixed, "_temperature"), {"state": "8.9"})
 
         fixed_weather = entry_entity(fixed, "_hourly")
@@ -202,22 +220,26 @@ def main():
         )
         browser.screenshot("setup-desktop-station-weather")
 
-        start_flow(browser, "Home, person or device tracker")
+        start_flow(browser, "Home, person or device tracker", group=group_id)
         browser.wait(DEEP + "return text().includes('Weather for a location');")
         browser.screenshot("setup-desktop-home-form")
         submit(browser)
-        finish_setup(browser)
+
+        def locations():
+            return next(e["locations"] for e in entries() if e["id"] == group_id)
 
         def home_entry():
-            [home] = [
-                entry
-                for entry in entries()
-                if entry["data"].get("source_entity_id") == "zone.home"
-            ]
-            return home
+            return next(
+                place
+                for place in locations()
+                if place["data"].get("source_entity_id") == "zone.home"
+            )
 
+        browser.wait(
+            DEEP
+            + "return all('ha-config-sub-entry-row').some(e=>e.data?.subEntry?.title==='Home');"
+        )
         initial = home_entry()
-        assert initial["state"] == "loaded", initial
         assert initial["data"]["observation_override"] is None
         assert initial["data"]["forecast_override"] is None
         temperature = entry_entity(initial, "_temperature")
@@ -256,8 +278,15 @@ def main():
         browser.screenshot("setup-mobile-integration")
 
         # Scope reconfiguration to the original entry, not another service.
-        entry_action(browser, initial["id"], "Reconfigure")
-        browser.wait(DEEP + "return text().includes('Reconfigure weather');")
+        settings = browser.wait(
+            DEEP
+            + "const row=all('ha-config-sub-entry-row').find(e=>e.data?.subEntry?.subentry_id===arguments[0]);"
+            "return row?.shadowRoot?.querySelector('ha-icon-button[slot=end]');",
+            initial["id"],
+        )
+        browser.js("arguments[0].scrollIntoView({block:'center'});", settings)
+        browser.click(settings)
+        browser.wait(DEEP + "return text().includes('Change location settings');")
         choice(browser, "Observation station", "(31475)")
         choice(browser, "Forecast station", "(1470)")
         browser.screenshot("setup-mobile-overrides")
@@ -283,10 +312,10 @@ def main():
         assert changed["data"]["forecast_override"] == 1470
         assert len(changed["entities"]) == 13
 
-        start_flow(browser, "Home, person or device tracker")
+        start_flow(browser, "Home, person or device tracker", group=group_id)
         submit(browser)
         browser.wait(DEEP + "return text().includes('already configured');")
-        assert len(entries()) == 2
+        assert len(entries()) == 1 and len(locations()) == 6
         browser.screenshot("setup-mobile-duplicate-home")
 
         start_flow(browser, "Iceland weather alerts")
@@ -296,13 +325,16 @@ def main():
         state(browser, entry_entity(alerts, "_feed_status"), {"state": "current"})
         state(browser, entry_entity(alerts, "_active"), {"state": "0"})
         state(browser, entry_entity(alerts, "_upcoming"), {"state": "0"})
-        assert len(entries()) == 3
+        assert len(entries()) == 2
 
-        start_flow(browser, "Weather stations")
+        start_flow(browser, "Weather stations", group=group_id)
         choice(browser, "Stations", "(1)")
         submit(browser)
-        finish_setup(browser)
-        [synop] = [e for e in entries() if e["data"].get("station_id") == 1]
+        browser.wait(
+            DEEP
+            + "return all('ha-config-sub-entry-row').some(e=>e.data?.subEntry?.title==='Reykjavík');"
+        )
+        [synop] = [e for e in locations() if e["data"].get("station_id") == 1]
         state(
             browser,
             entry_entity(synop, "_official_synop"),
@@ -312,15 +344,18 @@ def main():
                 "source_product": "official_synop",
             },
         )
-        assert len(entries()) == 4
+        assert len(entries()) == 2 and len(locations()) == 7
 
-        start_flow(browser, "Home and people")
+        start_flow(browser, "Home and people", group=group_id)
         submit(browser)
-        finish_setup(browser)
-        assert len(entries()) == 5
+        browser.wait(
+            DEEP
+            + "return all('ha-config-sub-entry-row').some(e=>e.data?.subEntry?.title==='Browser person');"
+        )
+        assert len(entries()) == 2 and len(locations()) == 8
         [person] = [
             entry
-            for entry in entries()
+            for entry in locations()
             if entry["data"].get("source_entity_id") == "person.browser"
         ]
         state(
@@ -329,7 +364,7 @@ def main():
             {"source_entity_id": "person.browser"},
         )
 
-        start_flow(browser, "Search for a place")
+        start_flow(browser, "Search for a place", group=group_id)
         search_input = browser.wait(
             DEEP + VISIBLE + "return visible('input[name=query]').find(e=>!e.disabled);"
         )
@@ -358,6 +393,7 @@ def main():
             json.dumps(
                 {
                     "entries": len(entries()),
+                    "station_area_pickers": area_pickers,
                     "ids_preserved": len(changed["entities"]),
                     "home_observation_station": changed["data"]["observation_override"],
                     "home_forecast_station": changed["data"]["forecast_override"],

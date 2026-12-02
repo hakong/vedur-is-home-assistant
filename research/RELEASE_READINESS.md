@@ -1,5 +1,18 @@
 # Milestone 9: release readiness
 
+## Grouped weather setup
+
+Initial setup creates one weather service with native HA location subentries.
+The five-station Chromium flow offered an independent **Area** picker for each
+device. Areas are optional; no station name is used to create an HA area.
+Later locations are added from the service menu. Adding, changing or removing
+one location does not reload the others. Countrywide CAP and existing separate
+comparison entries remain independent; no automatic migration or deployment.
+
+All 482 offline tests passed on HA 2026.11.0, and 58 location tests passed on
+2026.10.0. These cover grouped creation, duplicate filtering, removal, and
+reconfiguration without reloading other locations.
+
 ## Forecast condition fallback
 
 `weather.*` now defaults to the nearest mapped website forecast icon within

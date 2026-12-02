@@ -23,10 +23,12 @@ if HA_AVAILABLE:
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
     from homeassistant.data_entry_flow import InvalidData
+    from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.vedur_is import station_runtime
     from custom_components.vedur_is.api import CATALOGUE_TTL, ApiError
+    from custom_components.vedur_is.config_flow import ConfigFlow
     from custom_components.vedur_is.coordinator import TemperatureCoordinator
     from custom_components.vedur_is.forecast_coordinator import ForecastCoordinator
     from custom_components.vedur_is.location import FORECASTS, OBSERVATIONS
@@ -277,6 +279,28 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             menu["flow_id"], {"next_step_id": step}
         )
 
+    async def add_locations(self, entry, step, fields):
+        manager = self.hass.config_entries.subentries
+        menu = await manager.async_init(
+            (entry.entry_id, "location"), context={"source": "user"}
+        )
+        form = await manager.async_configure(menu["flow_id"], {"next_step_id": step})
+        result = await manager.async_configure(form["flow_id"], fields)
+        await self.settle()
+        return result
+
+    def location_entries(self, entry):
+        return {location.unique_id: location for location in entry.subentries.values()}
+
+    def location_entities(self, entry, location):
+        return [
+            entity
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(self.hass), entry.entry_id
+            )
+            if entity.config_subentry_id == location.subentry_id
+        ]
+
     async def test_home_and_people_setup_creates_existing_people_without_duplicates(
         self,
     ):
@@ -289,25 +313,23 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             form["flow_id"], {}
         )
         self.assertEqual(result["type"], "create_entry")
-        entries = self.hass.config_entries.async_entries("vedur_is")
-        self.entries.extend(entry for entry in entries if entry not in self.entries)
+        group = result["result"]
+        self.entries.append(group)
         await self.settle()
         self.assertEqual(
-            {entry.data["source_entity_id"] for entry in entries},
-            {"zone.home", "person.first", "person.second"},
+            {
+                subentry.data["source_entity_id"]
+                for subentry in group.subentries.values()
+            },
+            {"zone.home", "person.second"},
         )
-        self.assertEqual(len(entries), 3)
-        first, second = [
-            self.entity(entry, f"{FORECASTS}_hourly")
-            for entry in entries
-            if entry.data["source_entity_id"].startswith("person.")
-        ]
-        self.assertNotEqual(first.entity_id, second.entity_id)
+        self.assertEqual(len(self.hass.config_entries.async_entries("vedur_is")), 2)
+        duplicate = await self.add_locations(group, "home_people", {})
+        self.assertEqual(duplicate["reason"], "already_configured")
 
-    async def test_bulk_setup_skips_existing_and_keeps_station_entries_independent(
+    async def test_bulk_setup_creates_one_service_and_keeps_stations_independent(
         self,
     ):
-        fixed = await self.setup_place("place_station", station_id="1474")
         form = await self.start_public_flow("place_station")
         selector = next(iter(form["data_schema"].schema.values()))
         label = next(
@@ -317,18 +339,102 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIn(CATALOGUE[1474]["owner"], label)
         result = await self.hass.config_entries.flow.async_configure(
-            form["flow_id"], {"station_ids": ["1474", "31475", "4380"]}
+            form["flow_id"], {"station_ids": ["1474", "31475", "4380", "3471", "3229"]}
         )
         self.assertEqual(result["type"], "create_entry")
-        entries = self.hass.config_entries.async_entries("vedur_is")
-        self.entries.extend(entry for entry in entries if entry not in self.entries)
+        group = result["result"]
+        self.entries.append(group)
+        await self.settle()
+        self.assertEqual(self.hass.config_entries.async_entries("vedur_is"), [group])
+        self.assertEqual(
+            {subentry.data["station_id"] for subentry in group.subentries.values()},
+            {1474, 31475, 4380, 3471, 3229},
+        )
+        devices = dr.async_entries_for_config_entry(
+            dr.async_get(self.hass), group.entry_id
+        )
+        self.assertEqual(len(devices), 5)
+        self.assertTrue(all(device.area_id is None for device in devices))
+        self.assertTrue(
+            all(
+                self.location_entities(group, location)
+                for location in group.subentries.values()
+            )
+        )
+        places = self.location_entries(group)
+        remove = places["place_station_31475"]
+        other = places["place_station_1474"]
+        untouched = group.runtime_data.locations[other.subentry_id]
+        weather = next(
+            e for e in self.location_entities(group, other) if e.domain == "weather"
+        )
+        removed_entities = self.location_entities(group, remove)
+        self.hass.config_entries.async_remove_subentry(group, remove.subentry_id)
+        await self.settle()
+        self.assertNotIn(remove.subentry_id, group.runtime_data.locations)
+        self.assertIs(group.runtime_data.locations[other.subentry_id], untouched)
+        self.assertEqual(
+            self.hass.states.get(weather.entity_id).attributes["temperature"], 8.9
+        )
+        self.assertTrue(
+            all(self.hass.states.get(e.entity_id) is None for e in removed_entities)
+        )
+        self.assertEqual(
+            len(
+                dr.async_entries_for_config_entry(
+                    dr.async_get(self.hass), group.entry_id
+                )
+            ),
+            4,
+        )
+
+        more = await self.add_locations(
+            group, "place_station", {"station_ids": ["1474", "3470", "31475"]}
+        )
+        self.assertEqual(more["type"], "create_entry")
+        self.assertEqual(
+            {subentry.data["station_id"] for subentry in group.subentries.values()},
+            {1474, 31475, 4380, 3471, 3229, 3470},
+        )
+        self.assertIs(group.runtime_data.locations[other.subentry_id], untouched)
+
+    async def test_group_reconfigure_keeps_devices_and_other_locations_running(self):
+        self.put("zone.home", state="0")
+        self.put("person.first", friendly_name="First")
+        form = await self.start_public_flow("home_people")
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {}
+        )
+        group = result["result"]
+        self.entries.append(group)
+        await self.settle()
+        places = self.location_entries(group)
+        home = places["location_pilot_zone.home"]
+        person = places["location_pilot_person.first"]
+        before = group.runtime_data.locations[person.subentry_id]
+        ids = {e.entity_id for e in self.location_entities(group, home)}
+
+        manager = self.hass.config_entries.subentries
+        flow = await manager.async_init(
+            (group.entry_id, "location"),
+            context={"source": "reconfigure", "subentry_id": home.subentry_id},
+        )
+        changed = await manager.async_configure(
+            flow["flow_id"], {"observation_override": "31475"}
+        )
+        self.assertEqual(changed["reason"], "reconfigure_successful")
+        await self.settle()
+        self.assertIs(group.runtime_data.locations[person.subentry_id], before)
+        self.assertEqual(home.data["observation_override"], 31475)
+        self.assertEqual(
+            {e.entity_id for e in self.location_entities(group, home)}, ids
+        )
+
+        self.assertTrue(await self.hass.config_entries.async_reload(group.entry_id))
         await self.settle()
         self.assertEqual(
-            {entry.data["station_id"] for entry in entries}, {1474, 31475, 4380}
+            {e.entity_id for e in self.location_entities(group, home)}, ids
         )
-        self.assertEqual(len(entries), 3)
-        await self.hass.config_entries.async_unload(fixed.entry_id)
-        self.assertEqual(sum(entry.state.value == "loaded" for entry in entries), 2)
 
     async def test_place_search_opens_native_map_then_distance_sorted_station_picker(
         self,
@@ -439,9 +545,18 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         if "station_id" in fields:
             fields["station_ids"] = [fields.pop("station_id")]
-        result = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], fields
-        )
+
+        async def standalone(flow, places):
+            # Exercise the previous build's saved configuration without a migration.
+            [(uid, title, data)] = places
+            await flow.async_set_unique_id(uid)
+            flow._abort_if_unique_id_configured()
+            return flow.async_create_entry(title=title, data=data)
+
+        with patch.object(ConfigFlow, "_finish_places", standalone):
+            result = await self.hass.config_entries.flow.async_configure(
+                flow["flow_id"], fields
+            )
         self.assertEqual(result["type"], "create_entry", result)
         entry = result["result"]
         self.entries.append(entry)
@@ -728,7 +843,12 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 t
                 for e in self.entries
                 if hasattr(e, "runtime_data")
-                for t in e.runtime_data._work
+                for runtime in (
+                    e.runtime_data.locations.values()
+                    if hasattr(e.runtime_data, "locations")
+                    else [e.runtime_data]
+                )
+                for t in runtime._work
                 if not t.done()
             ]
             if tasks:

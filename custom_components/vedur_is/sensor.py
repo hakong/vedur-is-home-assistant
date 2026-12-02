@@ -15,7 +15,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .api import BASE_URL
-from .const import DOMAIN
+from .const import DOMAIN, WEATHER_GROUP_ID
 from .temperature import FIELDS
 
 ATTRIBUTION = (
@@ -75,6 +75,11 @@ def quality_attributes(state):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get(WEATHER_GROUP_ID) == 1:
+        entry.runtime_data.add_platform(
+            lambda runtime: _add_location_sensors(runtime, async_add_entities)
+        )
+        return
     if entry.data.get("rain") == 1:
         from .rain_sensor import RainSensor
 
@@ -86,40 +91,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         async_add_entities([SynopSensor(entry), SynopSensor(entry, diagnostic=True)])
         return
     if entry.data.get("place") == 1 or entry.data.get("location_pilot") == 1:
-        from .location import FORECASTS, OBSERVATIONS
-        from .location_entity import (
-            LocationObservation,
-            LocationStatus,
-            PlaceProductSensor,
-        )
-
-        runtime = entry.runtime_data
-        added = set()
-
-        @callback
-        def add_products():
-            for product in runtime.products:
-                if product in added or (
-                    runtime.fixed and not runtime.station_listed(product)
-                ):
-                    continue
-                added.add(product)
-                if product == OBSERVATIONS:
-                    entities = [
-                        *(LocationObservation(entry, field) for field in FIELDS),
-                        LocationStatus(entry, product),
-                    ]
-                elif product == FORECASTS:
-                    entities = [LocationStatus(entry, product)]
-                    if runtime.discovered:
-                        entities.append(PlaceProductSensor(entry, product))
-                else:
-                    entities = [PlaceProductSensor(entry, product)]
-                async_add_entities(entities)
-
-        add_products()
-        if runtime.fixed:
-            entry.async_on_unload(runtime.subscribe(add_products))
+        _add_location_sensors(entry.runtime_data, async_add_entities)
         return
     if entry.data.get("forecast_pilot") == 1:
         from .forecast_sensor import ForecastStatus
@@ -143,6 +115,39 @@ async def async_setup_entry(hass, entry, async_add_entities):
             for kind in ("value", "observation_time", "data_status")
         ]
     )
+
+
+def _add_location_sensors(runtime, async_add_entities):
+    from .location import FORECASTS, OBSERVATIONS
+    from .location_entity import LocationObservation, LocationStatus, PlaceProductSensor
+
+    added = set()
+    subentry_id = runtime.subentry.subentry_id if runtime.subentry else None
+
+    @callback
+    def add_products():
+        for product in runtime.products:
+            if product in added or (
+                runtime.fixed and not runtime.station_listed(product)
+            ):
+                continue
+            added.add(product)
+            if product == OBSERVATIONS:
+                entities = [
+                    *(LocationObservation(runtime, field) for field in FIELDS),
+                    LocationStatus(runtime, product),
+                ]
+            elif product == FORECASTS:
+                entities = [LocationStatus(runtime, product)]
+                if runtime.discovered:
+                    entities.append(PlaceProductSensor(runtime, product))
+            else:
+                entities = [PlaceProductSensor(runtime, product)]
+            async_add_entities(entities, config_subentry_id=subentry_id)
+
+    add_products()
+    if runtime.fixed:
+        runtime.subscribe(add_products)
 
 
 class ObservationSensor(SensorEntity):

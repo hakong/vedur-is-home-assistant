@@ -1,8 +1,10 @@
 """Set up station measurements, hourly forecasts, locations and weather alerts."""
 
+from types import MappingProxyType
+
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -17,10 +19,10 @@ from homeassistant.helpers.selector import (
 
 from . import station_runtime
 from .api import ApiError, OfficialApi
-from .const import DOMAIN
+from .const import DOMAIN, LOCATION_SUBENTRY, WEATHER_GROUP_ID
 from .directory import encode_fixed_products, fixed_products, fixed_sites
 from .location import LIMIT_KM, coordinates, distance_km
-from .location_runtime import OVERRIDES, source_location, valid_source, validate_entry
+from .location_runtime import OVERRIDES, source_location, valid_source
 from .place_search import PlaceSearch
 from .stations import (
     FIXED_FORECAST_STATIONS,
@@ -30,25 +32,24 @@ from .stations import (
     SYNOP_STATIONS,
 )
 
+PLACE_MENU = (
+    "home_people",
+    "place_location",
+    "place_station",
+    "search_place",
+    "pick_on_map",
+)
 
-class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Set up weather for a place or a separate alert feed."""
 
-    VERSION = 1
+class WeatherFlow:
     _nearby_position = None
     _search_results = ()
 
-    async def async_step_user(self, user_input=None):
-        return self.async_show_menu(
-            step_id="user",
-            menu_options=[
-                "home_people",
-                "place_location",
-                "place_station",
-                "search_place",
-                "pick_on_map",
-                "alerts",
-            ],
+    def _known_location(self, uid):
+        return any(
+            entry.unique_id == uid
+            or any(sub.unique_id == uid for sub in entry.subentries.values())
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
         )
 
     async def async_step_feeds(self, user_input=None):
@@ -162,35 +163,6 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             "source_identity": f"{self.flow_id}_{source}",
             **overrides,
         }
-
-    async def _finish_places(self, places):
-        # A config flow returns one entry; the rest use the same entry lifecycle.
-        pending = [
-            (uid, title, data)
-            for uid, title, data in places
-            if self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, uid)
-            is None
-        ]
-        if not pending:
-            return self.async_abort(reason="already_configured")
-        primary, title, data = pending[0]
-        await self.async_set_unique_id(primary)
-        self._abort_if_unique_id_configured()
-        for uid, extra_title, extra_data in pending[1:]:
-            await self.hass.config_entries.flow.async_init(
-                DOMAIN,
-                context={"source": "chosen_place"},
-                data=(uid, extra_title, extra_data),
-            )
-        return self.async_create_entry(title=title, data=data)
-
-    async def async_step_chosen_place(self, selection):
-        uid, title, data = selection
-        if not validate_entry(data):
-            raise ValueError("Invalid place selection")
-        await self.async_set_unique_id(uid)
-        self._abort_if_unique_id_configured()
-        return self.async_create_entry(title=title, data=data)
 
     async def async_step_pick_on_map(self, user_input=None):
         errors = {}
@@ -319,11 +291,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             elif not (
                 errors := self._check_override_distances(overrides, out_of_range)
             ):
-                await self.async_set_unique_id(f"location_pilot_{source}")
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=self._source_name(source),
-                    data=self._source_data(source, overrides),
+                return await self._finish_places(
+                    [
+                        (
+                            f"location_pilot_{source}",
+                            self._source_name(source),
+                            self._source_data(source, overrides),
+                        )
+                    ]
                 )
         return self.async_show_form(
             step_id="place_location",
@@ -482,8 +457,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ).items()
         }
 
-    async def async_step_reconfigure(self, user_input=None):
-        entry = self._get_reconfigure_entry()
+    async def _reconfigure_location(self, entry, user_input):
         place = entry.data.get("place") == 1 and "source_entity_id" in entry.data
         if not place and entry.data.get("location_pilot") != 1:
             return self.async_abort(reason="reconfigure_not_supported")
@@ -523,8 +497,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ):
                 updates = {**overrides}
                 if source != original:
-                    await self.async_set_unique_id(f"location_pilot_{source}")
-                    self._abort_if_unique_id_configured()
+                    if self._known_location(f"location_pilot_{source}"):
+                        return self.async_abort(reason="already_configured")
                     updates.update(
                         source_entity_id=source,
                         source_identity=entry.data.get("source_identity", original),
@@ -534,15 +508,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     if source != original
                     else entry.unique_id
                 )
-                if entry.state is ConfigEntryState.LOADED:
-                    self.hass.config_entries.async_update_entry(
-                        entry, data={**entry.data, **updates}, unique_id=unique_id
-                    )
-                    entry.runtime_data.apply_station_overrides()
-                    return self.async_abort(reason="reconfigure_successful")
-                return self.async_update_reload_and_abort(
-                    entry, data_updates=updates, unique_id=unique_id
-                )
+                return self._save_location(entry, updates, unique_id)
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=vol.Schema(
@@ -666,4 +632,96 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
                 ),
             }
+        )
+
+
+class ConfigFlow(WeatherFlow, config_entries.ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    async def async_step_user(self, user_input=None):
+        return self.async_show_menu(
+            step_id="user", menu_options=[*PLACE_MENU, "alerts"]
+        )
+
+    @classmethod
+    def async_get_supported_subentry_types(cls, config_entry):
+        if config_entry.data.get(WEATHER_GROUP_ID) == 1:
+            return {LOCATION_SUBENTRY: LocationSubentryFlow}
+        return {}
+
+    async def _finish_places(self, places):
+        if self.hass.config_entries.async_entry_for_domain_unique_id(
+            DOMAIN, WEATHER_GROUP_ID
+        ):
+            return self.async_abort(reason="use_add_location")
+        subentries = [
+            {
+                "subentry_type": LOCATION_SUBENTRY,
+                "unique_id": uid,
+                "title": title,
+                "data": data,
+            }
+            for uid, title, data in places
+            if not self._known_location(uid)
+        ]
+        if not subentries:
+            return self.async_abort(reason="already_configured")
+        await self.async_set_unique_id(WEATHER_GROUP_ID)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title="Vedur.is Weather", data={WEATHER_GROUP_ID: 1}, subentries=subentries
+        )
+
+    async def async_step_reconfigure(self, user_input=None):
+        return await self._reconfigure_location(
+            self._get_reconfigure_entry(), user_input
+        )
+
+    def _save_location(self, entry, updates, unique_id):
+        if entry.state is ConfigEntryState.LOADED:
+            self.hass.config_entries.async_update_entry(
+                entry, data={**entry.data, **updates}, unique_id=unique_id
+            )
+            entry.runtime_data.apply_station_overrides()
+            return self.async_abort(reason="reconfigure_successful")
+        return self.async_update_reload_and_abort(
+            entry, data_updates=updates, unique_id=unique_id
+        )
+
+
+class LocationSubentryFlow(WeatherFlow, config_entries.ConfigSubentryFlow):
+    async def async_step_user(self, user_input=None):
+        return self.async_show_menu(step_id="user", menu_options=PLACE_MENU)
+
+    async def _finish_places(self, places):
+        entry = self._get_entry()
+        pending = [
+            (uid, title, data)
+            for uid, title, data in places
+            if not self._known_location(uid)
+        ]
+        if not pending:
+            return self.async_abort(reason="already_configured")
+        uid, title, data = pending[0]
+        # HA completes one subentry per flow; add the rest to the same parent.
+        for extra_uid, extra_title, extra_data in pending[1:]:
+            self.hass.config_entries.async_add_subentry(
+                entry,
+                ConfigSubentry(
+                    data=MappingProxyType(extra_data),
+                    subentry_type=LOCATION_SUBENTRY,
+                    title=extra_title,
+                    unique_id=extra_uid,
+                ),
+            )
+        return self.async_create_entry(title=title, data=data, unique_id=uid)
+
+    async def async_step_reconfigure(self, user_input=None):
+        return await self._reconfigure_location(
+            self._get_reconfigure_subentry(), user_input
+        )
+
+    def _save_location(self, subentry, updates, unique_id):
+        return self.async_update_and_abort(
+            self._get_entry(), subentry, data_updates=updates, unique_id=unique_id
         )

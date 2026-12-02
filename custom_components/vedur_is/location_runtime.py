@@ -118,15 +118,18 @@ def validate_entry(data):
 
 
 class LocationRuntime:
-    def __init__(self, hass, entry, pool):
+    def __init__(self, hass, entry, pool, subentry=None):
         self.hass, self.entry, self.pool = hass, entry, pool
-        self.discovered = entry.data.get("place") == 1
-        self.fixed = entry.data.get("station_id") if self.discovered else None
-        self.source = entry.data.get("source_entity_id")
+        self.subentry = subentry
+        self.settings = subentry if subentry is not None else entry
+        data = self.settings.data
+        self.discovered = data.get("place") == 1
+        self.fixed = data.get("station_id") if self.discovered else None
+        self.source = data.get("source_entity_id")
         self.identity = (
             f"station_{self.fixed}"
             if self.fixed
-            else entry.data.get("source_identity", self.source)
+            else data.get("source_identity", self.source)
         )
         self.moving_rain = self.discovered and not self.fixed
         self.products = (
@@ -136,8 +139,8 @@ class LocationRuntime:
         )
         self._rain_instrument = None
         self._catalogue = (
-            decode_fixed_products(entry.data["products"])
-            if self.fixed and "products" in entry.data
+            decode_fixed_products(data["products"])
+            if self.fixed and "products" in data
             else {p: [] for p in self.products}
         )
         self.overrides = self._read_overrides()
@@ -171,14 +174,14 @@ class LocationRuntime:
             }
         return {
             RAIN: None,
-            **{product: self.entry.data[key] for product, key in OVERRIDES.items()},
+            **{product: self.settings.data[key] for product, key in OVERRIDES.items()},
         }
 
     @callback
     def apply_station_overrides(self):
         """Reselect stations without discarding still-eligible products."""
         overrides = self._read_overrides()
-        source = self.entry.data["source_entity_id"]
+        source = self.settings.data["source_entity_id"]
         if overrides != self.overrides or source != self.source:
             self.source = source
             self.overrides = overrides
@@ -197,7 +200,7 @@ class LocationRuntime:
         if self.discovered:
             if not self.fixed or not any(self._catalogue.values()):
                 await self._refresh_directory()
-            if not any(self._catalogue.values()):
+            if self.subentry is None and not any(self._catalogue.values()):
                 raise ConfigEntryNotReady("No station inventory available")
             self._directory_listener = async_track_time_interval(
                 self.hass, self._check_directory, timedelta(minutes=5)
@@ -238,6 +241,8 @@ class LocationRuntime:
         rows, failed = await self.pool.directory.discover(
             fixed=bool(self.fixed), include_rain=self.moving_rain
         )
+        if self.subentry and self.subentry.subentry_id not in self.entry.subentries:
+            return
         if self.fixed:
             rows = fixed_products(rows, self.fixed)
         # Once bound, a fixed product is checked directly. Map markers can come
@@ -252,13 +257,16 @@ class LocationRuntime:
             self._catalogue = updated
             if self.fixed:
                 self.overrides = self._read_overrides()
-                self.hass.config_entries.async_update_entry(
-                    self.entry,
-                    data={
-                        **self.entry.data,
-                        "products": encode_fixed_products(updated),
-                    },
-                )
+                data = {
+                    **self.settings.data,
+                    "products": encode_fixed_products(updated),
+                }
+                if self.subentry is None:
+                    self.hass.config_entries.async_update_entry(self.entry, data=data)
+                else:
+                    self.hass.config_entries.async_update_subentry(
+                        self.entry, self.subentry, data=data
+                    )
             self._resolve(force=True)
 
     async def _ha_stopping(self, _event):

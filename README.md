@@ -4,7 +4,9 @@ Choose **Home and people** to add weather for Home and existing people at once.
 Add an individual person or tracker separately, or select several **Weather
 stations** in one step. **Search for a place** and **Pick on a map** both lead to
 the nearest stations, with distances and station owners where supplied.
-Each place has its own entry and weather entity. Home and moving locations can
+All selected places appear under one **Vedur.is Weather** service. To add more,
+use **Add location** in its menu. Each place has its own device and weather
+entity and can be removed separately. Home and moving locations can
 use different nearby stations for observations and forecasts; each source is
 identified. Fixed places don't fill in missing measurements from other sites.
 Provider records with the same name and coordinates within 100 metres can

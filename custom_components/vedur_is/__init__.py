@@ -10,7 +10,7 @@ from homeassistant.helpers.config_validation import config_entry_only_config_sch
 from .api import OfficialApi, RainApi
 from .cap_api import CapApi
 from .cap_coordinator import CapCoordinator, CapHistory
-from .const import DOMAIN
+from .const import DOMAIN, WEATHER_GROUP_ID
 from .coordinator import RequestGate
 from .forecast_api import ForecastApi
 from .location import FORECASTS, OBSERVATIONS
@@ -26,6 +26,7 @@ from .stations import (
 from .synop import SYNOP
 
 PLATFORMS = [Platform.SENSOR]
+WEATHER_PLATFORMS = [Platform.WEATHER, Platform.SENSOR]
 CONFIG_SCHEMA = config_entry_only_config_schema(DOMAIN)
 
 
@@ -60,8 +61,22 @@ async def _setup_station(hass, entry, product, station_id, platforms):
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Accept only explicit research entries; never reinterpret production data."""
+    """Set up locations or a separately configured data feed."""
     if entry.data == {"research_scaffold": True}:
+        return True
+    if entry.data == {WEATHER_GROUP_ID: 1}:
+        from .location_group import LocationGroup
+
+        entry.runtime_data = group = LocationGroup(hass, entry, station_runtime(hass))
+        try:
+            await group.sync(hass, entry)
+            entry.async_on_unload(entry.add_update_listener(group.sync))
+            await hass.config_entries.async_forward_entry_setups(
+                entry, WEATHER_PLATFORMS
+            )
+        except BaseException:
+            await group.stop()
+            raise
         return True
     if "place" in entry.data or "location_pilot" in entry.data:
         if not validate_entry(entry.data):
@@ -158,6 +173,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove listeners, expiry timers and pending network work."""
     if entry.data == {"research_scaffold": True}:
         return True
+    if entry.data == {WEATHER_GROUP_ID: 1}:
+        return await entry.runtime_data.unload(WEATHER_PLATFORMS)
     platforms = (
         [Platform.WEATHER, Platform.SENSOR]
         if entry.data.get("forecast_pilot") == 1
