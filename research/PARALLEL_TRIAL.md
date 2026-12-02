@@ -1,5 +1,10 @@
 # Side-by-side production comparison
 
+After the trial window, the comparison slot was upgraded to `0.2.0rc3`
+(source `c910d72`) on December 2 at 17:52 UTC. All 11 comparison entries
+and 132 enabled entity IDs were retained. The original `vedur_is` remained
+on `0.1.12`. Do not include later rc3 samples in the beta.1 comparison.
+
 The local `vedur_is_parallel` release (Vedur.is Weather Sources,
 `0.2.0-beta.1`) was built from `a0fb348`. It is manually installed from a
 HACS-layout package, not a published HACS release. The original `vedur_is`
@@ -57,8 +62,8 @@ The replay checks whole same-station charts around each HA check, using
 actual forecast valid times and the preceding interval for precipitation.
 It reports changed-during-capture and unmatched revisions separately from
 structural failures. These numbers test presentation, not forecast accuracy
-against measurements. Production still uses the original comparison build
-until the window closes; the next local build adds the two fixed forecasts.
+against measurements. The original comparison build stayed installed through
+the end of the trial window.
 
 The workstation timers are `vedur-parallel-forecast-samples.timer` (at 05
 and 35 minutes past the hour, final sample December 2 at 09:05 UTC) and

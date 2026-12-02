@@ -17,8 +17,11 @@
   observations, forecast summaries and hourly rain amounts are not treated as
   long-term gauges or cumulative counters.
 
-Local fresh-install candidate only. Existing production and comparison builds
-are unchanged.
+Unpublished fresh-install candidate. On December 2, the existing production
+comparison slot (`vedur_is_parallel`) was upgraded to rc3. Both domains loaded
+after restart, existing comparison entity IDs were retained, and the three
+configured forecast entities returned 70 hourly points each. The released
+`vedur_is` component and dashboard configuration were not changed.
 
 All 476 offline tests passed on both HA 2026.10.0 and 2026.11.0. Chromium with
 the ZIP built from `c910d72` exercised the station multi-picker, Home and person
