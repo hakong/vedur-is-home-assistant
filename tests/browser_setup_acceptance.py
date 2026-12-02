@@ -184,7 +184,12 @@ def main():
         state(
             browser,
             fixed_weather,
-            {"state": "unknown", "forecast_station_id": 1474, "temperature": 8.9},
+            {
+                "state": "rainy",
+                "condition_source": "vedur_is_forecast",
+                "forecast_station_id": 1474,
+                "temperature": 8.9,
+            },
         )
         browser.js(
             "document.querySelector('home-assistant').dispatchEvent(new CustomEvent('hass-more-info',"
@@ -221,7 +226,12 @@ def main():
         state(
             browser,
             weather,
-            {"state": "unknown", "forecast_station_id": 1474, "temperature": 8.9},
+            {
+                "state": "rainy",
+                "condition_source": "vedur_is_forecast",
+                "forecast_station_id": 1474,
+                "temperature": 8.9,
+            },
         )
 
         browser.call("goog/cdp/execute", {"cmd": "Network.enable", "params": {}})

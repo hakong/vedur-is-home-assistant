@@ -208,9 +208,9 @@ def main():
             assert rows[1]["precipitation"] == 0.2
             current = cards()
             assert "Unknown" not in current[0]["text"], current
-            assert "Unknown" in current[1]["text"], current
+            assert "Rainy" in current[1]["text"], current
             assert all(c["points"] == rows for c in current), current
-            state(tokens["weather"], "unknown")
+            state(tokens["weather"], "rainy")
             assert browser.js(
                 "return !('temperature' in document.querySelector('home-assistant').hass.states[arguments[0]].attributes);",
                 tokens["weather"],
@@ -304,7 +304,7 @@ def main():
         before = list(tokens["sensors"].values()) + [tokens["weather"]]
         control("reload")
         # Restarting ownership does not discard still-valid data or renew its age.
-        state(tokens["weather"], "unknown")
+        state(tokens["weather"], "rainy")
         healthy("desktop-integration-reloaded")
         assert browser.js(
             "return arguments[0].every(id=>!!document.querySelector('home-assistant').hass.states[id]);",

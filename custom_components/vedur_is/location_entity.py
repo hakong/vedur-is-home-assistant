@@ -1,4 +1,4 @@
-"""Separate measured sensors and forecast-only weather for a moving location."""
+"""Measured sensors and weather for fixed and moving locations."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -194,6 +194,7 @@ class LocationForecast(StationForecast):
         return {
             **(self.coordinator.attributes if self.coordinator else {}),
             **self.location.attributes(FORECASTS),
+            **self._condition()[1],
         }
 
 
@@ -201,7 +202,7 @@ class PlaceWeather(LocationForecast):
     """Present measured current weather and independent model forecasts."""
 
     _attr_name = None
-    _attr_attribution = ATTRIBUTION
+    _attr_attribution = f"{ATTRIBUTION} The condition may come from a forecast."
 
     def _sample(self, field):
         if c := self.location.coordinator(OBSERVATIONS):
@@ -249,11 +250,17 @@ class PlaceWeather(LocationForecast):
     def wind_bearing(self):
         return self._value("wind_direction")
 
-    @property
-    def condition(self):
+    def _condition(self):
         if SYNOP in self.location.products and (c := self.location.coordinator(SYNOP)):
-            return observed_condition(c.state.sample)
-        return None
+            sample = c.state.sample
+            time = sample.time.isoformat()
+            return observed_condition(sample), {
+                "condition_source": SYNOP,
+                "condition_station_id": c.station_id,
+                "condition_time": time,
+                "condition_observation_time": time,
+            }
+        return super()._condition()
 
     @property
     def extra_state_attributes(self):
@@ -281,9 +288,7 @@ class PlaceWeather(LocationForecast):
             attrs["observation_time"] = sample.time.isoformat()
         if c := self.coordinator:
             attrs["forecast_last_successful_check"] = c.view.last_success_at
-        if SYNOP in self.location.products and (c := self.location.coordinator(SYNOP)):
-            attrs["condition_observation_time"] = c.state.sample.time.isoformat()
-            attrs["condition_station_id"] = c.station_id
+        attrs.update(self._condition()[1])
         return attrs
 
 

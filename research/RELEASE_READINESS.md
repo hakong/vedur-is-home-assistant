@@ -1,5 +1,19 @@
 # Milestone 9: release readiness
 
+## Forecast condition fallback
+
+`weather.*` now defaults to the nearest mapped website forecast icon within
+one hour when no fresh staffed condition is available. It records
+`condition_source`, `condition_station_id` and `condition_time`. The lookup uses
+the existing forecast cache, including recent past points still in the chart,
+and does not change forecast availability, measurement values or timestamps.
+The next-hour sensor and the hourly forecast response keep their prior meaning.
+This change is local; it is not part of the deployed rc3 build.
+
+All 481 offline tests passed on HA 2026.11.0, and 67 focused tests passed on
+2026.10.0. Chromium verified the stock card and newly configured Home and
+station entities at desktop and mobile widths.
+
 ## 0.2.0rc3 feature restoration
 
 - Home and existing people can be added together. Station multiselect, provider

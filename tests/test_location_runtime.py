@@ -411,7 +411,13 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         condition = self.entity(home, FORECASTS)
         self.assertIn("forecast_time", condition.attributes)
         self.assertEqual(condition.attributes["source_product"], FORECASTS)
-        self.assertEqual(self.entity(home, f"{FORECASTS}_hourly").state, "unknown")
+        for entry in (home, fixed):
+            weather = self.entity(entry, f"{FORECASTS}_hourly")
+            self.assertEqual(weather.state, "rainy")
+            self.assertEqual(
+                weather.attributes["condition_source"], "vedur_is_forecast"
+            )
+            self.assertEqual(weather.attributes["condition_station_id"], 1474)
         self.assertNotIn("state_class", self.temperature(home).attributes)
         self.assertEqual(
             self.temperature(fixed).attributes["state_class"], "measurement"
@@ -449,7 +455,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.forecasts[1474] = synthetic()
         entry = await self.setup_place("place_location", source_entity_id="zone.home")
         weather = self.entity(entry, f"{FORECASTS}_hourly")
-        self.assertEqual(weather.state, "unknown")
+        self.assertEqual(weather.state, "rainy")
         self.assertEqual(weather.attributes["temperature"], 8.9)
         self.assertEqual(weather.attributes["observation_station_id"], 1474)
         self.assertEqual(weather.attributes["forecast_station_id"], 1474)
@@ -671,6 +677,37 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.requests[(OBSERVATIONS, 1470)], 1)
         self.assertFalse(self.requests[(OBSERVATIONS, 1)])
 
+    async def test_place_prefers_fresh_observed_condition_then_uses_forecast(self):
+        report_time = datetime.fromisoformat(SHOWERS["time"] + "+00:00")
+        self.wall = report_time + timedelta(minutes=5)
+        self.observations[1470][0]["time"] = self.wall.isoformat()
+        self.forecasts[1470] = payload(
+            *[
+                {
+                    **row,
+                    "time": (report_time + timedelta(hours=hour)).isoformat(),
+                    "icon": "Overcast",
+                }
+                for hour, row in enumerate(synthetic(hours=2)["today"])
+            ]
+        )
+        entry = await self.setup_place("place_station", station_id="1")
+        weather = self.entity(entry, f"{FORECASTS}_hourly")
+        self.assertEqual(weather.state, "rainy")
+        self.assertEqual(weather.attributes["condition_source"], SYNOP)
+        self.assertEqual(weather.attributes["condition_station_id"], 1)
+        self.assertEqual(weather.attributes["condition_time"], report_time.isoformat())
+        self.assertEqual((await self.get_forecasts(entry))[0]["condition"], "cloudy")
+
+        self.wall = report_time + timedelta(minutes=31)
+        await self.refresh(entry, SYNOP, 1)
+        weather = self.entity(entry, f"{FORECASTS}_hourly")
+        self.assertEqual(weather.state, "cloudy")
+        self.assertEqual(weather.attributes["condition_source"], "vedur_is_forecast")
+        self.assertEqual(weather.attributes["condition_station_id"], 1470)
+        self.assertNotIn("condition_observation_time", weather.attributes)
+        self.assertEqual(self.requests[FORECASTS, 1470], 1)
+
     def put(self, source, sid=1474, state="not_home", **attrs):
         lat, lon = CATALOGUE[sid]["lat"], CATALOGUE[sid]["lon"]
         self.hass.states.async_set(
@@ -774,7 +811,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             "m/s",
         )
         weather = self.entity(entry, f"{FORECASTS}_hourly")
-        self.assertEqual(weather.state, "unknown")
+        self.assertEqual(weather.state, "rainy")
         self.assertNotIn("temperature", weather.attributes)
         self.assertEqual(weather.attributes["forecast_station_id"], 1470)
         rows = await self.get_forecasts(entry)

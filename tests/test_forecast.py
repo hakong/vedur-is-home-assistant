@@ -305,6 +305,32 @@ class ForecastCacheTests(unittest.TestCase):
         self.assertEqual(len(view.hourly_points), 8)
         self.assertEqual(self.view(CHECK_SECONDS).status, "expired")
         self.assertEqual(self.view(CHECK_SECONDS).points, ())
+        self.assertIsNone(self.view(CHECK_SECONDS).condition_point)
+
+    def test_condition_can_use_a_recent_past_point_without_adding_it_to_hourly(self):
+        data = synthetic()
+        data["today"][0]["icon"] = "ClearSkyNight"
+        self.update(data, seconds=3900)
+        before = self.view(5400)
+        after = self.view(5401)
+        self.assertEqual(before.condition_point.condition.value, "clear-night")
+        self.assertEqual(after.condition_point.condition.value, "rainy")
+        self.assertEqual(before.hourly_points, after.hourly_points)
+        self.assertLess(before.condition_point.time, before.hourly_points[0].time)
+
+    def test_condition_skips_unusable_icons_and_never_uses_a_distant_point(self):
+        data = synthetic()
+        data["today"][0]["icon"] = "UnknownProviderIcon"
+        self.update(data)
+        self.assertEqual(self.view().status, "available")
+        self.assertIsNone(self.view().condition_point)
+        self.update(data, seconds=3600, sequence=1)
+        self.assertEqual(
+            self.view(3600).condition_point.time, START + timedelta(hours=2)
+        )
+
+        self.update(payload(), seconds=3700, sequence=2)
+        self.assertIsNone(self.view(3700).condition_point)
 
     def test_unchanged_success_stays_available_after_four_hours(self):
         self.update()

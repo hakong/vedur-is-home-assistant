@@ -1,4 +1,4 @@
-"""Forecast-only weather entity: no invented current measurements or conditions."""
+"""Weather entities with a labelled forecast condition when needed."""
 
 from homeassistant.components.weather import WeatherEntity, WeatherEntityFeature
 from homeassistant.const import (
@@ -38,7 +38,8 @@ class StationForecast(WeatherEntity):
     _attr_native_precipitation_unit = UnitOfLength.MILLIMETERS
     _attr_attribution = (
         "Forecasts from the Icelandic Met Office (vedur.is). "
-        "Forecast-only: current observations are separate. Unofficial integration."
+        "The condition is forecast; current observations are separate. "
+        "Unofficial integration."
     )
 
     def __init__(self, entry):
@@ -79,9 +80,23 @@ class StationForecast(WeatherEntity):
     def available(self):
         return self.coordinator.view.status in {"available", "retained"}
 
+    def _condition(self):
+        if (c := self.coordinator) and (point := c.view.condition_point):
+            return point.condition.value, {
+                "condition_source": "vedur_is_forecast",
+                "condition_station_id": c.station_id,
+                "condition_time": point.time.isoformat(),
+                "condition_raw": point.condition.raw,
+            }
+        return None, {}
+
+    @property
+    def condition(self):
+        return self._condition()[0]
+
     @property
     def extra_state_attributes(self):
-        return self.coordinator.attributes
+        return {**self.coordinator.attributes, **self._condition()[1]}
 
     async def async_forecast_hourly(self):
         coordinator = self.coordinator

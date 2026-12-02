@@ -15,11 +15,13 @@ preferred. Other measurements still come from that same station. Use
 existing weather or sensor entity IDs.
 **Iceland weather alerts** is a separate, optional countrywide feed.
 
-Not all stations publish every value. If there's no usable observed condition,
-Home Assistant can show **Unknown** even while measurements and forecasts are
-available. A **Next hourly forecast condition** sensor gives the forecast icon
-and its time without using it as an observed condition. Staffed reports remain
-separate where available.
+The weather icon uses a fresh staffed observation when available, otherwise
+the nearest usable Vedur forecast icon within one hour of now. The entity
+attributes show the icon's source, station and time. Temperature, wind and
+other current measurements do not fall back to the forecast. If no suitable
+icon exists, the condition stays **Unknown**. The **Next hourly forecast
+condition** sensor remains separate and shows the icon for the first upcoming
+forecast point.
 
 **Hourly precipitation** is the measured amount in millimeters for one completed
 hour, not a live rate. For Home, people, and trackers, it follows the selected

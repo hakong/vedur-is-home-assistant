@@ -154,9 +154,17 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.c._tick()
         await self.hass.async_block_till_done()
 
-    async def test_captured_http_to_forecast_service_without_fake_current_state(self):
+    async def test_captured_http_to_forecast_service_with_labelled_condition(self):
         await self.setup_entry()
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "rainy")
+        self.assertEqual(
+            self.state().attributes["condition_source"], "vedur_is_forecast"
+        )
+        self.assertEqual(self.state().attributes["condition_station_id"], 1470)
+        self.assertEqual(self.state().attributes["condition_raw"], "LightRain")
+        self.assertEqual(
+            self.state().attributes["condition_time"], "2026-11-02T00:00:00+00:00"
+        )
         self.assertNotIn("temperature", self.state().attributes)
         self.assertNotIn("pressure", self.state().attributes)
         self.assertEqual(self.state().attributes["data_kind"], "forecast_only")
@@ -179,6 +187,33 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 await self.forecasts(kind)
         self.assertEqual(len(self.requests), 1, "Forecast actions must use cache")
 
+    async def test_weather_icon_changes_as_forecast_time_passes_without_a_fetch(self):
+        self.wall = START + timedelta(minutes=80)
+        self.response = synthetic()
+        self.response["today"][0]["icon"] = "ClearSkyNight"
+        await self.setup_entry()
+        rows = await self.forecasts()
+        self.assertEqual(self.state().state, "clear-night")
+        self.assertEqual(
+            self.state().attributes["condition_time"], "2026-11-02T00:00:00+00:00"
+        )
+
+        await self.advance(11 * 60)
+        self.assertEqual(self.state().state, "rainy")
+        self.assertEqual(
+            self.state().attributes["condition_time"], "2026-11-02T01:00:00+00:00"
+        )
+        self.assertEqual(await self.forecasts(), rows)
+        self.assertEqual(len(self.requests), 1)
+
+    async def test_weather_stays_unknown_when_near_term_forecast_icon_is_missing(self):
+        self.response = synthetic()
+        self.response["today"][0]["icon"] = None
+        await self.setup_entry()
+        self.assertEqual(self.state().state, "unknown")
+        self.assertNotIn("condition_source", self.state().attributes)
+        self.assertTrue(await self.forecasts())
+
     async def test_post_launch_capture_through_http_and_ha_hourly_action(self):
         self.assertEqual(f"{FORECAST_URL}?stationId=1474", POST_LAUNCH["url"])
         self.wall = datetime.fromisoformat(POST_LAUNCH["received_utc"])
@@ -195,11 +230,13 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("precipitation", rows[0])
         self.assertEqual(rows[1]["datetime"], "2026-11-23T00:00:00+00:00")
         self.assertEqual(rows[1]["precipitation"], 3.3)
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "rainy")
 
     async def test_new_fixed_stations_use_their_own_captured_forecasts(self):
         self.wall = datetime.fromisoformat("2026-11-27T09:40:00+00:00")
-        for capture, amount in zip(DIRECT_STATIONS, (0, 0.2), strict=True):
+        for capture, amount, condition in zip(
+            DIRECT_STATIONS, (0, 0.2), ("partlycloudy", "rainy"), strict=True
+        ):
             sid = capture["station"]
             with self.subTest(station=sid):
                 self.response = {"today": capture["today_excerpt"], "nextDays": []}
@@ -207,7 +244,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 rows = await self.forecasts()
                 self.assertEqual(self.requests[-1], {"stationId": str(sid)})
                 self.assertEqual(self.state().attributes["forecast_station_id"], sid)
-                self.assertEqual(self.state().state, "unknown")
+                self.assertEqual(self.state().state, condition)
                 self.assertNotIn("wind_speed", self.state().attributes)
                 self.assertEqual(len(rows), 3)
                 self.assertNotIn("precipitation", rows[0])
@@ -237,7 +274,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.raw = unchanged["raw_body"].encode()
         await self.fetch()
         diagnostic = self.hass.states.get(self.status_id)
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "rainy")
         self.assertEqual(diagnostic.state, "available")
         self.assertEqual(diagnostic.attributes["last_result"], "success")
         self.assertEqual(self.c.view.last_success_at, self.wall)
@@ -274,7 +311,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[0]["humidity"], 62)
         self.assertEqual(rows[-1]["datetime"], "2026-11-18T00:00:00+00:00")
         self.assertEqual(updates[-1], rows)
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "cloudy")
         self.assertIsNone(self.state().attributes["model_issue_time"])
         self.assertEqual(self.state().attributes["forecast_models"], ["ig"])
         self.assertEqual(len(self.requests), 2)
@@ -316,7 +353,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 if row["model"] == "ecm-is":
                     row["temperature"] += 1
             await self.fetch()
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "cloudy")
         self.assertIsNotNone(updates[-1])
         diagnostic = self.hass.states.get(self.status_id)
         self.assertEqual(diagnostic.attributes["last_result"], "success")
@@ -325,7 +362,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             if row["model"] == "ig" and row["time"] == "2026-11-18T00:00:00":
                 row["temperature"] += 1
         await self.fetch()
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "cloudy")
         self.assertTrue(await self.forecasts())
 
     async def test_user_unit_overrides_are_converted_by_ha(self):
@@ -401,7 +438,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(old._stopped)
         self.assertFalse(old.listeners)
         self.assertEqual(len(self.requests), count)
-        self.assertEqual(self.hass.states.get(original_id).state, "unknown")
+        self.assertEqual(self.hass.states.get(original_id).state, "rainy")
         self.assertIs(self.entry.runtime_data.gate, old.gate)
 
     async def test_final_owner_reload_preserves_forecast_until_original_expiry(self):
@@ -414,18 +451,20 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_block_till_done()
         self.assertEqual(len(self.requests), request_count)
         self.c = self.entry.runtime_data
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "rainy")
         self.assertEqual(self.c.view.last_success_at, self.wall)
         self.wall += timedelta(hours=1, seconds=1)
         self.c._tick()
         diagnostic = self.hass.states.get(self.status_id)
         self.assertEqual(diagnostic.state, "expired")
+        self.assertEqual(self.state().state, "unavailable")
+        self.assertNotIn("condition_source", self.state().attributes)
         self.assertEqual(diagnostic.attributes["expiry_reason"], "check_overdue")
         self.assertEqual(diagnostic.attributes["content_changed_at"], initial_change)
 
         self.response["today"][4]["temperature"] += 1
         await self.fetch()
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "rainy")
         self.assertTrue(await self.forecasts())
 
     async def test_concurrent_refresh_single_request_and_unload_cancels(self):
@@ -452,7 +491,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.setup_entry("31475")
         self.assertEqual(self.state().state, "unavailable")
         self.assertEqual(self.hass.states.get(self.status_id).state, "missing")
-        self.assertEqual(self.hass.states.get(first_id).state, "unknown")
+        self.assertEqual(self.hass.states.get(first_id).state, "rainy")
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "feeds"}
         )
@@ -525,7 +564,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(diagnostic.attributes["last_result"], "http_503")
         self.status = 200
         await self.fetch()
-        self.assertEqual(self.state().state, "unknown")
+        self.assertEqual(self.state().state, "rainy")
         self.assertEqual(self.hass.states.get(self.status_id).state, "available")
 
     async def test_schema_error_retains_and_empty_withdraws(self):
@@ -582,7 +621,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_block_till_done()
         self.assertIs(self.entry.runtime_data, original)
         self.assertFalse(original._stopped)
-        self.assertEqual(self.hass.states.get(entity_id).state, "unknown")
+        self.assertEqual(self.hass.states.get(entity_id).state, "rainy")
         self.assertEqual(len(self.requests), 1)
         await self.hass.config_entries.async_unload(self.entry.entry_id)
         self.assertFalse(original._stopped)

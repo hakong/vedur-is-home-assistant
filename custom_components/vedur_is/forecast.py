@@ -11,6 +11,7 @@ from .temperature import numeric
 SOURCE = "gottvedur_highchart"
 CHECK_SECONDS = 60 * 60
 NEAR_TERM_SECONDS = 60 * 60 + 120
+CONDITION_WINDOW_SECONDS = 60 * 60
 MAX_ROWS = 2000
 # Explicit website icons, including codes restored from the issue #5 fix.
 CONDITIONS = {
@@ -240,6 +241,7 @@ class ForecastView:
     expiry_reason: str | None
     # The source supplies no model issue timestamp, even after a successful fetch.
     model_issue_time: None = None
+    condition_point: ForecastPoint | None = None
 
     @property
     def hourly_points(self):
@@ -279,6 +281,20 @@ def forecast_rows(points, *, native=False):
                 row[key] = value
         rows.append(row)
     return rows
+
+
+def _closest_condition(points, wall):
+    point = min(
+        (p for p in points if p.condition.value is not None),
+        key=lambda p: (abs(p.time.timestamp() - wall), p.time),
+        default=None,
+    )
+    if (
+        point is not None
+        and abs(point.time.timestamp() - wall) <= CONDITION_WINDOW_SECONDS
+    ):
+        return point
+    return None
 
 
 class ForecastCache:
@@ -368,12 +384,16 @@ class ForecastCache:
             status = "near_term_gap"
         else:
             status = "available" if self.last_result == "success" else "retained"
+        usable = status in {"available", "retained"}
         return ForecastView(
             status,
-            points if status in {"available", "retained"} else (),
+            points if usable else (),
             self.last_result,
             self.last_checked_at,
             self.last_success_at,
             self.content_changed_at,
             expiry_reason,
+            condition_point=(
+                _closest_condition(self._batch.points, wall) if usable else None
+            ),
         )
