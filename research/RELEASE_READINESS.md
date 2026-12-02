@@ -1,5 +1,23 @@
 # Milestone 9: release readiness
 
+## Hourly precipitation diagnostics
+
+On December 2, both Home and person rain were unavailable after a reload.
+Production recorded 0.3 mm from Urriðaholt (1474) at 23:35 UTC for the 22:00 to
+23:00 interval, matching the retry window. For that hour the collector saw five
+rows at 23:05 and all six by 23:15; that is evidence of delayed rows, not of what
+the HA server received. The deployed build did not log the first request outcome.
+
+Debug logs now show rain request outcomes, and HA diagnostics show station,
+request and interval details even when the sensor is unavailable. Fixed devices
+show the owner from the station catalogue. Offline regression coverage includes
+incomplete hourly replies, a reload without duplicate polling, and a shared
+successful retry. Measurement rules and polling are unchanged.
+
+All 484 offline tests passed on HA 2026.11.0, with four focused tests on
+2026.10.0. Chromium verified the diagnostics download and Vegagerðin under
+Service info for Kauptún. Not deployed to production.
+
 ## Grouped weather setup
 
 Initial setup creates one weather service with native HA location subentries.

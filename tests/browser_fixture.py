@@ -52,6 +52,7 @@ async def run(*, setup_mode, components=None):
                 "http": {},
                 "frontend": {},
                 "config": {},
+                "diagnostics": {},
                 "recorder": {},
                 "lovelace": {
                     "mode": "storage",

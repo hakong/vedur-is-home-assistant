@@ -30,8 +30,12 @@ if HA_AVAILABLE:
     from custom_components.vedur_is.api import CATALOGUE_TTL, ApiError
     from custom_components.vedur_is.config_flow import ConfigFlow
     from custom_components.vedur_is.coordinator import TemperatureCoordinator
+    from custom_components.vedur_is.diagnostics import (
+        async_get_config_entry_diagnostics,
+    )
     from custom_components.vedur_is.forecast_coordinator import ForecastCoordinator
     from custom_components.vedur_is.location import FORECASTS, OBSERVATIONS
+    from custom_components.vedur_is.rain import RAIN as RAIN_PRODUCT
     from custom_components.vedur_is.rain_coordinator import RainCoordinator
     from custom_components.vedur_is.stations import FORECAST_STATIONS, PILOT_STATIONS
     from custom_components.vedur_is.synop import SYNOP
@@ -355,6 +359,13 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(len(devices), 5)
         self.assertTrue(all(device.area_id is None for device in devices))
+        owners = {
+            id_: device.manufacturer
+            for device in devices
+            for _, id_ in device.identifiers
+        }
+        for sid in (1474, 31475):
+            self.assertEqual(owners[f"location_station_{sid}"], CATALOGUE[sid]["owner"])
         self.assertTrue(
             all(
                 self.location_entities(group, location)
@@ -507,6 +518,100 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hass.states.get(before.entity_id).state, "unavailable")
         self.assertEqual(float(self.entity(home, rain_product).state), wet["amount"])
 
+    async def test_saved_station_gets_catalogue_owner_after_refresh(self):
+        entry = await self.setup_place("place_station", station_id="1474")
+        registry = dr.async_get(self.hass)
+        (device,) = dr.async_entries_for_config_entry(registry, entry.entry_id)
+        registry.async_update_device(device.id, manufacturer=None)
+        api = entry.runtime_data.pool.observation_api
+        api.station_owners.clear()
+        api._catalogue_due = 0
+        await entry.runtime_data._refresh_directory()
+        self.assertEqual(
+            registry.async_get(device.id).manufacturer, CATALOGUE[1474]["owner"]
+        )
+        self.assertEqual(
+            self.temperature(entry).attributes["station_owner"],
+            CATALOGUE[1474]["owner"],
+        )
+
+    async def test_group_diagnoses_incomplete_hour_through_reload_and_retry(self):
+        wet = json.loads(
+            (ROOT / "tests/fixtures/hourly-precipitation.json").read_text()
+        )["wet"]
+        end = datetime.fromisoformat(wet["end"] + "+00:00")
+        self.wall = end + timedelta(minutes=21)
+        self.rain_rows = wet["body"][:-1]
+        self.observations[1474][0]["time"] = self.wall.isoformat()
+        self.put("zone.home", state="0")
+        self.put("person.private")
+        form = await self.start_public_flow("home_people")
+        with self.assertLogs(RainCoordinator.__module__, "DEBUG") as first:
+            result = await self.hass.config_entries.flow.async_configure(
+                form["flow_id"], {}
+            )
+            group = result["result"]
+            self.entries.append(group)
+            await self.settle()
+        self.assertIn("missing_field", "\n".join(first.output))
+        self.assertEqual(self.requests["rain", 1474], 1)
+
+        def states(is_weather):
+            return [
+                self.hass.states.get(e.entity_id)
+                for e in er.async_entries_for_config_entry(
+                    er.async_get(self.hass), group.entry_id
+                )
+                if (
+                    e.domain == "weather"
+                    if is_weather
+                    else e.unique_id.endswith(RAIN_PRODUCT)
+                )
+            ]
+
+        rain = states(False)
+        self.assertEqual(len(rain), 2)
+        self.assertTrue(all(s.state == "unavailable" for s in rain))
+        for weather in states(True):
+            self.assertEqual(
+                weather.attributes["hourly_precipitation_details"]["latest_result"],
+                "missing_field",
+            )
+        diagnostic = await async_get_config_entry_diagnostics(self.hass, group)
+        self.assertEqual(len(diagnostic["locations"]), 2)
+        for location in diagnostic["locations"]:
+            details = location["hourly_precipitation"]
+            self.assertEqual(details["data_status"], "missing")
+            self.assertEqual(details["requested_period_end"], end.isoformat())
+            self.assertEqual(details["last_attempt"], self.wall)
+        serialized = json.dumps(diagnostic, default=str)
+        for private in (
+            "person.private",
+            "zone.home",
+            "latitude",
+            "longitude",
+            "distance_km",
+        ):
+            self.assertNotIn(private, serialized)
+
+        self.assertTrue(await self.hass.config_entries.async_reload(group.entry_id))
+        await self.settle()
+        self.assertEqual(self.requests["rain", 1474], 1)
+        self.assertTrue(all(s.state == "unavailable" for s in states(False)))
+
+        self.wall = end + timedelta(minutes=35)
+        self.rain_rows = wet["body"]
+        runtime = next(iter(group.runtime_data.locations.values()))
+        coordinator = runtime._leases[RAIN_PRODUCT, 1474].coordinator
+        coordinator.gate.next_allowed = 0
+        with self.assertLogs(RainCoordinator.__module__, "DEBUG") as retry:
+            await coordinator.async_refresh()
+        self.assertIn("value (instrument 1474)", "\n".join(retry.output))
+        self.assertEqual(self.requests["rain", 1474], 2)
+        for sensor in states(False):
+            self.assertEqual(float(sensor.state), wet["amount"])
+            self.assertEqual(sensor.attributes["period_end"], end.isoformat())
+
     async def test_forecast_condition_is_labelled_and_only_fixed_values_are_statistics(
         self,
     ):
@@ -524,6 +629,17 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 weather.attributes["condition_source"], "vedur_is_forecast"
             )
             self.assertEqual(weather.attributes["condition_station_id"], 1474)
+            self.assertEqual(
+                weather.attributes["observation_station_owner"],
+                CATALOGUE[1474]["owner"],
+            )
+            self.assertEqual(
+                weather.attributes["forecast_station_owner"], CATALOGUE[1474]["owner"]
+            )
+            self.assertEqual(
+                weather.attributes["observation_field_statuses"]["temperature"],
+                "current",
+            )
         self.assertNotIn("state_class", self.temperature(home).attributes)
         self.assertEqual(
             self.temperature(fixed).attributes["state_class"], "measurement"

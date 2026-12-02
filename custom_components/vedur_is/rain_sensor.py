@@ -1,13 +1,10 @@
 """An interval amount and status, with station and time on both entities."""
 
-from datetime import UTC, datetime, timedelta
-
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory, UnitOfPrecipitationDepth
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN, WEBSITE_URL
-from .rain import PERIOD_SECONDS, RAIN
 from .sensor import ATTRIBUTION
 from .stations import RAIN_STATIONS
 
@@ -72,27 +69,8 @@ class RainSensor(SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        coordinator = self.coordinator
-        sample = coordinator.state.sample
         return {
-            "station_id": self.station_id,
-            "source_product": RAIN,
+            **self.coordinator.attributes,
             "source_field": "precipitation",
             "native_unit_of_measurement": UnitOfPrecipitationDepth.MILLIMETERS,
-            "period_start": (
-                sample.time - timedelta(seconds=PERIOD_SECONDS)
-            ).isoformat()
-            if sample
-            else None,
-            "period_end": sample.time.isoformat() if sample else None,
-            "expires_at": datetime.fromtimestamp(sample.expires_at, UTC).isoformat()
-            if sample
-            else None,
-            "requested_period_end": coordinator.target.isoformat()
-            if coordinator.target
-            else None,
-            "data_status": coordinator.status,
-            "latest_result": coordinator.state.latest_result,
-            "last_attempt": coordinator.last_attempt,
-            **(dict(sample.source_context) if sample else {}),
         }

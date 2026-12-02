@@ -1,6 +1,6 @@
 """Measured sensors and weather for fixed and moving locations."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -11,10 +11,9 @@ from homeassistant.components.weather import WeatherEntity
 from homeassistant.const import EntityCategory, UnitOfPrecipitationDepth
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
-from .const import DOMAIN
 from .forecast import CONDITIONS as FORECAST_CONDITIONS
 from .location import FORECASTS, OBSERVATIONS
-from .rain import PERIOD_SECONDS, RAIN
+from .rain import RAIN
 from .sensor import ATTRIBUTION, PERIODS, VALUE_TYPES, quality_attributes
 from .synop import CONDITIONS, SYNOP, observed_condition
 from .temperature import FIELDS
@@ -22,12 +21,15 @@ from .weather import StationForecast
 
 
 def device_info(location):
-    return DeviceInfo(
-        identifiers={(DOMAIN, f"location_{location.identity}")},
+    info = DeviceInfo(
+        identifiers={location.device_identifier},
         name=location.settings.title,
         entry_type=DeviceEntryType.SERVICE,
         model="Weather station" if location.fixed else "Location weather",
     )
+    if location.fixed and (owner := location.station_owner(location.fixed)):
+        info["manufacturer"] = owner
+    return info
 
 
 class LocationObservation(SensorEntity):
@@ -274,7 +276,7 @@ class PlaceWeather(LocationForecast):
                     ("observation", observation),
                     ("forecast", forecast),
                 )
-                for key in ("id", "name", "distance_km")
+                for key in ("id", "name", "owner", "distance_km")
             },
             "observation_selection": observation["selection_reason"],
             "forecast_selection": forecast["selection_reason"],
@@ -286,8 +288,17 @@ class PlaceWeather(LocationForecast):
         }
         if sample := self._sample("temperature"):
             attrs["observation_time"] = sample.time.isoformat()
+        if c := self.location.coordinator(OBSERVATIONS):
+            now, monotonic = c.now(), c.monotonic()
+            attrs["observation_field_statuses"] = {
+                field: state.status(now, monotonic) for field, state in c.states.items()
+            }
+            attrs["observation_last_successful_response"] = c.last_successful_response
         if c := self.coordinator:
+            attrs["forecast_data_status"] = c.view.status
             attrs["forecast_last_successful_check"] = c.view.last_success_at
+        if RAIN in self.location.products:
+            attrs["hourly_precipitation_details"] = self.location.rain_attributes()
         attrs.update(self._condition()[1])
         return attrs
 
@@ -342,6 +353,8 @@ class PlaceProductSensor(SensorEntity):
     @property
     def extra_state_attributes(self):
         attrs = self.location.attributes(self.product)
+        if self.product == RAIN:
+            return {**attrs, **self.location.rain_attributes()}
         if c := self.location.coordinator(self.product):
             if self.product == FORECASTS:
                 if points := c.view.hourly_points:
@@ -354,11 +367,5 @@ class PlaceProductSensor(SensorEntity):
                 return attrs
             sample = c.state.sample
             attrs.update(data_status=c.status, **dict(sample.source_context))
-            if self.product == RAIN:
-                attrs["period_start"] = (
-                    sample.time - timedelta(seconds=PERIOD_SECONDS)
-                ).isoformat()
-                attrs["period_end"] = sample.time.isoformat()
-            else:
-                attrs["observation_time"] = sample.time.isoformat()
+            attrs["observation_time"] = sample.time.isoformat()
         return attrs

@@ -4,6 +4,8 @@ Choose **Home and people** to add weather for Home and existing people at once.
 Add an individual person or tracker separately, or select several **Weather
 stations** in one step. **Search for a place** and **Pick on a map** both lead to
 the nearest stations, with distances and station owners where supplied.
+Fixed stations also show the owner from the official catalogue under **Service
+info**.
 All selected places appear under one **Vedur.is Weather** service. To add more,
 use **Add location** in its menu. Each place has its own device and weather
 entity and can be removed separately. Home and moving locations can
@@ -19,7 +21,8 @@ existing weather or sensor entity IDs.
 
 The weather icon uses a fresh staffed observation when available, otherwise
 the nearest usable Vedur forecast icon within one hour of now. The entity
-attributes show the icon's source, station and time. Temperature, wind and
+attributes show the icon's source, station and time, as well as the observation
+and forecast stations' owners and data status. Temperature, wind and
 other current measurements do not fall back to the forecast. If no suitable
 icon exists, the condition stays **Unknown**. The **Next hourly forecast
 condition** sensor remains separate and shows the icon for the first upcoming
@@ -30,6 +33,10 @@ hour, not a live rate. For Home, people, and trackers, it follows the selected
 observation station only if the readings identify that same instrument. A missing
 interval is not zero. Numeric readings at a fixed station support Home Assistant
 long-term statistics; moving measurements and individual rain amounts do not.
+Use the integration's **Download diagnostics** to see the requested hour and
+last result even when the rain sensor is unavailable. Available weather
+entities show the same details in `hourly_precipitation_details`. Diagnostics
+include public station IDs but omit tracked entity IDs and coordinates.
 
 Use `vedur_is.get_forecast_for_location` with `latitude` and `longitude` to get
 the nearest forecast site's name, distance, and hourly forecast without adding

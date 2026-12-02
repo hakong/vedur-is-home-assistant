@@ -1,7 +1,13 @@
 """Refresh completed hours independently of frequent station observations."""
 
+import logging
+from datetime import UTC, datetime, timedelta
+
+from .api import ApiError
 from .coordinator import TemperatureCoordinator
-from .rain import PERIOD_SECONDS, PUBLISH_DELAY, RETRY_OFFSET, completed_hour
+from .rain import PERIOD_SECONDS, PUBLISH_DELAY, RAIN, RETRY_OFFSET, completed_hour
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class RainCoordinator(TemperatureCoordinator):
@@ -12,7 +18,51 @@ class RainCoordinator(TemperatureCoordinator):
 
     async def _read(self, station_id):
         self.target = completed_hour(self.now())
-        return {"precipitation": await self.api.precipitation(station_id, self.target)}
+        try:
+            reading = await self.api.precipitation(station_id, self.target)
+        except ApiError as err:
+            _LOGGER.debug(
+                "Hourly precipitation for station %s ending %s: %s",
+                station_id,
+                self.target.isoformat(),
+                err.reason,
+            )
+            raise
+        _LOGGER.debug(
+            "Hourly precipitation for station %s ending %s: %s (instrument %s)",
+            station_id,
+            self.target.isoformat(),
+            reading.result,
+            dict(reading.source_context).get("measurement_station_id"),
+        )
+        return {"precipitation": reading}
+
+    @property
+    def attributes(self):
+        sample = self.state.sample
+        return {
+            "source_product": RAIN,
+            "station_id": self.station_id,
+            "data_status": self.status,
+            "latest_result": self.state.latest_result,
+            "requested_period_end": self.target.isoformat() if self.target else None,
+            "last_attempt": self.last_attempt,
+            "last_successful_response": self.last_successful_response,
+            **(
+                {
+                    **dict(sample.source_context),
+                    "period_start": (
+                        sample.time - timedelta(seconds=PERIOD_SECONDS)
+                    ).isoformat(),
+                    "period_end": sample.time.isoformat(),
+                    "expires_at": datetime.fromtimestamp(
+                        sample.expires_at, UTC
+                    ).isoformat(),
+                }
+                if sample
+                else {}
+            ),
+        }
 
     def _poll_delay(self, retry_after):
         now = self.now()

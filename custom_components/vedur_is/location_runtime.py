@@ -7,9 +7,11 @@ from datetime import timedelta
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
 from homeassistant.core import callback, valid_entity_id
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 
 from .api import ApiError
+from .const import DOMAIN
 from .directory import (
     FIXED_PRODUCTS,
     SAME_SITE_KM,
@@ -166,6 +168,13 @@ class LocationRuntime:
     def station_listed(self, product):
         return bool(self._catalogue[product])
 
+    @property
+    def device_identifier(self):
+        return DOMAIN, f"location_{self.identity}"
+
+    def station_owner(self, station_id):
+        return self.pool.observation_api.station_owners.get(station_id)
+
     def _read_overrides(self):
         if self.fixed:
             return {
@@ -241,10 +250,20 @@ class LocationRuntime:
         rows, failed = await self.pool.directory.discover(
             fixed=bool(self.fixed), include_rain=self.moving_rain
         )
-        if self.subentry and self.subentry.subentry_id not in self.entry.subentries:
+        if self._stopped or (
+            self.subentry and self.subentry.subentry_id not in self.entry.subentries
+        ):
             return
+        owner_updated = False
         if self.fixed:
             rows = fixed_products(rows, self.fixed)
+            # Existing fixed devices can start from saved station metadata.
+            if owner := self.station_owner(self.fixed):
+                registry = dr.async_get(self.hass)
+                device = registry.async_get_device(identifiers={self.device_identifier})
+                if device and device.manufacturer != owner:
+                    registry.async_update_device(device.id, manufacturer=owner)
+                    owner_updated = True
         # Once bound, a fixed product is checked directly. Map markers can come
         # and go without changing the identity or freshness of its readings.
         updated = {
@@ -253,7 +272,7 @@ class LocationRuntime:
             else items
             for p, items in rows.items()
         }
-        if updated != self._catalogue and not self._stopped:
+        if updated != self._catalogue:
             self._catalogue = updated
             if self.fixed:
                 self.overrides = self._read_overrides()
@@ -268,6 +287,8 @@ class LocationRuntime:
                         self.entry, self.subentry, data=data
                     )
             self._resolve(force=True)
+        elif owner_updated:
+            self._publish()
 
     async def _ha_stopping(self, _event):
         self._shutdown_listener = None
@@ -476,6 +497,9 @@ class LocationRuntime:
             "selection_reason": selection.reason,
             "station_id": station.station_id if station else None,
             "station_name": station.name if station else None,
+            "station_owner": (self.station_owner(station.station_id) or station.owner)
+            if station
+            else None,
             "station_distance_km": round(selection.distance_km, 2) if station else None,
             "nearest_station_id": selection.nearest_station_id,
             "nearest_station_distance_km": round(selection.nearest_distance_km, 2)
@@ -503,6 +527,32 @@ class LocationRuntime:
                 if p == product
             },
         }
+
+    def rain_attributes(self):
+        if not (candidates := self._shortlists[RAIN]):
+            return {
+                "data_status": (
+                    "no_observation_station"
+                    if self.moving_rain and self._rain_instrument is None
+                    else "no_rain_station"
+                )
+            }
+        station = candidates[0]
+        attrs = {
+            "source_product": RAIN,
+            "station_id": station.station_id,
+            "station_name": station.name,
+            "data_status": "waiting",
+        }
+        if lease := self._leases.get((RAIN, station.station_id)):
+            attrs.update(lease.coordinator.attributes)
+        if self.moving_rain:
+            attrs["expected_measurement_station_id"] = self._rain_instrument
+            if attrs["data_status"] in {"current", "retained"} and (
+                attrs.get("measurement_station_id") != self._rain_instrument
+            ):
+                attrs["data_status"] = "station_mismatch"
+        return attrs
 
     async def stop(self):
         if self._stop_task is None:

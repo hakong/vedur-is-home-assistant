@@ -220,6 +220,35 @@ def main():
         )
         browser.screenshot("setup-desktop-station-weather")
 
+        diagnostic = request(
+            f"{BASE}/api/diagnostics/config_entry/{group_id}", headers=headers
+        )
+        assert len(diagnostic["data"]["locations"]) == 5
+        assert any(
+            "hourly_precipitation" in row for row in diagnostic["data"]["locations"]
+        )
+        device_id = browser.call(
+            "execute/async",
+            {
+                "args": [],
+                "script": """
+          const done = arguments[0];
+          const hass = document.querySelector('home-assistant').hass;
+          hass.callWS({type: 'config/device_registry/list'}).then(devices => {
+            done(devices.find(device => device.identifiers.some(
+              ([domain, id]) => domain === 'vedur_is' && id === 'location_station_31475'
+            ))?.id);
+          }, () => done(null));
+        """,
+            },
+        )
+        assert device_id, "Kauptun station device not found"
+        browser.call("url", {"url": f"{BASE}/config/devices/device/{device_id}"})
+        browser.wait(
+            DEEP
+            + "return text().includes('Service info') && text().includes('Vegager\u00f0in');"
+        )
+
         start_flow(browser, "Home, person or device tracker", group=group_id)
         browser.wait(DEEP + "return text().includes('Weather for a location');")
         browser.screenshot("setup-desktop-home-form")
