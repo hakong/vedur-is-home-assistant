@@ -1,5 +1,36 @@
 # Side-by-side production comparison
 
+## December 4 to 11 station comparison
+
+Run `0.2.0rc5` side by side from **December 4, 20:33 UTC** to **December 11,
+20:33 UTC**. Nine fixed stations were added through the existing service's
+Add location flow, joining Urriðaholt and Kauptún in an 11-station comparison.
+No existing locations were removed or reconfigured, and HA was not restarted.
+
+| Coverage | Stations |
+| --- | --- |
+| Capital-area reference and road station | Urriðaholt (1474), Kauptún (31475) |
+| Coastal and inland stations with varied field and rain coverage | Krossanesbraut (3471), Bakkagerði (4380), Gjögur (2693), Laufbali (6472) |
+| Slower reports and unavailable products | Sandbúðir (6975), Blönduvirkjun (3229) |
+| Other operators and exposure | Hallormsstaðaháls (5960), Reykjanesviti (31640) |
+| Staffed condition report | Stykkishólmur (178) |
+
+The initial ten forecast responses returned 67 to 70 hourly points; the
+Blönduvirkjun observation sensors worked without advertising a forecast. Keep
+the distinction between a missing product, an unavailable reading, and a
+complete dry hour in the comparison. Use exact station/field/time joins for
+observations, physical instrument and interval end for rain, and compare a
+forecast snapshot with whole archived chart revisions. Independent poll times
+can miss a revision, which should be counted separately from a value mismatch.
+
+The private inventory and starting snapshot are under
+`data/parallel-trial/soak-20261204/`. Recorder retains measurements for 30 days;
+`vedur-rc5-soak-forecasts.timer` reads cached forecast arrays every six hours
+through December 11 while the workstation is up. The collector remains
+independent. No changes to the legacy integration, CAP setup, or dashboards.
+
+## November trial
+
 After the trial window, the comparison slot was upgraded to `0.2.0rc3`
 (source `c910d72`) on December 2 at 17:52 UTC. All 11 comparison entries
 and 132 enabled entity IDs were retained. The original `vedur_is` remained
