@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 LEGACY = "vedur_is"
 DOMAIN = "vedur_is_parallel"
 NAME = "Vedur.is Weather Sources"
-VERSION = "0.2.0-beta.2"
 BRAND_REVISION = "c7eae8fcae17215682db082fc357d66540cb37d6"
 ASSET = f"{DOMAIN}.zip"
 
@@ -60,10 +59,11 @@ def build(output, ref):
     old_domain = f'DOMAIN = "{LEGACY}"'.encode()
     if manifest["domain"] != LEGACY or component["const.py"].count(old_domain) != 1:
         raise ValueError("Unexpected source identity")
+    version = manifest["version"]
     component["const.py"] = component["const.py"].replace(
         old_domain, f'DOMAIN = "{DOMAIN}"'.encode()
     )
-    manifest.update(domain=DOMAIN, name=NAME, version=VERSION)
+    manifest.update(domain=DOMAIN, name=NAME)
     component["manifest.json"] = json_bytes(manifest)
     for name in ("strings.json", "translations/en.json"):
         translations = json.loads(component[name])
@@ -101,7 +101,7 @@ def build(output, ref):
     )
     build_info = {
         "domain": DOMAIN,
-        "version": VERSION,
+        "version": version,
         "source_commit": revision,
         "brand_commit": BRAND_REVISION,
         "asset": ASSET,
