@@ -9,6 +9,7 @@ RAIN = "website_hourly_precipitation"
 PERIOD_SECONDS = 3600
 PUBLISH_DELAY = 20 * 60
 RETRY_OFFSET = 35 * 60
+PARTIAL_RETRY_OFFSET = 50 * 60
 CURRENT_SECONDS = PERIOD_SECONDS + PUBLISH_DELAY
 EXPIRE_SECONDS = 90 * 60
 
@@ -40,18 +41,32 @@ def parse_precipitation(payload, end):
         if stamp not in expected or stamp in rows:
             raise InvalidResponse("invalid_interval")
         rows[stamp] = row
-    if any(
-        "precipitation" in row and row["precipitation"] is None for row in rows.values()
-    ):
-        return Reading(end, None, "null")
-    if rows.keys() != expected or any(
-        "precipitation" not in row for row in rows.values()
-    ):
-        return Reading(end, None, "missing_field")
-    amounts = [row["precipitation"] for row in rows.values()]
-    if any(not numeric(value) or value < 0 for value in amounts):
+    amounts = {
+        stamp: row["precipitation"]
+        for stamp, row in rows.items()
+        if row.get("precipitation") is not None
+    }
+    if any(not numeric(value) or value < 0 for value in amounts.values()):
         raise InvalidResponse("invalid_precipitation")
-    amount = float(sum(Decimal(str(value)) for value in amounts))
+    if missing := sorted(expected - amounts.keys()):
+        result = (
+            "null"
+            if any("precipitation" in rows.get(stamp, {}) for stamp in missing)
+            else "missing_field"
+        )
+        return Reading(
+            end,
+            None,
+            result,
+            source_context=(
+                ("received_amounts", len(amounts)),
+                (
+                    "missing_interval_ends",
+                    tuple(stamp.isoformat() for stamp in missing),
+                ),
+            ),
+        )
+    amount = float(sum(Decimal(str(value)) for value in amounts.values()))
     if not numeric(amount):
         raise InvalidResponse("invalid_precipitation")
     return Reading(

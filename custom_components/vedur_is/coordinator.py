@@ -34,6 +34,7 @@ class TemperatureCoordinator:
         self.state = self.states[primary_field]
         self.last_attempt = None
         self.last_successful_response = None
+        self.cadence = None
         self.listeners = set()
         self.now = lambda: datetime.now(UTC).timestamp()
         self.monotonic = hass.loop.time
@@ -131,8 +132,15 @@ class TemperatureCoordinator:
             self.gate.failures += 1
             retry = err.retry_after
         else:
+            now, monotonic = self.now(), self.monotonic()
+            expiry = None
+            if self.cadence is not None:
+                self.cadence.observe(readings, now, monotonic)
+                expiry = self.cadence.expiry_seconds
             for field, reading in readings.items():
-                self.states[field].accept(reading, self.now(), self.monotonic())
+                self.states[field].accept(
+                    reading, now, monotonic, expire_seconds=expiry
+                )
             self.last_successful_response = datetime.fromtimestamp(self.now(), UTC)
             # Missing fields are data outcomes, not escalating server failures.
             self.gate.failures = 0

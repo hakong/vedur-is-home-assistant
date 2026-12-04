@@ -1,0 +1,12 @@
+{
+  "url": "https://www.vedur.is/api/observations/detailsByHour/?stationId=6237&hour=2026-12-04T18%3A00%3A00",
+  "end": "2026-12-04T18:00:00",
+  "note": "December 4 live response, reduced to the fields used by the parser. The website table had no total for this hour.",
+  "body": [
+    {"station": 6237, "observationTime": "2026-12-04T18:00:00", "precipitation": 0},
+    {"station": 6237, "observationTime": "2026-12-04T17:50:00", "precipitation": 0},
+    {"station": 6237, "observationTime": "2026-12-04T17:40:00", "precipitation": 0},
+    {"station": 6237, "observationTime": "2026-12-04T17:30:00", "precipitation": 0},
+    {"station": 6237, "observationTime": "2026-12-04T17:20:00", "precipitation": 0}
+  ]
+}

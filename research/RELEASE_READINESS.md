@@ -1,5 +1,28 @@
 # Milestone 9: release readiness
 
+## Station coverage after the December 4 audit
+
+- Bústaðavegur 1475 was absent from the website map but its direct endpoint
+  returned six valid amounts. Fixed and moving locations now try the selected
+  AWS ID when no map match exists, and check the returned instrument identity.
+- Básar 6237 reported 45 of 46 measured timestamps on the hour. Three
+  consistent intervals during regular polling can now extend retention to one
+  observed interval plus ten minutes, bounded at 70 minutes. The current/retained
+  threshold stays at 20 minutes. Learning restarts after HA restarts and there
+  is no extension based on poll gaps or duplicate measurements.
+- Básar's incomplete detail reply omitted 17:10 UTC for the hour ending 18:00,
+  and its own website table had no total. A partial reply can trigger a last
+  attempt near minute 50; it remains unknown unless all six amounts come back.
+  Diagnostics identify missing interval ends. No raw counter, forecast, or
+  other station fills the gap.
+- A fixed station without a discovered forecast no longer advertises hourly
+  forecast support. Missing or null observations still do not become values.
+
+An isolated HA run against the public endpoints read 0 mm for Bústaðavegur's
+17:00 to 18:00 hour and withheld Básar's amount for that same hour with five
+readings. All 492 offline tests passed on HA 2026.11.0; 20 focused tests passed
+on 2026.10.0. No production changes.
+
 ## Hourly precipitation diagnostics
 
 On December 2, both Home and person rain were unavailable after a reload.

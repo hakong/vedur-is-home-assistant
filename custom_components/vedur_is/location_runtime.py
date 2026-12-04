@@ -166,7 +166,11 @@ class LocationRuntime:
         return lambda: self.listeners.discard(listener)
 
     def station_listed(self, product):
-        return bool(self._catalogue[product])
+        return bool(self._catalogue[product]) or (
+            self.fixed is not None
+            and product == RAIN
+            and self.coordinator(RAIN) is not None
+        )
 
     @property
     def device_identifier(self):
@@ -322,6 +326,8 @@ class LocationRuntime:
         return source_location(self.hass, self.source)
 
     def _eligible_keys(self):
+        if self.fixed:
+            self._rain_instrument = None
         self._shortlists = {p: [] for p in self.products}
         if self.location is None:
             return set()
@@ -350,6 +356,11 @@ class LocationRuntime:
                         choices.append(candidate)
                     if self.discovered and len(choices) >= MAX_NEARBY_CANDIDATES:
                         break
+        if self.fixed and not self._catalogue[RAIN] and self._catalogue[OBSERVATIONS]:
+            station = self._catalogue[OBSERVATIONS][0]
+            self._rain_instrument = station.station_id
+            self._shortlists[RAIN] = [replace(station, product=RAIN)]
+            keys.add((RAIN, station.station_id))
         return keys
 
     def _limit(self, product):
@@ -396,11 +407,11 @@ class LocationRuntime:
         )
         self._rain_instrument = observed.station_id if observed else None
         candidate = matching_site(observed, self._catalogue[RAIN]) if observed else None
-        if (
-            candidate
-            and distance_km(observed.location, candidate.location) > SAME_SITE_KM
+        if observed and (
+            candidate is None
+            or distance_km(observed.location, candidate.location) > SAME_SITE_KM
         ):
-            candidate = None
+            candidate = replace(observed, product=RAIN)
         self._shortlists[RAIN] = [candidate] if candidate else []
         self._wanted = {key for key in self._wanted if key[0] != RAIN}
         if candidate:
@@ -451,7 +462,7 @@ class LocationRuntime:
                         )
                 else:
                     usable = c.status in {"current", "retained"}
-                    if usable and product == RAIN and self.moving_rain:
+                    if usable and product == RAIN and self._rain_instrument is not None:
                         usable = (
                             dict(c.state.sample.source_context).get(
                                 "measurement_station_id"
@@ -463,7 +474,9 @@ class LocationRuntime:
             self.location,
             candidates,
             product,
-            override=self.overrides[product],
+            override=self._rain_instrument
+            if (product == RAIN and self.fixed and self._rain_instrument is not None)
+            else self.overrides[product],
             limit=self._limit(product),
             preferred=preferred,
         )
@@ -546,7 +559,7 @@ class LocationRuntime:
         }
         if lease := self._leases.get((RAIN, station.station_id)):
             attrs.update(lease.coordinator.attributes)
-        if self.moving_rain:
+        if self._rain_instrument is not None:
             attrs["expected_measurement_station_id"] = self._rain_instrument
             if attrs["data_status"] in {"current", "retained"} and (
                 attrs.get("measurement_station_id") != self._rain_instrument

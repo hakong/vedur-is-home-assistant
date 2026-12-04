@@ -19,6 +19,11 @@ preferred. Other measurements still come from that same station. Use
 existing weather or sensor entity IDs.
 **Iceland weather alerts** is a separate, optional countrywide feed.
 
+Readings that haven't changed keep their original measurement time. For stations
+that consistently report less often, the integration can retain readings a little
+longer after learning their reporting interval. The maximum age is 70 minutes;
+stations without a verified cadence keep the 30-minute limit.
+
 The weather icon uses a fresh staffed observation when available, otherwise
 the nearest usable Vedur forecast icon within one hour of now. The entity
 attributes show the icon's source, station and time, as well as the observation
@@ -30,8 +35,10 @@ forecast point.
 
 **Hourly precipitation** is the measured amount in millimeters for one completed
 hour, not a live rate. For Home, people, and trackers, it follows the selected
-observation station only if the readings identify that same instrument. A missing
-interval is not zero. Numeric readings at a fixed station support Home Assistant
+observation station only if the readings identify that same instrument. An AWS
+station missing from the website map can still supply rain by its station ID.
+An incomplete hour is retried, but a missing interval is not zero.
+Numeric readings at a fixed station support Home Assistant
 long-term statistics; moving measurements and individual rain amounts do not.
 Use the integration's **Download diagnostics** to see the requested hour and
 last result even when the rain sensor is unavailable. Available weather

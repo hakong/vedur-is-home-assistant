@@ -71,6 +71,21 @@ class RainParserTests(unittest.TestCase):
         self.assertEqual(parse_precipitation(rows, end).result, "missing_field")
         self.assertIsNone(parse_precipitation([], end).value)
 
+    def test_captured_basar_five_zeros_are_not_an_hour_of_zero(self):
+        example = json.loads(
+            (ROOT / "tests/fixtures/basar-hourly-rain.json").read_text()
+        )
+        reading = parse_precipitation(example["body"], stamp(example["end"]))
+        self.assertIsNone(reading.value)
+        self.assertEqual(reading.result, "missing_field")
+        self.assertEqual(
+            dict(reading.source_context),
+            {
+                "received_amounts": 5,
+                "missing_interval_ends": ("2026-12-04T17:10:00+00:00",),
+            },
+        )
+
     def test_invalid_rows_rejected(self):
         for field, value, reason in (
             ("station", 31475, "mixed_stations"),
@@ -279,6 +294,39 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.diagnostic.state, "missing")
         self.assertEqual(self.diagnostic.attributes["latest_result"], "omitted")
 
+    async def test_partial_hour_recovers_on_last_bounded_retry(self):
+        self.body = CAPTURE["wet"]["body"][:-1]
+        await self.setup_entry()
+        self.advance(15)
+        await self.coordinator.async_refresh()
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(self.value.state, "unavailable")
+        self.assertEqual(
+            self.diagnostic.attributes["partial_coverage"]["received_amounts"], 5
+        )
+        self.advance(14)
+        await self.coordinator.async_refresh()
+        self.assertEqual(len(self.requests), 2)
+        self.advance(1)
+        self.body = CAPTURE["wet"]["body"]
+        await self.coordinator.async_refresh()
+        self.assertEqual(len(self.requests), 3)
+        self.assertEqual(float(self.value.state), 1.1)
+        self.assertEqual(self.value.attributes["period_end"], WET_END.isoformat())
+        self.advance(10)
+        await self.coordinator.async_refresh()
+        self.assertEqual(len(self.requests), 3)
+
+    async def test_empty_hour_has_no_third_request(self):
+        self.body = []
+        await self.setup_entry()
+        self.advance(15)
+        await self.coordinator.async_refresh()
+        self.advance(15)
+        await self.coordinator.async_refresh()
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(self.value.state, "unavailable")
+
     async def test_backoff_and_wrong_window_do_not_refresh_old_hour(self):
         await self.setup_entry()
         self.advance(60)
@@ -326,7 +374,7 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(coordinator._stopped)
 
-    async def test_only_one_late_attempt_for_the_same_hour(self):
+    async def test_persistent_partial_hour_stops_after_bounded_retries(self):
         self.body = shift(CAPTURE["partial"]["body"], 2)
         await self.setup_entry()
         self.advance(15)
@@ -335,9 +383,14 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.requests[0], self.requests[1])
         self.advance(30)
         await self.coordinator.async_refresh()
-        self.assertEqual(len(self.requests), 2)
-        self.advance(15)
+        self.assertEqual(len(self.requests), 3)
+        self.assertEqual(self.requests[0], self.requests[2])
+        self.assertEqual(self.value.state, "unavailable")
+        self.advance(14)
+        await self.coordinator.async_refresh()
+        self.assertEqual(len(self.requests), 3)
+        self.advance(1)
         self.body = shift(CAPTURE["dry"]["body"], -4)
         await self.coordinator.async_refresh()
-        self.assertEqual(self.requests[2]["hour"], "2026-11-25T19:00:00")
+        self.assertEqual(self.requests[3]["hour"], "2026-11-25T19:00:00")
         self.assertEqual(float(self.value.state), 0)

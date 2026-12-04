@@ -5,7 +5,14 @@ from datetime import UTC, datetime, timedelta
 
 from .api import ApiError
 from .coordinator import TemperatureCoordinator
-from .rain import PERIOD_SECONDS, PUBLISH_DELAY, RAIN, RETRY_OFFSET, completed_hour
+from .rain import (
+    PARTIAL_RETRY_OFFSET,
+    PERIOD_SECONDS,
+    PUBLISH_DELAY,
+    RAIN,
+    RETRY_OFFSET,
+    completed_hour,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -14,10 +21,12 @@ class RainCoordinator(TemperatureCoordinator):
     def __init__(self, hass, station_id, api, gate, states):
         self.api = api
         self.target = None
+        self.partial_coverage = None
         super().__init__(hass, station_id, self._read, gate, states, "precipitation")
 
     async def _read(self, station_id):
         self.target = completed_hour(self.now())
+        self.partial_coverage = None
         try:
             reading = await self.api.precipitation(station_id, self.target)
         except ApiError as err:
@@ -35,6 +44,8 @@ class RainCoordinator(TemperatureCoordinator):
             reading.result,
             dict(reading.source_context).get("measurement_station_id"),
         )
+        if reading.result in {"missing_field", "null"}:
+            self.partial_coverage = dict(reading.source_context)
         return {"precipitation": reading}
 
     @property
@@ -46,6 +57,7 @@ class RainCoordinator(TemperatureCoordinator):
             "data_status": self.status,
             "latest_result": self.state.latest_result,
             "requested_period_end": self.target.isoformat() if self.target else None,
+            "partial_coverage": self.partial_coverage,
             "last_attempt": self.last_attempt,
             "last_successful_response": self.last_successful_response,
             **(
@@ -68,11 +80,17 @@ class RainCoordinator(TemperatureCoordinator):
         now = self.now()
         target = self.target or completed_hour(now)
         end = target.timestamp()
-        # One scheduled request after the hour, plus one later attempt if missing.
+        # Allow a last attempt for published partial hours, not empty or failed replies.
         due = end + PERIOD_SECONDS + PUBLISH_DELAY
         accepted = (
             self.state.latest_time == target and self.state.latest_result == "value"
         )
         if not accepted and now < end + RETRY_OFFSET:
             due = end + RETRY_OFFSET
+        elif (
+            self.partial_coverage
+            and self.partial_coverage.get("received_amounts", 0)
+            and now < end + PARTIAL_RETRY_OFFSET
+        ):
+            due = end + PARTIAL_RETRY_OFFSET
         return max(due - now, super()._poll_delay(retry_after))

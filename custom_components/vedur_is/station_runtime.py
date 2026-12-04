@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
+from .cadence import ObservationCadence
 from .coordinator import RequestGate, TemperatureCoordinator
 from .directory import StationDirectory
 from .forecast import ForecastCache
@@ -58,6 +59,7 @@ class StationRuntime:
         self._slots = {}
         self._gates = {}
         self._observation_states = {}
+        self._cadences = {}
         self._forecast_caches = {}
         self._closed = False
         self._shutdown_listener = hass.bus.async_listen_once(
@@ -115,6 +117,10 @@ class StationRuntime:
                         states,
                         "condition" if is_synop else "temperature",
                     )
+                    if not is_synop:
+                        coordinator.cadence = self._cadences.setdefault(
+                            key, ObservationCadence()
+                        )
                 else:
                     cache = self._forecast_caches.get(station_id)
                     if cache is None:

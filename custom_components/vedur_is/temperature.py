@@ -218,7 +218,7 @@ class MeasurementState:
     def fail(self, reason):
         self.latest_result = reason
 
-    def accept(self, reading, now, monotonic):
+    def accept(self, reading, now, monotonic, *, expire_seconds=None):
         self.status(now, monotonic)
         stamp = reading.time
         if stamp is None:
@@ -234,11 +234,12 @@ class MeasurementState:
         if stamp != self.latest_time:
             # A slightly future timestamp is preserved, but buys no extra lifetime.
             base = min(now, stamp.timestamp())
+            expiry = self._expire_seconds if expire_seconds is None else expire_seconds
             self._limits = (
                 base + self._current_seconds,
-                base + self._expire_seconds,
+                base + expiry,
                 monotonic + self._current_seconds - (now - base),
-                monotonic + self._expire_seconds - (now - base),
+                monotonic + expiry - (now - base),
                 max(0, ahead),
             )
             self.latest_time = stamp

@@ -7,7 +7,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.components.weather import WeatherEntity
+from homeassistant.components.weather import WeatherEntity, WeatherEntityFeature
 from homeassistant.const import EntityCategory, UnitOfPrecipitationDepth
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
@@ -105,6 +105,9 @@ class LocationObservation(SensorEntity):
                 timestamp_ahead_seconds=sample.timestamp_ahead_seconds
                 if sample
                 else None,
+                station_reporting_interval_seconds=c.cadence.interval
+                if c.cadence
+                else None,
                 **PERIODS[self.field],
                 **quality_attributes(state),
             )
@@ -166,6 +169,8 @@ class LocationStatus(SensorEntity):
                 for field, state in c.states.items()
             }
             details[str(sid)] = {"field_statuses": fields}
+            if c.cadence is not None:
+                details[str(sid)]["reporting_interval_seconds"] = c.cadence.interval
             if sid == attrs["station_id"]:
                 attrs["field_statuses"] = fields
         return attrs
@@ -223,6 +228,12 @@ class PlaceWeather(LocationForecast):
             for product in (OBSERVATIONS, FORECASTS, SYNOP)
             if product in self.location.products
         )
+
+    @property
+    def supported_features(self) -> WeatherEntityFeature:
+        if self.location.fixed and not self.location.station_listed(FORECASTS):
+            return WeatherEntityFeature(0)
+        return WeatherEntityFeature.FORECAST_HOURLY
 
     @property
     def native_temperature(self):
@@ -294,6 +305,8 @@ class PlaceWeather(LocationForecast):
                 field: state.status(now, monotonic) for field, state in c.states.items()
             }
             attrs["observation_last_successful_response"] = c.last_successful_response
+            if c.cadence is not None:
+                attrs["observation_reporting_interval_seconds"] = c.cadence.interval
         if c := self.coordinator:
             attrs["forecast_data_status"] = c.view.status
             attrs["forecast_last_successful_check"] = c.view.last_success_at
