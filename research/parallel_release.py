@@ -133,7 +133,7 @@ def install(package, config):
                 if (
                     path.is_absolute()
                     or ".." in path.parts
-                    or path.suffix not in {".py", ".json", ".png"}
+                    or path.suffix not in {".py", ".json", ".png", ".yaml"}
                 ):
                     raise ValueError("Unexpected filename in release asset")
             archive.extractall(payload)

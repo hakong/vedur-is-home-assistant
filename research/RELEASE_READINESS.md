@@ -21,7 +21,13 @@
 An isolated HA run against the public endpoints read 0 mm for Bústaðavegur's
 17:00 to 18:00 hour and withheld Básar's amount for that same hour with five
 readings. All 492 offline tests passed on HA 2026.11.0; 20 focused tests passed
-on 2026.10.0. No production changes.
+on 2026.10.0.
+
+On December 4 at 20:08 UTC, the production comparison slot was verified on
+`0.2.0rc5` from `7556943` after a valid configuration check and one HA restart.
+Diagnostics returned all 11 locations. Home had current rain, the station
+owner and 67 hourly forecast points. Both legacy `vedur_is` entries loaded
+unchanged. No public HACS release was published.
 
 ## Hourly precipitation diagnostics
 
