@@ -2,10 +2,11 @@
 
 ## December 4 to 11 station comparison
 
-Run `0.2.0rc5` side by side from **December 4, 20:33 UTC** to **December 11,
-20:33 UTC**. Nine fixed stations were added through the existing service's
-Add location flow, joining Urriðaholt and Kauptún in an 11-station comparison.
-No existing locations were removed or reconfigured, and HA was not restarted.
+The comparison runs from **December 4, 20:33 UTC** to **December 11,
+20:33 UTC** and started on `0.2.0rc5`. Nine fixed stations were added through
+the existing service's Add location flow, joining Urriðaholt and Kauptún in an
+11-station comparison.
+No existing locations were removed or reconfigured, and setup did not restart HA.
 
 | Coverage | Stations |
 | --- | --- |
@@ -28,6 +29,13 @@ The private inventory and starting snapshot are under
 `vedur-rc5-soak-forecasts.timer` reads cached forecast arrays every six hours
 through December 11 while the workstation is up. The collector remains
 independent. No changes to the legacy integration, CAP setup, or dashboards.
+
+**December 5 rollout:** The comparison switched to `0.2.0rc6` after a restart
+requested at 08:37:23 UTC and verified at 08:38:59 UTC. The first `rc6` snapshot
+at 08:39 had 99 points for each of the ten forecast stations. Compare pre-rollout
+snapshots against the hourly prefix and post-rollout snapshots against all
+original forecast times. Treat the restart and cadence relearning separately
+from provider gaps. The exact cutoff is saved locally in `rollout-rc6.json`.
 
 ## November trial
 

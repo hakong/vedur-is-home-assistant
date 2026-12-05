@@ -6,11 +6,17 @@ The HA hourly action and coordinate lookup now expose all future points from
 the usable Vedur chart. Every point keeps its own timestamp; three- and
 six-hour gaps are not filled. Forecast precipitation remains limited to
 verified one-hour amounts. The near-term and refresh checks are unchanged.
-The December 4 to 11 comparison stays on `0.2.0rc5` with its hourly-only prefix.
+The [December comparison](PARALLEL_TRIAL.md#december-4-to-11-station-comparison)
+records the cutoff between the hourly prefix and mixed-step forecasts.
 
 The archived Urriðaholt forecast returned 99 original future points through
 the HA action, instead of 70. All 492 tests and the stock-card Chromium check
 passed on HA 2026.11.0; the focused action tests passed on 2026.10.0.
+
+On December 5 at 08:38 UTC, the production comparison slot was verified on
+`0.2.0rc6` from `f28d3ac` after a valid configuration check and one restart.
+All 22 locations and both legacy entries loaded. Home returned 99 points at
+one-, three-, and six-hour steps. No public HACS release was published.
 
 ## Station coverage after the December 4 audit
 
