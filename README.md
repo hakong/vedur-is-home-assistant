@@ -1,71 +1,37 @@
 # Icelandic Met Office Weather for Home Assistant
 
-Choose **Home and people** to add weather for Home and existing people at once.
-Add an individual person or tracker separately, or select several **Weather
-stations** in one step. **Search for a place** and **Pick on a map** both lead to
-the nearest stations, with distances and station owners where supplied.
-Fixed stations also show the owner from the official catalogue under **Service
-info**.
-All selected places appear under one **Vedur.is Weather** service. To add more,
-use **Add location** in its menu. Each place has its own device and weather
-entity and can be removed separately. Home and moving locations can
-use different nearby stations for observations and forecasts; each source is
-identified. Fixed places don't fill in missing measurements from other sites.
-Provider records with the same name and coordinates within 100 metres can
-appear together; each measurement or forecast still identifies its source.
-For automatic location weather, a nearby station with a usable temperature is
-preferred. Other measurements still come from that same station. Use
-**Reconfigure** to change a person or tracker source without changing the
-existing weather or sensor entity IDs.
-**Iceland weather alerts** is a separate, optional countrywide feed.
+Measured weather and forecasts for Iceland, with the station and time behind each value.
 
-Readings that haven't changed keep their original measurement time. For stations
-that consistently report less often, the integration can retain readings a little
-longer after learning their reporting interval. The maximum age is 70 minutes;
-stations without a verified cadence keep the 30-minute limit.
+**Requirements:** Home Assistant 2026.10+. The rewrite is a **fresh install**, not a normal HACS upgrade. Back up HA and remove the old Vedur entry before switching to the same domain. Old entries do not migrate; dashboard and automation IDs may need updating. The separate production comparison is not a public release.
 
-The weather icon uses a fresh staffed observation when available, otherwise
-the nearest usable Vedur forecast icon within one hour of now. The entity
-attributes show the icon's source, station and time, as well as the observation
-and forecast stations' owners and data status. Temperature, wind and
-other current measurements do not fall back to the forecast. If no suitable
-icon exists, the condition stays **Unknown**. The **Next hourly forecast
-condition** sensor remains separate and shows the icon for the first upcoming
-forecast point.
+## Set up
 
-**Hourly precipitation** is the measured amount in millimeters for one completed
-hour, not a live rate. For Home, people, and trackers, it follows the selected
-observation station only if the readings identify that same instrument. An AWS
-station missing from the website map can still supply rain by its station ID.
-An incomplete hour is retried, but a missing interval is not zero.
-Numeric readings at a fixed station support Home Assistant
-long-term statistics; moving measurements and individual rain amounts do not.
-Use the integration's **Download diagnostics** to see the requested hour and
-last result even when the rain sensor is unavailable. Available weather
-entities show the same details in `hourly_precipitation_details`. Diagnostics
-include public station IDs but omit tracked entity IDs and coordinates.
+| Want to see | Choose |
+| --- | --- |
+| Home and existing people | **Home and people** |
+| One person or device tracker | Add that location; use **Reconfigure** to retarget without changing its weather entity ID |
+| Fixed stations | Select several at once, or **Search for a place** / **Pick on a map** for nearby choices |
+| Alerts | Add the separate, optional **Iceland weather alerts** service |
 
-The **Hourly** forecast shows Vedur's original times, including three- and
-six-hour steps farther out. Use each point's `datetime` in automations rather
-than assuming one hour between rows. Forecast precipitation is separate from
-measured rain and is provided only for verified one-hour amounts. Daily and
-twice-daily summaries are not supplied.
+One **Vedur.is Weather** service contains the selected locations. Use **Add location** to expand it. Fixed station owners appear under **Service info**. Area assignment is optional; station names don't create HA areas.
 
-Use `vedur_is.get_forecast_for_location` with `latitude` and `longitude` to get
-the same forecast times, the nearest forecast site's name, and its distance
-without adding an entity.
+## Read the weather
 
-Requires Home Assistant 2026.10 or later. This rewrite is a **fresh install**,
-not a normal HACS upgrade: back up Home Assistant and remove the old Vedur entry
-before installing and configuring this version. Old entries are not migrated,
-and dashboard or automation references may need updating.
+| Item | What it means |
+| --- | --- |
+| Temperature, wind, humidity and pressure | Official measurements from one station, never filled from a forecast. A fixed site does not borrow measurements from a neighboring site. |
+| Current icon | Fresh staffed report when available; otherwise the nearest usable forecast icon within one hour. Source and time are visible. No suitable icon means **Unknown**. **Next hourly forecast condition** is separate and shows the first upcoming point. |
+| Hourly precipitation | Measured **mm for a completed clock hour**. Missing intervals are not zero. This is not a live rain rate or running total. |
+| Forecast | **Hourly** shows original Vedur timestamps, including 3- and 6-hour steps. Use `datetime` in automations. Only verified one-hour forecast rain amounts are returned; no daily or twice-daily summaries. |
+| History | Fixed numeric measurements support long-term statistics. Moving measurements and individual rain amounts do not. |
 
-This is an independent, unofficial project. It is not created, maintained,
-approved, or endorsed by the Icelandic Meteorological Office (IMO), and is not
-affiliated with that organisation. Provider names identify data sources only.
-The bundled artwork is not the IMO logo. The [code license](LICENSE) does not
-cover upstream weather data or trademarks; see the [IMO website terms](https://en.vedur.is/about-imo/the-web/conditions).
-Place search uses the [IS 50V place-name dataset](https://www.natt.is/is/frettir/2020/12/jolagjof-gagnagruparans)
-from the National Land Survey of Iceland.
+Home, people and trackers can use different nearby stations for measurements and forecasts. The weather entity identifies both. Observations keep their original times: 30-minute expiry by default, up to 70 minutes for a verified slower cadence.
 
-[Release validation](research/RELEASE_READINESS.md) · [Milestones](MILESTONES.md)
+- **One-off forecast:** call `vedur_is.get_forecast_for_location` with `latitude` and `longitude`. No entity is created.
+- **Debug missing data:** use **Download diagnostics** or the weather entity's `hourly_precipitation_details`. Diagnostics omit tracker IDs and coordinates.
+
+## Attribution
+
+Independent and unofficial. Not created, maintained, approved or endorsed by the Icelandic Meteorological Office (IMO). The artwork is not the IMO logo. Data: [IMO](https://www.vedur.is/) ([website terms](https://en.vedur.is/about-imo/the-web/conditions)); place names: [IS 50V](https://www.natt.is/is/frettir/2020/12/jolagjof-gagnagruparans). The [code license](LICENSE) does not cover upstream data or trademarks.
+
+[Milestones](MILESTONES.md) · [Release validation](research/RELEASE_READINESS.md) · [API quirks](research/API_QUIRKS.md)
