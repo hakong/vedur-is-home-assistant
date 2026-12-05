@@ -3,7 +3,6 @@
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from itertools import pairwise
 
 from .temperature import numeric
 
@@ -242,23 +241,6 @@ class ForecastView:
     # The source supplies no model issue timestamp, even after a successful fetch.
     model_issue_time: None = None
     condition_point: ForecastPoint | None = None
-
-    @property
-    def hourly_points(self):
-        """Stop at the first non-hourly gap; do not fill or resample later points."""
-        return hourly_prefix(self.points)
-
-
-def hourly_prefix(points):
-    """The publishable hourly sequence without an invented point at a gap."""
-    if not points:
-        return ()
-    result = [points[0]]
-    for first, second in pairwise(points):
-        if (second.time - first.time).total_seconds() != 3600:
-            break
-        result.append(second)
-    return tuple(result)
 
 
 def forecast_rows(points, *, native=False):

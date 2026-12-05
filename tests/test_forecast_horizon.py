@@ -35,21 +35,17 @@ class HorizonEvidenceTests(unittest.TestCase):
 
 @unittest.skipUnless(HA_AVAILABLE, "Run inside the pinned HA container")
 class HorizonParserTests(unittest.TestCase):
-    def test_past_rows_do_not_extend_captured_shorter_hourly_horizon(self):
+    def test_past_rows_are_not_published_with_the_full_horizon(self):
         capture = EVIDENCE["shortened_horizon"]
         cache = ForecastCache(6975)
         now = datetime.fromisoformat(capture["received_utc"])
         data = json.loads(capture["raw_body"])
         cache.update(data, request_id=0, now=now, monotonic=0)
         view = cache.view(now, 0)
-        self.assertEqual(len(view.hourly_points), 46)
+        self.assertEqual(len(view.points), 75)
         self.assertTrue(all(p.time > now for p in view.points))
-        self.assertEqual(
-            view.hourly_points[0].time.isoformat(), "2026-11-06T03:00:00+00:00"
-        )
-        self.assertEqual(
-            view.hourly_points[-1].time.isoformat(), "2026-11-08T00:00:00+00:00"
-        )
+        self.assertEqual(view.points[0].time.isoformat(), "2026-11-06T03:00:00+00:00")
+        self.assertEqual(view.points[-1].time.isoformat(), "2026-11-12T18:00:00+00:00")
 
     def test_complete_response_keeps_real_spacing_and_no_ecm_humidity_filling(self):
         for capture, count in zip(CAPTURES, (97, 99), strict=True):
@@ -72,10 +68,10 @@ class HorizonParserTests(unittest.TestCase):
 
     def test_model_boundary_moves_without_implying_a_model_issue_timestamp(self):
         cache = ForecastCache(1474)
-        for capture, temperature, hourly_count, boundary in zip(
+        for capture, temperature, total_count, boundary in zip(
             CAPTURES,
             (-6, -5),
-            (67, 70),
+            (97, 99),
             ("2026-11-17T21:00:00+00:00", "2026-11-18T00:00:00+00:00"),
             strict=True,
         ):
@@ -88,12 +84,13 @@ class HorizonParserTests(unittest.TestCase):
             )
             view = cache.view(now, now.timestamp())
             self.assertEqual(view.status, "available")
-            self.assertEqual(len(view.hourly_points), hourly_count)
-            self.assertEqual(view.hourly_points[-1].time.isoformat(), boundary)
+            self.assertEqual(len(view.points), total_count)
+            last_hourly = next(p for p in reversed(view.points) if p.model == "ig")
+            self.assertEqual(last_hourly.time.isoformat(), boundary)
             self.assertEqual(view.points[0].temperature.value, temperature)
             self.assertIsNone(view.model_issue_time)
             self.assertEqual(view.content_changed_at, now)
-            self.assertTrue(all(p.model == "ig" for p in view.hourly_points))
+            self.assertEqual(view.points[-1].model, "ecm-is")
 
     def test_rain_numbers_have_preceding_hour_not_whole_horizon_totals(self):
         for capture in CAPTURES:

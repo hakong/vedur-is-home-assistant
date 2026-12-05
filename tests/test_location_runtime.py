@@ -470,7 +470,11 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(len(options), 12)
 
     async def test_one_off_forecast_snaps_and_shares_station_without_adding_entry(self):
-        self.forecasts[4380] = synthetic()
+        chart = self.forecasts[4380] = synthetic()
+        chart["nextDays"] = [
+            {**chart["today"][-1], "time": (START + timedelta(hours=hour)).isoformat()}
+            for hour in (11, 17)
+        ]
         await self.setup_place("place_station", station_id="4380")
         lat, lon = CATALOGUE[4380]["lat"], CATALOGUE[4380]["lon"]
         result = await self.hass.services.async_call(
@@ -482,7 +486,13 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(result["forecast_station"]["station_id"], 4380)
         self.assertEqual(result["forecast_station"]["distance_km"], 0)
-        self.assertEqual(len(result["forecast"]), 8)
+        forecast = result["forecast"]
+        self.assertEqual(len(forecast), 10)
+        self.assertEqual(
+            [point["datetime"] for point in forecast[-2:]],
+            [point["time"] for point in chart["nextDays"]],
+        )
+        self.assertTrue(all("precipitation" not in point for point in forecast[-2:]))
         self.assertEqual(result["units"]["wind_speed"], "m/s")
         self.assertEqual(self.requests[FORECASTS, 4380], 1)
         self.assertEqual(len(self.hass.config_entries.async_entries("vedur_is")), 1)

@@ -268,7 +268,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.wall = datetime.fromisoformat(first["received_utc"])
         self.raw = first["raw_body"].encode()
         await self.setup_entry("1474")
-        self.assertEqual(len(await self.forecasts()), 70)
+        self.assertEqual(len(await self.forecasts()), 99)
 
         self.wall = datetime.fromisoformat(unchanged["received_utc"])
         self.raw = unchanged["raw_body"].encode()
@@ -285,7 +285,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.fetch()
         self.assertEqual(self.hass.states.get(self.status_id).state, "available")
         self.assertEqual(self.c.view.content_changed_at, self.wall)
-        self.assertEqual(len(await self.forecasts()), 69)
+        self.assertEqual(len(await self.forecasts()), 97)
 
     async def test_complete_archived_revision_through_http_and_ha_hourly_action(self):
         first, second = HORIZON_CAPTURES
@@ -293,10 +293,15 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.raw = first["raw_body"].encode()
         await self.setup_entry("1474")
         rows = await self.forecasts()
-        self.assertEqual(len(rows), 67)
+        self.assertEqual(len(rows), 97)
         self.assertEqual(rows[0]["temperature"], -6)
         self.assertNotIn("precipitation", rows[0])
-        self.assertEqual(rows[-1]["datetime"], "2026-11-17T21:00:00+00:00")
+        self.assertEqual(rows[66]["datetime"], "2026-11-17T21:00:00+00:00")
+        self.assertEqual(rows[67]["datetime"], "2026-11-18T00:00:00+00:00")
+        self.assertEqual(rows[67]["temperature"], -6)
+        self.assertNotIn("precipitation", rows[67])
+        self.assertNotIn("humidity", rows[67])
+        self.assertEqual(rows[-1]["datetime"], "2026-11-22T18:00:00+00:00")
         updates = []
         unsubscribe = self.entity.async_subscribe_forecast("hourly", updates.append)
         self.addCleanup(unsubscribe)
@@ -306,14 +311,18 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.raw = second["raw_body"].encode()
         await self.fetch()
         rows = await self.forecasts()
-        self.assertEqual(len(rows), 70)
+        self.assertEqual(len(rows), 99)
         self.assertEqual(rows[0]["temperature"], -5)
         self.assertEqual(rows[0]["humidity"], 62)
-        self.assertEqual(rows[-1]["datetime"], "2026-11-18T00:00:00+00:00")
+        self.assertEqual(rows[69]["datetime"], "2026-11-18T00:00:00+00:00")
+        self.assertEqual(rows[70]["datetime"], "2026-11-18T03:00:00+00:00")
+        self.assertTrue(all("precipitation" not in point for point in rows[70:]))
+        self.assertEqual(rows[-2]["datetime"], "2026-11-22T12:00:00+00:00")
+        self.assertEqual(rows[-1]["datetime"], "2026-11-22T18:00:00+00:00")
         self.assertEqual(updates[-1], rows)
         self.assertEqual(self.state().state, "cloudy")
         self.assertIsNone(self.state().attributes["model_issue_time"])
-        self.assertEqual(self.state().attributes["forecast_models"], ["ig"])
+        self.assertEqual(self.state().attributes["forecast_models"], ["ecm-is", "ig"])
         self.assertEqual(len(self.requests), 2)
 
     async def test_complete_capture_synthetic_missing_rain_stays_unknown_not_zero(self):
@@ -330,7 +339,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
                     row["precipitation"] = None
         await self.setup_entry("1474")
         rows = await self.forecasts()
-        self.assertEqual(len(rows), 70)
+        self.assertEqual(len(rows), 99)
         self.assertNotIn("precipitation", rows[1])
         self.assertEqual(rows[2]["precipitation"], 0)
         self.assertIsNotNone(rows[1]["temperature"])
@@ -543,7 +552,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state().attributes["data_status"], "available")
         self.assertTrue(all(r == {"stationId": "1470"} for r in self.requests))
 
-    async def test_model_gap_stops_hourly_forecasts_without_rain_expansion(self):
+    async def test_model_gap_keeps_later_forecast_without_rain_expansion(self):
         self.response = synthetic()
         self.response["today"][2:] = [
             {
@@ -553,7 +562,12 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             }
         ]
         await self.setup_entry()
-        self.assertEqual(len(await self.forecasts()), 2)
+        rows = await self.forecasts()
+        self.assertEqual(
+            [row["datetime"] for row in rows],
+            [f"2026-11-02T{hour}:00:00+00:00" for hour in ("00", "01", "05")],
+        )
+        self.assertNotIn("precipitation", rows[-1])
 
     async def test_initial_failure_exposes_diagnostics_then_recovers(self):
         self.status = 503

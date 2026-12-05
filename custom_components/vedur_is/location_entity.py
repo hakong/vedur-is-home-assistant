@@ -357,7 +357,7 @@ class PlaceProductSensor(SensorEntity):
     def native_value(self):
         if c := self.location.coordinator(self.product):
             if self.product == FORECASTS:
-                points = c.view.hourly_points
+                points = c.view.points
                 return points[0].condition.value if points else None
             sample = c.state.sample
             return sample.value if self.product == RAIN else observed_condition(sample)
@@ -370,7 +370,7 @@ class PlaceProductSensor(SensorEntity):
             return {**attrs, **self.location.rain_attributes()}
         if c := self.location.coordinator(self.product):
             if self.product == FORECASTS:
-                if points := c.view.hourly_points:
+                if points := c.view.points:
                     point = points[0]
                     attrs.update(
                         forecast_time=point.time.isoformat(),

@@ -302,7 +302,7 @@ class ForecastCacheTests(unittest.TestCase):
         self.assertEqual(view.status, "available")
         self.assertGreater(view.points[0].time, START)
         self.assertIsNone(view.model_issue_time)
-        self.assertEqual(len(view.hourly_points), 8)
+        self.assertEqual(len(view.points), 8)
         self.assertEqual(self.view(CHECK_SECONDS).status, "expired")
         self.assertEqual(self.view(CHECK_SECONDS).points, ())
         self.assertIsNone(self.view(CHECK_SECONDS).condition_point)
@@ -315,8 +315,8 @@ class ForecastCacheTests(unittest.TestCase):
         after = self.view(5401)
         self.assertEqual(before.condition_point.condition.value, "clear-night")
         self.assertEqual(after.condition_point.condition.value, "rainy")
-        self.assertEqual(before.hourly_points, after.hourly_points)
-        self.assertLess(before.condition_point.time, before.hourly_points[0].time)
+        self.assertEqual(before.points, after.points)
+        self.assertLess(before.condition_point.time, before.points[0].time)
 
     def test_condition_skips_unusable_icons_and_never_uses_a_distant_point(self):
         data = synthetic()
@@ -419,7 +419,8 @@ class ForecastCacheTests(unittest.TestCase):
             self.update(data, seconds=step * 900, sequence=step)
         view = self.view(4 * 3600)
         self.assertEqual(view.status, "available")
-        self.assertEqual(view.hourly_points[-1].model, "ig")
+        self.assertEqual(view.points[-1].model, "ecm-is")
+        self.assertEqual(view.points[-1].time, START + timedelta(hours=11))
 
     def test_elapsed_points_do_not_change_response_diagnostic(self):
         data = synthetic(hours=2)
@@ -436,13 +437,15 @@ class ForecastCacheTests(unittest.TestCase):
         self.assertEqual(view.points[0].time, START + timedelta(hours=5))
         self.assertEqual(view.content_changed_at, START)
 
-    def test_hourly_prefix_stops_at_gap_not_interpolated(self):
+    def test_gap_does_not_hide_later_points_or_create_rain_amount(self):
         data = synthetic()
         del data["today"][2:4]
         self.update(data)
         view = self.view()
         self.assertEqual(len(view.points), 6)
-        self.assertEqual(len(view.hourly_points), 2)
+        self.assertEqual(view.points[2].time, START + timedelta(hours=5))
+        self.assertIsNone(view.points[2].precipitation.value)
+        self.assertEqual(view.points[2].precipitation.status, "unverified_period")
         self.assertEqual(self.view(7201).status, "expired")
 
     def test_far_future_or_only_past_is_not_current_forecast(self):

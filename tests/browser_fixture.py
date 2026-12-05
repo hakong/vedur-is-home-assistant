@@ -183,6 +183,20 @@ async def run(*, setup_mode, components=None):
         elif action == "short_forecast":
             fixture.forecasts[1470]["today"] = fixture.forecasts[1470]["today"][:2]
             await fixture.refresh(entry, FORECASTS, 1470)
+        elif action == "mixed_steps":
+            rows = fixture.forecasts[1470]["today"][:2]
+            last_hourly = datetime.fromisoformat(rows[-1]["time"])
+            rows.extend(
+                {
+                    **rows[1],
+                    "model": "ecm-is",
+                    "time": (last_hourly + timedelta(hours=offset)).isoformat(),
+                    "precipitation": 4,
+                }
+                for offset in (3, 9)
+            )
+            fixture.forecasts[1470]["today"] = rows
+            await fixture.refresh(entry, FORECASTS, 1470)
         elif action == "rejected":
             fixture.observations[1474][0].update(rh=101, d=0, f=2, d_txt="Calm")
             await fixture.refresh(entry, OBSERVATIONS, 1474)

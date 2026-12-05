@@ -1,5 +1,17 @@
 # Milestone 9: release readiness
 
+## Mixed forecast steps
+
+The HA hourly action and coordinate lookup now expose all future points from
+the usable Vedur chart. Every point keeps its own timestamp; three- and
+six-hour gaps are not filled. Forecast precipitation remains limited to
+verified one-hour amounts. The near-term and refresh checks are unchanged.
+The December 4 to 11 comparison stays on `0.2.0rc5` with its hourly-only prefix.
+
+The archived Urriðaholt forecast returned 99 original future points through
+the HA action, instead of 70. All 492 tests and the stock-card Chromium check
+passed on HA 2026.11.0; the focused action tests passed on 2026.10.0.
+
 ## Station coverage after the December 4 audit
 
 - Bústaðavegur 1475 was absent from the website map but its direct endpoint

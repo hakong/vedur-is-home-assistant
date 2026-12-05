@@ -32,7 +32,7 @@ class ForecastCoordinator:
     @property
     def attributes(self):
         view = self.view
-        points = view.hourly_points
+        points = view.points
         return {
             "data_kind": "forecast_only",
             "source": SOURCE,

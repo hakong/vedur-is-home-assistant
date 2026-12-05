@@ -109,9 +109,10 @@ class StationForecast(WeatherEntity):
 
     async def async_forecast_hourly(self):
         coordinator = self.coordinator
-        if coordinator is None or coordinator.view.status not in {
-            "available",
-            "retained",
-        }:
+        if coordinator is None:
             return None
-        return forecast_rows(coordinator.view.hourly_points, native=True)
+        view = coordinator.view
+        if view.status not in {"available", "retained"}:
+            return None
+        # HA has no mixed-step forecast type. Preserve Vedur's actual times.
+        return forecast_rows(view.points, native=True)

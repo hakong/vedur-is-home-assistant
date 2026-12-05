@@ -1,4 +1,4 @@
-"""One-off hourly forecast lookup; no device or configuration entry is created."""
+"""One-off forecast lookup; no device or configuration entry is created."""
 
 import voluptuous as vol
 from homeassistant.core import SupportsResponse, callback
@@ -49,7 +49,7 @@ def async_setup_services(hass):
                     "wind_bearing": "°",
                     "precipitation": "mm",
                 },
-                "forecast": forecast_rows(view.hourly_points),
+                "forecast": forecast_rows(view.points),
             }
         finally:
             await lease.release()

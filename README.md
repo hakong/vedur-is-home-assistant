@@ -45,10 +45,15 @@ last result even when the rain sensor is unavailable. Available weather
 entities show the same details in `hourly_precipitation_details`. Diagnostics
 include public station IDs but omit tracked entity IDs and coordinates.
 
+The **Hourly** forecast shows Vedur's original times, including three- and
+six-hour steps farther out. Use each point's `datetime` in automations rather
+than assuming one hour between rows. Forecast precipitation is separate from
+measured rain and is provided only for verified one-hour amounts. Daily and
+twice-daily summaries are not supplied.
+
 Use `vedur_is.get_forecast_for_location` with `latitude` and `longitude` to get
-the nearest forecast site's name, distance, and hourly forecast without adding
-an entity. Forecast rain is separate from measured rain; daily and twice-daily
-summaries are not supplied.
+the same forecast times, the nearest forecast site's name, and its distance
+without adding an entity.
 
 Requires Home Assistant 2026.10 or later. This rewrite is a **fresh install**,
 not a normal HACS upgrade: back up Home Assistant and remove the old Vedur entry

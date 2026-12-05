@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import time
 from datetime import UTC, datetime
+from itertools import pairwise
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -232,6 +233,24 @@ def main():
         assert len(forecasts()) == 2
         summary["short_forecast_hidden_by_ha"] = cards()
         browser.screenshot("desktop-short-forecast")
+        control("mixed_steps")
+        browser.wait(
+            DEEP
+            + "return all('hui-weather-forecast-card').every(e=>e._forecastEvent?.forecast?.length === 4 && "
+            "e.shadowRoot.querySelectorAll('.forecast-item:not(.label-only)').length === 4);"
+        )
+        rows = forecasts()
+        times = [datetime.fromisoformat(point["datetime"]) for point in rows]
+        assert [(b - a).total_seconds() for a, b in pairwise(times)] == [
+            3600,
+            10800,
+            21600,
+        ]
+        assert all("precipitation" not in point for point in rows[2:])
+        displayed = cards()
+        assert all(card["points"] == rows for card in displayed), displayed
+        summary["mixed_steps"] = displayed
+        browser.screenshot("desktop-mixed-steps")
         control("healthy")
         healthy("desktop-full-forecast-restored")
         # Disable HTTP cache and perform a complete navigation, not client routing.

@@ -165,11 +165,16 @@ def replay(snapshot, archive, *, all_stations=False):
                             == sources[station][rain.start]["model"]
                             == "ig"
                         )
-                assert all(
-                    (b.time - a.time).total_seconds() == 3600
-                    for a, b in pairwise(view.hourly_points)
+                # Keep the old hourly-prefix metric for comparisons between campaigns.
+                prefix_count = next(
+                    (
+                        i
+                        for i, (a, b) in enumerate(pairwise(view.points), 1)
+                        if (b.time - a.time).total_seconds() != 3600
+                    ),
+                    len(view.points),
                 )
-                hourly_lengths[station].append(len(view.hourly_points))
+                hourly_lengths[station].append(prefix_count)
                 horizons[station].append(
                     (view.points[-1].time - now).total_seconds() / 3600
                 )
@@ -202,7 +207,7 @@ def replay(snapshot, archive, *, all_stations=False):
         "method": "Full archived bodies, every poll, actual forecast parser/cache. "
         "Receipt-time replay; epoch elapsed time stands in for monotonic time. "
         "Counts are poll samples, not time-weighted uptime or meteorological accuracy. "
-        "Numeric lineage, valid times, lease age and hourly spacing asserted. No HTTP/HA timers exercised.",
+        "Numeric lineage, valid times and lease age asserted. The hourly prefix is measured for comparison. No HTTP/HA timers exercised.",
         "stations": {
             str(sid): {
                 "polls": sum(counts[sid].values()),
