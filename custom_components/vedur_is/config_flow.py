@@ -76,6 +76,7 @@ class WeatherFlow:
                 sites, key=lambda item: distance_km(point, item[1].location)
             )[:12]
         stations = dict(sites)
+        products = {sid: fixed_products(rows, sid) for sid in stations}
         errors = {}
         if user_input is not None:
             selected = user_input.get("station_ids", [])
@@ -92,7 +93,7 @@ class WeatherFlow:
                             "place": 1,
                             "station_id": sid,
                             "products": encode_fixed_products(
-                                fixed_products(rows, sid)
+                                products[sid]
                             ),
                         },
                     )
@@ -102,7 +103,17 @@ class WeatherFlow:
             errors["base"] = "cannot_connect"
         options = []
         for sid, site in sites:
-            label = f"{site.name} ({sid})"
+            ids = dict.fromkeys(
+                (
+                    sid,
+                    *(
+                        item.station_id
+                        for candidates in products[sid].values()
+                        for item in candidates
+                    ),
+                )
+            )
+            label = f"{site.name} ({' / '.join(map(str, ids))})"
             if site.owner:
                 label += f" - {site.owner}"
             if point:

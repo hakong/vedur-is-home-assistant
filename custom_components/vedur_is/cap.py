@@ -8,6 +8,10 @@ class InvalidCap(ValueError):
     """A snapshot cannot safely be interpreted as an alert list."""
 
 
+COLORS = ("yellow", "orange", "red")
+SEVERITIES = ("minor", "moderate", "severe", "extreme")
+
+
 def text(value):
     if not isinstance(value, str) or not value.strip():
         raise InvalidCap("invalid_text")
@@ -35,6 +39,42 @@ def identity(row):
 
 def items(value):
     return value if isinstance(value, list) else [value]
+
+
+def display_fields(info):
+    """Extract provider metadata for notification templates."""
+    fields = {}
+    colors = {
+        color.casefold()
+        for param in items(info.get("parameter"))
+        if isinstance(param, dict)
+        and str(param.get("valueName", "")).casefold() == "color"
+        and isinstance(color := param.get("value"), str)
+    }
+    if len(colors) == 1 and (color := next(iter(colors))) in COLORS:
+        fields["color"] = color
+    for resource in items(info.get("resource")):
+        if (
+            isinstance(resource, dict)
+            and isinstance(description := resource.get("resourceDesc"), str)
+            and description.casefold().startswith("icon")
+            and isinstance(mime := resource.get("mimeType"), str)
+            and mime.casefold().startswith("image/")
+            and isinstance(uri := resource.get("uri"), str)
+            and uri.startswith("https://")
+        ):
+            fields["icon_url"] = uri
+            break
+    return fields
+
+
+def highest_alert_value(alerts, field, levels):
+    values = {
+        value.casefold()
+        for alert in alerts
+        if isinstance(value := alert.get(field), str)
+    }
+    return next((level for level in reversed(levels) if level in values), None)
 
 
 def references(value):
@@ -153,6 +193,7 @@ def parse_message(payload, expected):
                 )
                 if field in info
             }
+            details.update(display_fields(info))
             details["areas"] = [
                 {
                     field: area[field]

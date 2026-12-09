@@ -5,8 +5,8 @@ Optional, countrywide alerts. Use the [official index](https://api.vedur.is/cap/
 | What HA shows | Rule |
 | --- | --- |
 | Active / upcoming count | Public, Actual meteorological alerts, counted once per phase; translations aren't separate warnings |
-| Alert details | Requested language, otherwise English, otherwise the first available; keep original text, severity, and areas |
-| Feed status / last successful check | Valid empty index means zero. Failed or partial snapshot makes both counts unavailable; the feed status and last successful check explain why. |
+| Alert details | Requested language, otherwise English, otherwise the first available. Keep original severity and expose provider color and icon URL when present. Each count exposes its own highest color and severity. |
+| Feed status / last successful check | Disabled by default on new installs. Valid empty index means zero; failed or partial snapshots make both counts unavailable. |
 
 - Match sender, identifier, and sent time. Honour Update/Cancel references; `responseType: AllClear` is not a cancellation.
 - Use effective time, onset, and exclusive expiry rather than urgency labels. No invented expiry. Phase transitions run independently of HTTP.

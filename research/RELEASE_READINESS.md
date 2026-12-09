@@ -1,6 +1,6 @@
 # Release Readiness
 
-**Status:** rc6 runs beside legacy v0.1.12 in production. No public HACS release. Next gate: [compare the Dec 4–11 sample with the independent collector](PARALLEL_TRIAL.md#december-4-to-11-station-comparison).
+**Status:** rc6 runs beside legacy v0.1.12 in production and is an [opt-in HACS pre-release](https://github.com/hakong/vedur-is-home-assistant/releases/tag/v0.2.0rc6). No stable rewrite release. Next gate: [compare the Dec 4–11 sample with the independent collector](PARALLEL_TRIAL.md#december-4-to-11-station-comparison).
 
 | Ready | Still a release decision |
 | --- | --- |
@@ -32,7 +32,7 @@ One weather service holds locations, with bulk station selection, place search, 
 
 ## Forecast Condition Fallback
 
-Fresh staffed report first. Otherwise show the forecast icon nearest now within one hour with explicit provenance. The measured-condition sensor remains separate.
+rc6 preferred a staffed report, falling back to the forecast icon closest to now within one hour. The next build uses the labeled forecast icon directly and no longer polls staffed reports for normal locations. Staffed reports came only every few hours and often lacked a usable condition.
 
 ## How the Candidate Evolved
 

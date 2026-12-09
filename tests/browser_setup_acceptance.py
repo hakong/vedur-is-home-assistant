@@ -174,7 +174,7 @@ def main():
         browser.call("url", {"url": BASE + CONFIG})
         start_flow(browser, "Weather stations", initial=True)
         browser.wait(
-            DEEP + "return text().includes('Not all stations report every value');"
+            DEEP + "return text().includes('Multiple IDs in one choice');"
         )
         choice(browser, "Stations", "(1474)")
         choice(browser, "Stations", "(31475)")
@@ -351,28 +351,27 @@ def main():
         submit(browser)
         finish_setup(browser)
         [alerts] = [e for e in entries() if e["data"].get("cap_pilot")]
-        state(browser, entry_entity(alerts, "_feed_status"), {"state": "current"})
         state(browser, entry_entity(alerts, "_active"), {"state": "0"})
         state(browser, entry_entity(alerts, "_upcoming"), {"state": "0"})
         assert len(entries()) == 2
 
         start_flow(browser, "Weather stations", group=group_id)
-        choice(browser, "Stations", "(1)")
+        choice(browser, "Stations", "(1 / 1470)")
         submit(browser)
         browser.wait(
             DEEP
             + "return all('ha-config-sub-entry-row').some(e=>e.data?.subEntry?.title==='Reykjavík');"
         )
-        [synop] = [e for e in locations() if e["data"].get("station_id") == 1]
+        [reykjavik] = [e for e in locations() if e["data"].get("station_id") == 1]
         state(
             browser,
-            entry_entity(synop, "_official_synop"),
+            entry_entity(reykjavik, "_hourly"),
             {
-                "state": "rainy",
-                "station_id": 1,
-                "source_product": "official_synop",
+                "observation_station_id": 1470,
+                "condition_source": "vedur_is_forecast",
             },
         )
+        assert not any(uid.endswith("_official_synop") for uid in reykjavik["entities"])
         assert len(entries()) == 2 and len(locations()) == 7
 
         start_flow(browser, "Home and people", group=group_id)
@@ -427,7 +426,7 @@ def main():
                     "home_observation_station": changed["data"]["observation_override"],
                     "home_forecast_station": changed["data"]["forecast_override"],
                     "cap_feed": "current, no warnings",
-                    "observed_weather": "SYNOP station 1, rain",
+                    "reykjavik": "combined lookup IDs; AWS station 1470 and forecast condition",
                     "browser": browser.js("return navigator.userAgent;"),
                 },
                 indent=2,

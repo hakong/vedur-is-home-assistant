@@ -12,6 +12,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .api import BASE_URL
@@ -123,6 +124,13 @@ def _add_location_sensors(runtime, async_add_entities):
 
     added = set()
     subentry_id = runtime.subentry.subentry_id if runtime.subentry else None
+    if runtime.fixed:
+        registry = er.async_get(runtime.hass)
+        if entity_id := registry.async_get_entity_id(
+            "sensor", DOMAIN, f"location_{runtime.identity}_official_synop"
+        ):
+            if registry.async_get(entity_id).config_entry_id == runtime.entry.entry_id:
+                registry.async_remove(entity_id)
 
     @callback
     def add_products():

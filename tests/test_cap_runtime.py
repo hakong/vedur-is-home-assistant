@@ -20,6 +20,7 @@ try:
         RETIRE_SECONDS,
         CapCoordinator,
     )
+    from custom_components.vedur_is.cap_sensor import CapSensor
 except ModuleNotFoundError as err:
     if err.name not in {"homeassistant", "aiohttp"}:
         raise
@@ -142,7 +143,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.requests.append("redirect_target")
         return web.json_response([])
 
-    async def setup_cap(self, language="en"):
+    async def setup_cap(self, language="en", *, diagnostics=True):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
         )
@@ -150,12 +151,19 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         flow = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"next_step_id": "alerts"}
         )
-        result = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"language": language}
-        )
-        self.assertEqual(result["type"], "create_entry")
-        self.entry = result["result"]
-        await self.hass.async_block_till_done()
+        def sensor(entry, kind):
+            entity = CapSensor(entry, kind)
+            if diagnostics:
+                entity._attr_entity_registry_enabled_default = True
+            return entity
+
+        with patch("custom_components.vedur_is.cap_sensor.CapSensor", side_effect=sensor):
+            result = await self.hass.config_entries.flow.async_configure(
+                flow["flow_id"], {"language": language}
+            )
+            self.assertEqual(result["type"], "create_entry")
+            self.entry = result["result"]
+            await self.hass.async_block_till_done()
         self.coordinator = self.entry.runtime_data
         self.ids = {
             item.unique_id.removeprefix("cap_iceland_"): item.entity_id
@@ -169,6 +177,17 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     def state(self, kind):
         return self.hass.states.get(self.ids[kind])
+
+    async def test_diagnostics_are_disabled_for_new_alert_entries(self):
+        await self.setup_cap(diagnostics=False)
+        registry = er.async_get(self.hass)
+        for kind in ("feed_status", "last_success"):
+            self.assertEqual(
+                registry.async_get(self.ids[kind]).disabled_by,
+                er.RegistryEntryDisabler.INTEGRATION,
+            )
+            self.assertIsNone(self.state(kind))
+        self.assertEqual(self.state("active").state, "6")
 
     async def fetch(self):
         self.coordinator.gate.next_allowed = 0
@@ -245,6 +264,17 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             warning["parameter"], {"valueName": "Color", "value": "Yellow"}
         )
+        self.assertEqual(warning["color"], "yellow")
+        self.assertEqual(
+            warning["icon_url"], "https://cdn.vedur.is/cap/v1/icons/yellow_wind.png"
+        )
+        self.assertEqual(
+            self.state("upcoming").attributes["alert_highest_color"], "yellow"
+        )
+        self.assertEqual(
+            self.state("upcoming").attributes["alert_highest_severity"], "moderate"
+        )
+        self.assertIsNone(self.state("active").attributes["alert_highest_color"])
         self.assertEqual(
             warning["areas"][0]["areaDesc"],
             "Central highlands - Uninhabited part of Iceland",

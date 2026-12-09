@@ -6,11 +6,10 @@
 | Wind, gust, bearing | m/s, m/s, degrees | Official AWS |
 | Sea-level / station-level pressure | Separate hPa values | Official AWS |
 | Hourly rain | mm over one completed clock hour | Website detail; six verified readings |
-| Observed condition | Published weather code or clear sky from a fresh staffed report | Official SYNOP |
-| Forecast and fallback display icon | Original forecast valid time and provider icon | Website chart |
+| Forecast and display icon | Original forecast valid time and provider icon | Website chart |
 | Alert counts | Active and upcoming, countrywide | Official CAP |
 
-**Current weather icon:** Prefer a fresh staffed report where available. Otherwise show the nearest usable forecast icon within one hour of now. Report condition source and time. No matching icon means unknown; the measured-condition sensor does not take the forecast.
+**Current weather icon:** Use the selected forecast's usable icon closest to now, within one hour. Report its source and valid time. No matching icon means unknown. Staffed condition sensors were dropped from normal location setup: the reports are sparse, frequently unusable, and shouldn't be mistaken for current measurements.
 
 ## Freshness and Retention
 

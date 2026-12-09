@@ -5,7 +5,7 @@
       "user": {"title": "Add weather data", "menu_options": {"home_people": "Home and people", "place_location": "Home, person or device tracker", "place_station": "Weather stations", "search_place": "Search for a place", "pick_on_map": "Pick on a map", "alerts": "Iceland weather alerts"}},
       "feeds": {"title": "Individual data feeds", "menu_options": {"temperature": "Station observations", "rain": "Measured precipitation", "forecast": "Hourly forecast", "location": "Location forecasts and separate observation sensors", "present_weather": "Observed weather conditions"}},
       "home_people": {"title": "Home and people", "description": "Add weather for Home and for people already in Home Assistant. Existing weather entries are kept.", "data": {"home": "Home weather", "people": "Weather for all people"}},
-      "place_station": {"title": "Weather stations", "description": "Add all selected stations under one Vedur.is service. Nearby stations are sorted by distance. Not all stations report every value.", "data": {"station_ids": "Stations"}},
+      "place_station": {"title": "Weather stations", "description": "Add all selected stations under one Vedur.is service. Nearby stations are sorted by distance. Multiple IDs in one choice mean observations, forecasts or rain use different lookups at the same site.", "data": {"station_ids": "Stations"}},
       "search_place": {"title": "Search for a place", "description": "Search Icelandic place names using the Landmælingar Íslands IS 50V place-name dataset. The place name is sent only when you submit.", "data": {"query": "Place name"}},
       "search_result": {"title": "Choose a matching place", "data": {"place": "Place"}},
       "pick_on_map": {"title": "Pick a location on the map", "data": {"point": "Location"}},
@@ -28,7 +28,7 @@
       "step": {
         "user": {"title": "Add weather location", "menu_options": {"home_people": "Home and people", "place_location": "Home, person or device tracker", "place_station": "Weather stations", "search_place": "Search for a place", "pick_on_map": "Pick on a map"}},
         "home_people": {"title": "Home and people", "data": {"home": "Home weather", "people": "Weather for all people"}},
-        "place_station": {"title": "Weather stations", "description": "Nearby stations are sorted by distance. Not all stations report every value.", "data": {"station_ids": "Stations"}},
+        "place_station": {"title": "Weather stations", "description": "Nearby stations are sorted by distance. Multiple IDs in one choice mean observations, forecasts or rain use different lookups at the same site.", "data": {"station_ids": "Stations"}},
         "search_place": {"title": "Search for a place", "data": {"query": "Place name"}},
         "search_result": {"title": "Choose a matching place", "data": {"place": "Place"}},
         "pick_on_map": {"title": "Pick a location on the map", "data": {"point": "Location"}},

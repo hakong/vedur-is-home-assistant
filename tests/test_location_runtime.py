@@ -994,7 +994,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.requests[(OBSERVATIONS, 1470)], 1)
         self.assertFalse(self.requests[(OBSERVATIONS, 1)])
 
-    async def test_place_prefers_fresh_observed_condition_then_uses_forecast(self):
+    async def test_combined_site_has_searchable_ids_and_uses_forecast_condition(self):
         report_time = datetime.fromisoformat(SHOWERS["time"] + "+00:00")
         self.wall = report_time + timedelta(minutes=5)
         self.observations[1470][0]["time"] = self.wall.isoformat()
@@ -1008,22 +1008,44 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 for hour, row in enumerate(synthetic(hours=2)["today"])
             ]
         )
+        form = await self.start_public_flow("place_station")
+        selector = next(iter(form["data_schema"].schema.values()))
+        labels = {
+            option["value"]: option["label"] for option in selector.config["options"]
+        }
+        self.assertIn("Reykjavík (1 / 1470)", labels["1"])
+        self.assertNotIn("1470", labels)
         entry = await self.setup_place("place_station", station_id="1")
-        weather = self.entity(entry, f"{FORECASTS}_hourly")
-        self.assertEqual(weather.state, "rainy")
-        self.assertEqual(weather.attributes["condition_source"], SYNOP)
-        self.assertEqual(weather.attributes["condition_station_id"], 1)
-        self.assertEqual(weather.attributes["condition_time"], report_time.isoformat())
-        self.assertEqual((await self.get_forecasts(entry))[0]["condition"], "cloudy")
-
-        self.wall = report_time + timedelta(minutes=31)
-        await self.refresh(entry, SYNOP, 1)
         weather = self.entity(entry, f"{FORECASTS}_hourly")
         self.assertEqual(weather.state, "cloudy")
         self.assertEqual(weather.attributes["condition_source"], "vedur_is_forecast")
         self.assertEqual(weather.attributes["condition_station_id"], 1470)
         self.assertNotIn("condition_observation_time", weather.attributes)
         self.assertEqual(self.requests[FORECASTS, 1470], 1)
+        self.assertEqual(self.requests[SYNOP, 1], 0)
+        self.assertNotIn(SYNOP, entry.data["products"])
+        registry = er.async_get(self.hass)
+        old = registry.async_get_or_create(
+            "sensor",
+            "vedur_is",
+            "location_station_1_official_synop",
+            config_entry=entry,
+        )
+        self.hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                "products": {
+                    **entry.data["products"],
+                    SYNOP: [1, "Reykjavík", CATALOGUE[1]["lat"], CATALOGUE[1]["lon"]],
+                },
+            },
+        )
+        self.assertTrue(await self.hass.config_entries.async_reload(entry.entry_id))
+        await self.settle()
+        self.assertIsNone(registry.async_get(old.entity_id))
+        self.assertEqual(self.entity(entry, f"{FORECASTS}_hourly").state, "cloudy")
+        self.assertEqual(self.requests[SYNOP, 1], 0)
 
     def put(self, source, sid=1474, state="not_home", **attrs):
         lat, lon = CATALOGUE[sid]["lat"], CATALOGUE[sid]["lon"]

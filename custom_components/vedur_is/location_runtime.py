@@ -33,7 +33,6 @@ from .location import (
 )
 from .rain import RAIN
 from .stations import FORECAST_STATIONS, PILOT_STATIONS
-from .synop import SYNOP
 
 PRODUCTS = {OBSERVATIONS: PILOT_STATIONS, FORECASTS: FORECAST_STATIONS}
 OVERRIDES = {OBSERVATIONS: "observation_override", FORECASTS: "forecast_override"}
@@ -264,7 +263,16 @@ class LocationRuntime:
             # Existing fixed devices can start from saved station metadata.
             if owner := self.station_owner(self.fixed):
                 registry = dr.async_get(self.hass)
-                device = registry.async_get_device(identifiers={self.device_identifier})
+                device = next(
+                    (
+                        device
+                        for device in dr.async_entries_for_config_entry(
+                            registry, self.entry.entry_id
+                        )
+                        if self.device_identifier in device.identifiers
+                    ),
+                    None,
+                )
                 if device and device.manufacturer != owner:
                     registry.async_update_device(device.id, manufacturer=owner)
                     owner_updated = True
@@ -367,7 +375,7 @@ class LocationRuntime:
         if product == RAIN and self.moving_rain:
             return LIMIT_KM[OBSERVATIONS] + SAME_SITE_KM
         # Allow small differences in coordinates across directories for a fixed ID.
-        return 1.0 if product in {RAIN, SYNOP} else LIMIT_KM[product]
+        return 1.0 if product == RAIN else LIMIT_KM[product]
 
     @callback
     def _resolve(self, *, force=False):

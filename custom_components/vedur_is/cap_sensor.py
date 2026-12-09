@@ -4,6 +4,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
+from .cap import COLORS, SEVERITIES, highest_alert_value
 from .const import DOMAIN, WEBSITE_URL
 
 
@@ -33,6 +34,8 @@ class CapSensor(SensorEntity):
         elif kind == "last_success":
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        if kind in {"feed_status", "last_success"}:
+            self._attr_entity_registry_enabled_default = False
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
@@ -65,12 +68,17 @@ class CapSensor(SensorEntity):
     @property
     def extra_state_attributes(self):
         if self.kind in {"active", "upcoming"}:
+            alerts = self.coordinator.alerts[self.kind]
             return {
                 "coverage": "Iceland (not filtered to your location)",
                 "source_product": "imo_cap_met",
                 "data_status": self.coordinator.status,
                 "last_successful_response": self.coordinator.last_success,
-                "alerts": self.coordinator.alerts[self.kind],
+                "alerts": alerts,
+                "alert_highest_color": highest_alert_value(alerts, "color", COLORS),
+                "alert_highest_severity": highest_alert_value(
+                    alerts, "severity", SEVERITIES
+                ),
             }
         if self.kind == "feed_status":
             return {

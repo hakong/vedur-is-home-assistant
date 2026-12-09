@@ -20,12 +20,14 @@ One **Vedur.is Weather** service contains the selected locations. Use **Add loca
 | Item | What it means |
 | --- | --- |
 | Temperature, wind, humidity and pressure | Official measurements from one station, never filled from a forecast. A fixed site does not borrow measurements from a neighboring site. |
-| Current icon | Fresh staffed report when available; otherwise the nearest usable forecast icon within one hour. Source and time are visible. No suitable icon means **Unknown**. **Next hourly forecast condition** is separate and shows the first upcoming point. |
+| Current icon | The selected forecast's usable icon closest to now, within one hour. Source and time are visible. No suitable icon means **Unknown**. **Next hourly forecast condition** is separate and shows the first upcoming point. |
 | Hourly precipitation | Measured **mm for a completed clock hour**. Missing intervals are not zero. This is not a live rain rate or running total. |
 | Forecast | **Hourly** shows original Vedur timestamps, including 3- and 6-hour steps. Use `datetime` in automations. Only verified one-hour forecast rain amounts are returned; no daily or twice-daily summaries. |
 | History | Fixed numeric measurements support long-term statistics. Moving measurements and individual rain amounts do not. |
 
 Home, people and trackers can use different nearby stations for measurements and forecasts. The weather entity identifies both. Observations keep their original times: 30-minute expiry by default, up to 70 minutes for a verified slower cadence.
+
+Multiple IDs in one station choice mean the site uses different lookups. For example, **Reykjavík (1 / 1470)** uses automatic measurements from 1470 and the website's route 1 for rain and forecast discovery. It does not combine numeric readings from different instruments.
 
 - **One-off forecast:** call `vedur_is.get_forecast_for_location` with `latitude` and `longitude`. No entity is created.
 - **Debug missing data:** use **Download diagnostics** or the weather entity's `hourly_precipitation_details`. Diagnostics omit tracker IDs and coordinates.

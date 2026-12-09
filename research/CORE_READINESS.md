@@ -28,6 +28,6 @@ At 1474, request 3292 (02:19 UTC) supplied a revision; 6591 (06:34) returned unc
 
 ## SYNOP Observed Conditions
 
-Use the original staffed report time. A website row repeated Reykjavík's 06:00 icon at 07:00. Explicit SYNOP weather codes and zero cloud cover can establish conditions; the station's coordinates and observation time distinguish sunny from clear night. Missing reports are not inferred from temperature or wind.
+**Historical validation:** A website row repeated Reykjavík's 06:00 staffed icon at 07:00. SYNOP's original report time avoided that error, but the report was still sparse: on Dec 7 only three of eight Reykjavík reports had supported conditions.
 
-For the weather display only, a nearby-in-time forecast icon can fill the gap **with its source and time visible**. See [condition sources](HA_PRESENTATION.md).
+Normal locations now skip staffed conditions and show the [near-term forecast icon](HA_PRESENTATION.md) with its source and valid time. Current measurements are still separate.

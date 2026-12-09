@@ -15,21 +15,18 @@ from .forecast import CONDITIONS as FORECAST_CONDITIONS
 from .location import FORECASTS, OBSERVATIONS
 from .rain import RAIN
 from .sensor import ATTRIBUTION, PERIODS, VALUE_TYPES, quality_attributes
-from .synop import CONDITIONS, SYNOP, observed_condition
 from .temperature import FIELDS
 from .weather import StationForecast
 
 
 def device_info(location):
-    info = DeviceInfo(
+    return DeviceInfo(
         identifiers={location.device_identifier},
         name=location.settings.title,
         entry_type=DeviceEntryType.SERVICE,
         model="Weather station" if location.fixed else "Location weather",
+        manufacturer=location.station_owner(location.fixed) if location.fixed else None,
     )
-    if location.fixed and (owner := location.station_owner(location.fixed)):
-        info["manufacturer"] = owner
-    return info
 
 
 class LocationObservation(SensorEntity):
@@ -209,7 +206,7 @@ class PlaceWeather(LocationForecast):
     """Present measured current weather and independent model forecasts."""
 
     _attr_name = None
-    _attr_attribution = f"{ATTRIBUTION} The condition may come from a forecast."
+    _attr_attribution = f"{ATTRIBUTION} The condition comes from a forecast."
 
     def _sample(self, field):
         if c := self.location.coordinator(OBSERVATIONS):
@@ -225,7 +222,7 @@ class PlaceWeather(LocationForecast):
     def available(self):
         return any(
             self.location.coordinator(product) is not None
-            for product in (OBSERVATIONS, FORECASTS, SYNOP)
+            for product in (OBSERVATIONS, FORECASTS)
             if product in self.location.products
         )
 
@@ -262,18 +259,6 @@ class PlaceWeather(LocationForecast):
     @property
     def wind_bearing(self):
         return self._value("wind_direction")
-
-    def _condition(self):
-        if SYNOP in self.location.products and (c := self.location.coordinator(SYNOP)):
-            sample = c.state.sample
-            time = sample.time.isoformat()
-            return observed_condition(sample), {
-                "condition_source": SYNOP,
-                "condition_station_id": c.station_id,
-                "condition_time": time,
-                "condition_observation_time": time,
-            }
-        return super()._condition()
 
     @property
     def extra_state_attributes(self):
@@ -317,7 +302,7 @@ class PlaceWeather(LocationForecast):
 
 
 class PlaceProductSensor(SensorEntity):
-    """Measured precipitation or reported condition at a fixed station."""
+    """Measured precipitation or the next forecast condition."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -336,14 +321,10 @@ class PlaceProductSensor(SensorEntity):
                 UnitOfPrecipitationDepth.MILLIMETERS
             )
             self._attr_suggested_display_precision = 1
-        elif product == FORECASTS:
+        else:
             self._attr_translation_key = "next_forecast_condition"
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = sorted(set(FORECAST_CONDITIONS.values()))
-        else:
-            self._attr_translation_key = "present_weather"
-            self._attr_device_class = SensorDeviceClass.ENUM
-            self._attr_options = sorted({*CONDITIONS.values(), "sunny", "clear-night"})
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
@@ -359,8 +340,7 @@ class PlaceProductSensor(SensorEntity):
             if self.product == FORECASTS:
                 points = c.view.points
                 return points[0].condition.value if points else None
-            sample = c.state.sample
-            return sample.value if self.product == RAIN else observed_condition(sample)
+            return c.state.sample.value
         return None
 
     @property
@@ -369,16 +349,11 @@ class PlaceProductSensor(SensorEntity):
         if self.product == RAIN:
             return {**attrs, **self.location.rain_attributes()}
         if c := self.location.coordinator(self.product):
-            if self.product == FORECASTS:
-                if points := c.view.points:
-                    point = points[0]
-                    attrs.update(
-                        forecast_time=point.time.isoformat(),
-                        source_icon=point.condition.raw,
-                        data_status=c.view.status,
-                    )
-                return attrs
-            sample = c.state.sample
-            attrs.update(data_status=c.status, **dict(sample.source_context))
-            attrs["observation_time"] = sample.time.isoformat()
+            if points := c.view.points:
+                point = points[0]
+                attrs.update(
+                    forecast_time=point.time.isoformat(),
+                    source_icon=point.condition.raw,
+                    data_status=c.view.status,
+                )
         return attrs

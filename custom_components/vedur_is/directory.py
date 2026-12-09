@@ -12,7 +12,7 @@ from .synop import SYNOP
 MAP_URL = f"{WEBSITE_URL}/api/map"
 BOUNDS = {"x1": -25, "x2": -12, "y1": 62, "y2": 68, "zoom": 18}
 SAME_SITE_KM = 0.1
-FIXED_PRODUCTS = (OBSERVATIONS, FORECASTS, RAIN, SYNOP)
+FIXED_PRODUCTS = (OBSERVATIONS, FORECASTS, RAIN)
 
 
 def same_site(first, second):
@@ -89,10 +89,17 @@ def encode_fixed_products(rows):
 
 def decode_fixed_products(data):
     """Read saved lookup metadata, not saved weather values."""
-    if not isinstance(data, dict) or not data or data.keys() - set(FIXED_PRODUCTS):
+    if (
+        not isinstance(data, dict)
+        or not data
+        or data.keys() - {*FIXED_PRODUCTS, SYNOP}
+    ):
         raise ValueError("Invalid product catalogue")
     result = {product: [] for product in FIXED_PRODUCTS}
     for product, row in data.items():
+        if product == SYNOP:
+            # Older places may have saved a staffed condition lookup alongside AWS.
+            continue
         if not isinstance(row, list) or len(row) != 4:
             raise ValueError("Invalid saved station")
         sid, name, lat, lon = row
@@ -200,7 +207,7 @@ class StationDirectory:
         )
         failed = set()
         if isinstance(results[0], ApiError):
-            failed.update((OBSERVATIONS, SYNOP))
+            failed.add(OBSERVATIONS)
         if isinstance(results[1], ApiError):
             failed.add(FORECASTS)
         if rain and isinstance(results[2], ApiError):
@@ -214,16 +221,6 @@ class StationDirectory:
             },
             FORECASTS: forecast,
         }
-        if fixed:
-            rows.update(
-                {
-                    SYNOP: {
-                        sid: (names.get((kind, sid), str(sid)), coords)
-                        for (kind, sid), coords in official.items()
-                        if kind == "sk"
-                    },
-                }
-            )
         if rain:
             rows[RAIN] = rain[0]
         return {

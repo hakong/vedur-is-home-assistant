@@ -1,6 +1,6 @@
 # Rebuild milestones
 
-**Next gate:** compare the 11-station production trial on December 11. No public release yet. [Plan](BUILD_PLAN.md) · [Trial](research/PARALLEL_TRIAL.md#december-4-to-11-station-comparison)
+**Next gate:** compare the 11-station production trial on December 11. The rewrite is available as an opt-in pre-release, not a stable update. [Plan](BUILD_PLAN.md) · [Trial](research/PARALLEL_TRIAL.md#december-4-to-11-station-comparison)
 
 | # | Milestone | Status / evidence |
 | --- | --- | --- |
