@@ -36,4 +36,15 @@ Dec 9 check of the Nov 22 onward collector archive. Counts below use distinct so
 
 **Same hour, direct comparison:** Dec 7 at 22:00 UTC, the [airport reply](https://www.vedur.is/api/observations/detailsByHour/?stationId=1477&hour=2026-12-07T22:00:00) held six rows with `precipitation: 0, accumulatedPrecipitation: null`. [Route 1](https://www.vedur.is/api/observations/detailsByHour/?stationId=1&hour=2026-12-07T22:00:00) also held six zeros, but each row identified 1470 and carried `accumulatedPrecipitation: 22.7`. The official AWS history that day had a raw gauge value in **0/144** airport rows and **144/144** Met Office rows.
 
-Six zeros can mean different things. The next check is to test whether a numeric counter or another capability signal distinguishes genuine dry hours across stations. Do not use the counter as the hour's rainfall or change rain acceptance based on these two sites alone.
+## Gauge Evidence Across Stations
+
+Replay through Dec 10, 13:43 UTC: **10,437 distinct hours across 29 instruments**, using the first six-row reply within 90 minutes of the hour ending. Match website detail by returned instrument ID and compare the same hour in the published table.
+
+| Check | Result |
+| --- | --- |
+| Six zero amounts, no numeric website counter in any row | **5,530** hours. Of those, **4,756** had an explicit null in the captured website table. None matched a numeric table zero. |
+| Preservation check | All **3,278** zero hours corroborated by the website table and all **1,628** positive detail hours had at least one numeric website counter. A counter value of zero counts as numeric. |
+| Can official `r_raw` validate a website zero? | Not by itself. Lónakvísl (6459), Dec 9 at 08:00: official `r_raw: 845.0` was present in all six readings. Website detail had six zeros with no counters, and the table was null (requests 386171, 386257, 408985). |
+| Does a numeric website counter prove the hour is dry? | No. Búrfell (6430), Dec 10 at 02:00 had six zeros and numeric counters while the captured table was null (404006, 414909). The table can withhold an amount even with counter evidence. |
+
+**Proposed #16 fix:** For a complete-looking all-zero hour, require at least one numeric `accumulatedPrecipitation` in that same detail reply; otherwise withhold the value. Keep summing only the `precipitation` amounts. This rejects the observed placeholder pattern, not every possible gauge fault. Leave official `r_raw` as corroboration, not a runtime requirement or a source of amounts.
