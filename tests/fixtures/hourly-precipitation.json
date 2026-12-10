@@ -1,6 +1,6 @@
 {
   "source": "https://www.vedur.is/api/observations/detailsByHour/",
-  "archive": "campaign-2026-11-22, original station/time/precipitation fields only",
+  "archive": "campaign-2026-11-22, selected original station/time/rain fields",
   "reykjavik": {
     "request_id": 14961,
     "sha256": "f7f4357849cb499922167c7ca5bb067c158aa3515d3f27da44b09996f31fb45f",
@@ -39,12 +39,26 @@
     "end": "2026-11-25T23:00:00",
     "amount": 0,
     "body": [
-      {"station": 1474, "observationTime": "2026-11-25T23:00:00", "precipitation": 0},
-      {"station": 1474, "observationTime": "2026-11-25T22:50:00", "precipitation": 0},
-      {"station": 1474, "observationTime": "2026-11-25T22:40:00", "precipitation": 0},
-      {"station": 1474, "observationTime": "2026-11-25T22:30:00", "precipitation": 0},
-      {"station": 1474, "observationTime": "2026-11-25T22:20:00", "precipitation": 0},
-      {"station": 1474, "observationTime": "2026-11-25T22:10:00", "precipitation": 0}
+      {"station": 1474, "observationTime": "2026-11-25T23:00:00", "precipitation": 0, "accumulatedPrecipitation": 479.6},
+      {"station": 1474, "observationTime": "2026-11-25T22:50:00", "precipitation": 0, "accumulatedPrecipitation": 479.6},
+      {"station": 1474, "observationTime": "2026-11-25T22:40:00", "precipitation": 0, "accumulatedPrecipitation": 479.6},
+      {"station": 1474, "observationTime": "2026-11-25T22:30:00", "precipitation": 0, "accumulatedPrecipitation": 479.6},
+      {"station": 1474, "observationTime": "2026-11-25T22:20:00", "precipitation": 0, "accumulatedPrecipitation": 479.6},
+      {"station": 1474, "observationTime": "2026-11-25T22:10:00", "precipitation": 0, "accumulatedPrecipitation": 479.6}
+    ]
+  },
+  "unverified_zero": {
+    "request_id": 11152,
+    "sha256": "ccd621636623e064aa635ca077d43bff1eddbf3d3ead84212ce679675852bcdf",
+    "station": 31475,
+    "end": "2026-11-23T12:00:00",
+    "body": [
+      {"station": 31475, "observationTime": "2026-11-23T12:00:00", "precipitation": 0, "accumulatedPrecipitation": null},
+      {"station": 31475, "observationTime": "2026-11-23T11:50:00", "precipitation": 0, "accumulatedPrecipitation": null},
+      {"station": 31475, "observationTime": "2026-11-23T11:40:00", "precipitation": 0, "accumulatedPrecipitation": null},
+      {"station": 31475, "observationTime": "2026-11-23T11:30:00", "precipitation": 0, "accumulatedPrecipitation": null},
+      {"station": 31475, "observationTime": "2026-11-23T11:20:00", "precipitation": 0, "accumulatedPrecipitation": null},
+      {"station": 31475, "observationTime": "2026-11-23T11:10:00", "precipitation": 0, "accumulatedPrecipitation": null}
     ]
   },
   "partial": {

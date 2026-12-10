@@ -69,6 +69,20 @@ def parse_precipitation(payload, end):
     amount = float(sum(Decimal(str(value)) for value in amounts.values()))
     if not numeric(amount):
         raise InvalidResponse("invalid_precipitation")
+    # The website can fill an unmeasured hour with six zero amounts.
+    if amount == 0 and not any(
+        numeric(counter := row.get("accumulatedPrecipitation")) and counter >= 0
+        for row in rows.values()
+    ):
+        return Reading(
+            end,
+            None,
+            "null",
+            source_context=(
+                ("measurement_station_id", source_id),
+                ("reason", "zero_without_gauge_counter"),
+            ),
+        )
     return Reading(
         end, amount, "value", source_context=(("measurement_station_id", source_id),)
     )

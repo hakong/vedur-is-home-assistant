@@ -54,6 +54,7 @@ class RainParserTests(unittest.TestCase):
         for case, result, expected in (
             ("wet", "value", 1.1),
             ("dry", "value", 0),
+            ("unverified_zero", "null", None),
             ("partial", "missing_field", None),
         ):
             with self.subTest(case=case):
@@ -61,6 +62,19 @@ class RainParserTests(unittest.TestCase):
                 reading = parse_precipitation(example["body"], stamp(example["end"]))
                 self.assertEqual(reading.time, stamp(example["end"]))
                 self.assertEqual((reading.result, reading.value), (result, expected))
+
+    def test_zero_needs_one_finite_nonnegative_counter_in_the_hour(self):
+        example = CAPTURE["unverified_zero"]
+        rows = deepcopy(example["body"])
+        end = stamp(example["end"])
+        rows[0].pop("accumulatedPrecipitation")
+        self.assertIsNone(parse_precipitation(rows, end).value)
+        for bad in (True, "0", -1, float("nan"), float("inf")):
+            with self.subTest(counter=bad):
+                rows[0]["accumulatedPrecipitation"] = bad
+                self.assertIsNone(parse_precipitation(rows, end).value)
+        rows[0]["accumulatedPrecipitation"] = 0
+        self.assertEqual(parse_precipitation(rows, end).value, 0)
 
     def test_null_missing_and_empty_are_not_dry(self):
         rows = deepcopy(CAPTURE["dry"]["body"])
@@ -293,6 +307,24 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.value.state, "unavailable")
         self.assertEqual(self.diagnostic.state, "missing")
         self.assertEqual(self.diagnostic.attributes["latest_result"], "omitted")
+
+    async def test_zero_without_gauge_is_unavailable_then_recovers_on_retry(self):
+        dry = shift(CAPTURE["dry"]["body"], -5)
+        self.body = [dict(row, accumulatedPrecipitation=None) for row in dry]
+        await self.setup_entry()
+        self.assertEqual(self.value.state, "unavailable")
+        self.assertEqual(self.diagnostic.state, "missing")
+        self.assertEqual(
+            self.diagnostic.attributes["partial_coverage"]["reason"],
+            "zero_without_gauge_counter",
+        )
+        self.advance(15)
+        self.body = dry
+        await self.coordinator.async_refresh()
+        self.assertEqual(self.requests, [self.requests[0]] * 2)
+        self.assertEqual(float(self.value.state), 0)
+        self.assertEqual(self.value.attributes["period_end"], WET_END.isoformat())
+        self.assertIsNone(self.diagnostic.attributes["partial_coverage"])
 
     async def test_partial_hour_recovers_on_last_bounded_retry(self):
         self.body = CAPTURE["wet"]["body"][:-1]
