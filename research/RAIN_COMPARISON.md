@@ -48,3 +48,16 @@ Replay through Dec 10, 13:43 UTC: **10,437 distinct hours across 29 instruments*
 | Does a numeric website counter prove the hour is dry? | No. Búrfell (6430), Dec 10 at 02:00 had six zeros and numeric counters while the captured table was null (404006, 414909). The table can withhold an amount even with counter evidence. |
 
 **#16 fix:** For a complete-looking all-zero hour, require at least one finite, nonnegative `accumulatedPrecipitation` in that same detail reply; otherwise withhold the value and report `zero_without_gauge_counter` in diagnostics. Keep summing only the `precipitation` amounts. This rejects the observed placeholder pattern, not every possible gauge fault. Official `r_raw` is not a runtime requirement or a source of amounts.
+
+## Official Hourly Rain Follow-Up
+
+Dec 11 check: the documented [AWS hourly endpoint](https://api.vedur.is/weather/openapi.json) now returned usable amounts in both history and recent live captures. This was not true throughout the earlier live archive.
+
+| Evidence | Result |
+| --- | --- |
+| Dec 7–9 history, the nine stations in [the issue follow-up](https://github.com/hakong/vedur-is-home-assistant/issues/16#issuecomment-7555542330) | All **648** hourly `r` values had six measurements and matched the six official ten-minute amounts; **34** hours were wet. Airport 1477 still had null hourly rain in all 72 control hours. |
+| Live archive at Gjögur 2693 and Sandbúðir 6975 | First numeric complete hours appeared on Dec 11. All **13** observed complete totals were first seen **8–19 minutes after hour end**, with no change while that complete hour was still returned by `latest`. There are gaps; this is not continuous coverage. |
+| Fast-reporting controls 1470 and 1474 | A future-labelled hour could carry a numeric amount with only one measurement; an incomplete numeric amount also appeared after the hour ended. Require both the exact ended hour and count six. |
+| Gjögur, Dec 11 at 22:00 UTC | Official total **0.2 mm**, count six. Its 21:10 row was 0.2 mm. The website omitted 21:10 and said 0.1 mm at 21:30, when the official row said zero. Combining the feeds would yield 0.3 mm. |
+
+**Proposed:** try official `r` for complete, exact hours as one whole-hour source. Use the official history endpoint if `latest` has already advanced to the next hour. Preserve a separately verified website amount when the official source is unavailable; never splice rows or difference counters. Validate live coverage before making the official source the general default. No runtime change yet.
