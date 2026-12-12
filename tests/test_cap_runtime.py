@@ -2,10 +2,11 @@
 
 import asyncio
 import json
+import shutil
 import tempfile
 import unittest
 from copy import deepcopy
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,14 +14,19 @@ try:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
+    from homeassistant.data_entry_flow import InvalidData
+    from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
+    from homeassistant.setup import async_setup_component
 
     from custom_components.vedur_is.cap import InvalidCap, identity, parse_message
     from custom_components.vedur_is.cap_coordinator import (
         RETIRE_SECONDS,
         CapCoordinator,
     )
+    from custom_components.vedur_is.cap_location import MAX_POSITION_AGE, local_alerts
     from custom_components.vedur_is.cap_sensor import CapSensor
+    from custom_components.vedur_is.location import Coordinates
 except ModuleNotFoundError as err:
     if err.name not in {"homeassistant", "aiohttp"}:
         raise
@@ -143,7 +149,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.requests.append("redirect_target")
         return web.json_response([])
 
-    async def setup_cap(self, language="en", *, diagnostics=True):
+    async def setup_cap(self, language="en", *, diagnostics=True, person=None):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
         )
@@ -158,8 +164,11 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
             return entity
 
         with patch("custom_components.vedur_is.cap_sensor.CapSensor", side_effect=sensor):
+            user_input = {"language": language}
+            if person:
+                user_input["alert_person"] = person
             result = await self.hass.config_entries.flow.async_configure(
-                flow["flow_id"], {"language": language}
+                flow["flow_id"], user_input
             )
             self.assertEqual(result["type"], "create_entry")
             self.entry = result["result"]
@@ -172,7 +181,9 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
             )
         }
         self.assertEqual(
-            set(self.ids), {"active", "upcoming", "feed_status", "last_success"}
+            set(self.ids),
+            {"active", "upcoming", "feed_status", "last_success"}
+            | ({"local"} if person else set()),
         )
 
     def state(self, kind):
@@ -198,6 +209,185 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.index = [ref(payload) for payload in payloads]
         for payload in payloads:
             self.bodies[payload["alert"]["identifier"]] = payload
+
+    def position(self, entity_id, lat, lon, *, age=0, **attrs):
+        self.hass.states.async_set(
+            entity_id,
+            "not_home",
+            {"latitude": lat, "longitude": lon, **attrs},
+            timestamp=self.wall - age,
+        )
+
+    async def test_local_alerts_follow_a_person_through_archived_warning_areas(self):
+        self.position("person.traveller", 66.07, -23.13)
+        await self.setup_cap(person="person.traveller")
+        requests = list(self.requests)
+        local = self.state("local")
+        self.assertEqual(local.state, "1")
+        self.assertEqual(local.attributes["alerts"][0]["area_names"], ["Westfjords"])
+        self.assertEqual(local.attributes["alerts"][0]["phase"], "active")
+        self.assertNotIn("latitude", local.attributes)
+        self.assertNotIn("longitude", local.attributes)
+
+        self.position("person.traveller", 64.15, -21.95)
+        await self.hass.async_block_till_done()
+        local = self.state("local")
+        self.assertEqual(local.state, "1")
+        self.assertEqual(
+            local.attributes["alerts"][0]["area_names"], ["Faxafloi - Southwest Iceland"]
+        )
+        self.position("person.traveller", 48.85, 2.35)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.state("local").state, "0")
+        self.assertEqual(self.state("active").state, "6")
+        self.assertEqual(self.requests, requests)
+
+    async def test_local_alerts_distinguish_missing_position_boundary_and_failed_feed(self):
+        warning = synthetic()
+        for info in warning["alert"]["info"]:
+            info["area"] = {"areaDesc": "No polygon"}
+        self.install(warning, CAPTURE["messages"][0]["body"])
+        self.position("person.traveller", 66.07, -23.13, source="device_tracker.phone")
+        await self.setup_cap(person="person.traveller")
+        self.assertEqual(self.state("local").state, "unknown")
+        self.assertEqual(self.state("local").attributes["location_status"], "missing")
+
+        self.position("device_tracker.phone", 66.07, -23.13, age=MAX_POSITION_AGE + 1)
+        self.coordinator._publish()
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.state("local").attributes["location_status"], "stale")
+
+        self.position("device_tracker.phone", 66.07, -23.13)
+        self.coordinator._publish()
+        await self.hass.async_block_till_done()
+        local = self.state("local")
+        self.assertEqual(local.state, "unknown")
+        self.assertEqual(local.attributes["unresolved_coverage_count"], 1)
+        self.assertEqual(len(local.attributes["alerts"]), 1)
+
+        self.index_status = 503
+        await self.fetch()
+        self.assertEqual(self.state("local").state, "unavailable")
+        self.assertFalse(self.state("local").attributes.get("alerts"))
+
+    async def test_existing_national_service_can_enable_and_remove_person_alerts(self):
+        await self.setup_cap()
+        self.position("person.traveller", 66.07, -23.13)
+        registry = er.async_get(self.hass)
+
+        async def configure(user_input):
+            flow = await self.hass.config_entries.flow.async_init(
+                "vedur_is",
+                context={"source": "reconfigure", "entry_id": self.entry.entry_id},
+            )
+            self.assertEqual(flow["step_id"], "reconfigure_alerts")
+            result = await self.hass.config_entries.flow.async_configure(
+                flow["flow_id"], user_input
+            )
+            await self.hass.async_block_till_done()
+            return result
+
+        with self.assertRaises(InvalidData):
+            await configure({"language": "en", "alert_person": "device_tracker.bad"})
+        update = await configure({"language": "en", "alert_person": "person.traveller"})
+        self.assertEqual(update["reason"], "reconfigure_successful")
+        await self.hass.async_block_till_done()
+        self.coordinator = self.entry.runtime_data
+        await self.fetch()
+        local_id = registry.async_get_entity_id(
+            "sensor", "vedur_is", "cap_iceland_local"
+        )
+        self.assertEqual(self.hass.states.get(local_id).state, "1")
+        update = await configure({"language": "en"})
+        self.assertEqual(update["reason"], "reconfigure_successful")
+        self.assertIsNone(registry.async_get(local_id))
+        self.assertIsNone(self.hass.states.get(local_id))
+        self.coordinator = self.entry.runtime_data
+        await self.fetch()
+        self.assertEqual(self.state("active").state, "6")
+
+    async def test_local_alert_blueprint_notifies_on_entry_new_warning_and_upgrade(self):
+        blueprint_path = "vedur_is/notify_local_alerts.yaml"
+        blueprint = Path(self.temp.name, "blueprints", "automation", blueprint_path)
+        blueprint.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / "blueprints" / "automation" / blueprint_path, blueprint)
+
+        first = synthetic(ident="first")
+        now = datetime.fromtimestamp(self.wall, UTC)
+        for info in first["alert"]["info"]:
+            info["onset"] = (now + timedelta(minutes=1)).isoformat()
+        self.install(first)
+        self.position("person.traveller", 48.85, 2.35)
+        await self.setup_cap(person="person.traveller")
+        device = dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id, identifiers={("mobile_app", "phone")}
+        )
+        notifications = []
+
+        async def notify(call):
+            notifications.append(call.data["message"])
+
+        self.hass.services.async_register("notify", "local_alert_phone", notify)
+        config = {
+            "automation": [
+                {
+                    "id": "local_alert_notifications",
+                    "alias": "Local alert notifications",
+                    "use_blueprint": {
+                        "path": blueprint_path,
+                        "input": {
+                            "alerts_sensor": self.ids["local"],
+                            "phone": device.id,
+                        },
+                    },
+                }
+            ]
+        }
+        Path(self.temp.name, "configuration.yaml").write_text(json.dumps(config))
+        self.assertTrue(await async_setup_component(self.hass, "automation", config))
+        await self.hass.async_start()
+        await self.hass.services.async_call("automation", "reload", blocking=True)
+        await self.hass.async_block_till_done()
+        automation = self.hass.states.get("automation.local_alert_notifications")
+        self.assertIsNotNone(automation, self.hass.states.async_entity_ids("automation"))
+        self.assertEqual(automation.state, "on", automation.attributes)
+
+        mobile = "homeassistant.components.mobile_app.device_action"
+        with (
+            patch(f"{mobile}.webhook_id_from_device_id", return_value="phone"),
+            patch(f"{mobile}.get_notify_service", return_value="local_alert_phone"),
+        ):
+            self.position("person.traveller", 66.07, -23.13)
+            await self.hass.async_block_till_done()
+            self.assertEqual(self.state("local").state, "1")
+            self.assertEqual(notifications, ["North snowstorm"])
+
+            self.wall += 61
+            self.coordinator._publish()
+            await self.hass.async_block_till_done()
+            self.assertEqual(notifications, ["North snowstorm"])
+
+            second = synthetic(ident="second")
+            for info in second["alert"]["info"]:
+                info["headline"] = "Another warning"
+            self.install(first, second)
+            await self.fetch()
+            self.assertEqual(notifications, ["North snowstorm", "Another warning"])
+
+            update = synthetic("Update", ident="first-update", references=[ref(first)])
+            update["alert"]["sent"] = (now - timedelta(minutes=1)).isoformat()
+            self.install(update, second)
+            await self.fetch()
+            self.assertEqual(len(notifications), 2)
+
+            upgraded = synthetic("Update", ident="upgraded", references=[ref(update)])
+            upgraded["alert"]["sent"] = now.isoformat()
+            for info in upgraded["alert"]["info"]:
+                info.update(severity="Extreme", headline="Upgraded warning")
+            self.install(upgraded, second)
+            await self.fetch()
+            self.assertEqual(notifications[-1], "Upgraded warning")
+            self.assertEqual(len(notifications), 3)
 
     async def test_live_capture_to_ha_counts_and_original_fields(self):
         await self.setup_cap()
@@ -676,6 +866,33 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
 class CapContractTests(unittest.TestCase):
+    def test_area_matching_includes_edges_and_distinguishes_unknown_coverage(self):
+        origin = Coordinates(64, -21)
+
+        def result(**area):
+            alerts = {
+                "active": [
+                    {
+                        "sender": "imo",
+                        "identifier": "a",
+                        "sent": "t",
+                        "areas": [{"areaDesc": "Area", **area}],
+                    }
+                ],
+                "upcoming": [],
+            }
+            matches, unresolved = local_alerts(alerts, origin, {})
+            return len(matches), unresolved
+
+        self.assertEqual(result(polygon="64,-21 65,-21 65,-22 64,-21"), (1, 0))
+        self.assertEqual(result(polygon="65,-21 66,-21 66,-22 65,-21"), (0, 0))
+        self.assertEqual(result(polygon="64,-21 65,-21 65,-22"), (0, 1))
+        self.assertEqual(result(polygon="64,-21 65,-21 66,-21 64,-21"), (0, 1))
+        self.assertEqual(result(circle=["65,-21 1", "64.05,-21 10"]), (1, 0))
+        self.assertEqual(result(circle="64,-21 nan"), (0, 1))
+        self.assertEqual(result(circle="64,-21 10", altitude="1000"), (0, 1))
+        self.assertEqual(result(geocode=[{"value": "0"}]), (0, 1))
+
     def test_identity_and_invalid_dates_fail_closed(self):
         good = synthetic()
         for field, value in (

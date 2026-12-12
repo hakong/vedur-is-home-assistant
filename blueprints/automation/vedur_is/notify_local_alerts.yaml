@@ -1,0 +1,51 @@
+blueprint:
+  name: Icelandic Met Office local weather alerts
+  description: Send a Companion App notification when a local warning appears or becomes more severe.
+  domain: automation
+  homeassistant:
+    min_version: 2026.10.0
+  input:
+    alerts_sensor:
+      name: Local alerts sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: vedur_is
+    phone:
+      name: Phone to notify
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+triggers:
+  - trigger: state
+    entity_id: !input alerts_sensor
+    attribute: alerts
+actions:
+  - variables:
+      previous_alerts: "{{ trigger.from_state.attributes.get('alerts', []) if trigger.from_state else [] }}"
+      matching_alerts: "{{ trigger.to_state.attributes.get('alerts', []) if trigger.to_state else [] }}"
+  - repeat:
+      for_each: "{{ matching_alerts }}"
+      sequence:
+        - if:
+            - condition: template
+              value_template: >-
+                {% set alert = repeat.item %}
+                {% set past = namespace(level=-1) %}
+                {% for previous in previous_alerts %}
+                  {% if previous.alert_id == alert.alert_id or previous.alert_id in alert.replaces %}
+                    {% set past.level = [past.level, previous.warning_level] | max %}
+                  {% endif %}
+                {% endfor %}
+                {{ alert.warning_level > past.level }}
+          then:
+            - device_id: !input phone
+              domain: mobile_app
+              type: notify
+              title: Icelandic Met Office weather warning
+              message: "{{ repeat.item.get('headline') or repeat.item.get('event') or 'A weather warning applies at your location.' }}"
+              data:
+                url: https://www.vedur.is/en/vidvaranir/
+mode: queued

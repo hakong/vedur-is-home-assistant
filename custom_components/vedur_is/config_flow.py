@@ -19,6 +19,7 @@ from homeassistant.helpers.selector import (
 
 from . import station_runtime
 from .api import ApiError, OfficialApi
+from .cap_location import ALERT_PERSON
 from .const import DOMAIN, LOCATION_SUBENTRY, WEATHER_GROUP_ID
 from .directory import encode_fixed_products, fixed_products, fixed_sites
 from .location import LIMIT_KM, coordinates, distance_km
@@ -561,15 +562,38 @@ class WeatherFlow:
     async def async_step_alerts(self, user_input=None):
         await self.async_set_unique_id("cap_pilot_iceland")
         self._abort_if_unique_id_configured()
+        return self._alerts_form("alerts", user_input)
+
+    def _alerts_form(self, step, user_input, entry=None):
+        values = {**entry.data, **entry.options} if entry else {"language": "en"}
         if user_input is not None:
+            person = user_input.get(ALERT_PERSON)
+            data = {"cap_pilot": 1, "language": user_input["language"]}
+            options = {ALERT_PERSON: person} if person else {}
+            if entry is not None:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data=data,
+                    options=options,
+                    reload_even_if_entry_is_unchanged=False,
+                )
             return self.async_create_entry(
-                title="Iceland weather alerts",
-                data={"cap_pilot": 1, "language": user_input["language"]},
+                title="Iceland weather alerts", data=data, options=options
             )
         return self.async_show_form(
-            step_id="alerts",
-            data_schema=vol.Schema(
-                {vol.Required("language", default="en"): vol.In(["en", "is"])}
+            step_id=step,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Required("language", default=values["language"]): vol.In(
+                            ["en", "is"]
+                        ),
+                        vol.Optional(ALERT_PERSON): EntitySelector(
+                            EntitySelectorConfig(domain="person")
+                        ),
+                    }
+                ),
+                values,
             ),
         )
 
@@ -684,8 +708,14 @@ class ConfigFlow(WeatherFlow, config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reconfigure(self, user_input=None):
-        return await self._reconfigure_location(
-            self._get_reconfigure_entry(), user_input
+        entry = self._get_reconfigure_entry()
+        if entry.data.get("cap_pilot") == 1:
+            return await self.async_step_reconfigure_alerts(user_input)
+        return await self._reconfigure_location(entry, user_input)
+
+    async def async_step_reconfigure_alerts(self, user_input=None):
+        return self._alerts_form(
+            "reconfigure_alerts", user_input, self._get_reconfigure_entry()
         )
 
     def _save_location(self, entry, updates, unique_id):

@@ -32,6 +32,14 @@ Multiple IDs in one station choice mean the site uses different lookups. For exa
 - **One-off forecast:** call `vedur_is.get_forecast_for_location` with `latitude` and `longitude`. No entity is created.
 - **Debug missing data:** use **Download diagnostics** or the weather entity's `hourly_precipitation_details`. Diagnostics omit tracker IDs and coordinates.
 
+## Alerts that follow you
+
+1. In **Iceland weather alerts**, choose **Reconfigure** and select a person. Nationwide alerts stay enabled.
+2. For phone notifications, import the [local alerts blueprint](blueprints/automation/vedur_is/notify_local_alerts.yaml) using its published GitHub URL. Choose the **Local alerts** sensor and a Companion App device.
+
+- HA checks your recent GPS fix against the Met Office warning boundaries. No coordinates are sent to the Met Office. If a fix is over 30 minutes old or a boundary is missing, the count is **Unknown**, not zero. **Unavailable** means the feed itself is not current.
+- The blueprint notifies on entry into a warning area, a new matching warning, or a matching warning that increases in severity. An upcoming warning starting does not send a second notification. Restarting HA or regaining a GPS fix can remind you about a warning that is still in effect.
+
 ## Attribution
 
 Independent and unofficial. Not created, maintained, approved or endorsed by the Icelandic Meteorological Office (IMO). The artwork is not the IMO logo. Data: [IMO](https://www.vedur.is/) ([website terms](https://en.vedur.is/about-imo/the-web/conditions)); place names: [IS 50V](https://www.natt.is/is/frettir/2020/12/jolagjof-gagnagruparans). The [code license](LICENSE) does not cover upstream data or trademarks.
