@@ -23,6 +23,14 @@
 - Recorder keeps 30 days. The workstation reads cached forecast arrays every six hours while up. The raw collector runs separately; neither HA Recorder nor forecast snapshots replace it.
 - Local reports: `data/parallel-trial/soak-20261204/`. Exclude restart and cadence warm-up when attributing provider gaps.
 
+| Dec 4–11 review | Result |
+| --- | --- |
+| Observations | **44,607/44,609** distinct readings matched; two Sandbúðir wind readings were not independently verified. All **13,016** comparable legacy readings agreed. |
+| Rain | **733** hours matched the website table. **447** zeros without gauge evidence are withheld in RC7. One Gjögur zero had gauge evidence but a blank table amount; the true total is unconfirmed. |
+| Forecasts | **6,618** points in eight snapshots across ten stations matched whole collector responses. Snapshots ended Dec 6 at 01:15 UTC; the later part of the week was not sampled in HA. |
+| Alerts | **1,686** successful HA checks with no warnings. This validates an empty feed, not notification delivery. |
+| Availability | Gjögur and Hallormsstaðaháls temperatures were unavailable for about **96 h** and **18 h**, mostly due to expiry. Replay the variable cadence before widening retention. |
+
 ## November Trial
 
 | Product | Interim result, Nov 28 |

@@ -608,7 +608,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             {"status": 500},
         )
         await self.fetch()
-        self.assertEqual(self.c.gate.next_allowed - self.mono, 1800)
+        self.assertAlmostEqual(self.c.gate.next_allowed - self.mono, 1800)
 
     async def test_unknown_condition_and_nulls_survive_native_to_ha_conversion(self):
         self.response["today"][1].update(

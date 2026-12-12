@@ -1,11 +1,11 @@
 # Release Readiness
 
-**Status:** rc6 runs beside legacy v0.1.12 in production and is an [opt-in HACS pre-release](https://github.com/hakong/vedur-is-home-assistant/releases/tag/v0.2.0rc6). No stable rewrite release. Next gate: [compare the Dec 4–11 sample with the independent collector](PARALLEL_TRIAL.md#december-4-to-11-station-comparison).
+**Status:** RC7 is an opt-in, fresh-install HACS candidate. The [RC6 comparison](PARALLEL_TRIAL.md#december-4-to-11-station-comparison) was reviewed against the independent collector. Next: replay mixed reporting intervals and validate official hourly rain before a stable release.
 
 | Ready | Still a release decision |
 | --- | --- |
 | Grouped setup, fixed and moving locations, hourly forecasts, completed-hour rain, and optional CAP | How to distribute an explicitly fresh install without surprising existing HACS users |
-| Local brand assets, code license, offline CI, HA 2026.10+ baseline | Sign off on trial findings and the exact package to publish |
+| Local brand assets, code license, offline CI, HA 2026.10+ baseline | Review availability at stations that switch reporting intervals |
 
 ## Mixed Forecast Steps
 
@@ -44,6 +44,7 @@ rc6 preferred a staffed report, falling back to the forecast icon closest to now
 | rc4 | Grouped setup and labeled forecast icon fallback |
 | rc5 | Cadence learning, incomplete-rain retry, direct rain lookup and diagnostics |
 | rc6 | Original mixed-step forecast horizon |
+| rc7 | Withhold unverified zero rain; clarify station lookups and the forecast-based current icon; add opt-in person-following alerts |
 
 Compared with legacy: no website/forecast fill for missing AWS fields, no XML fallback, no derived daily/twice-daily summaries, and no rain intensity entity. [Exact presentation](HA_PRESENTATION.md) · [Prior issue review](CORE_READINESS.md#legacy-issue-review).
 
