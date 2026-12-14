@@ -6,6 +6,8 @@ from pathlib import Path
 
 from research.audit import utc_time
 from research.observed_precipitation_study import amount, window
+from research.rain_comparison import iso
+from research.replay_official_hourly_rain import as_of, official_amount, website_amount
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = json.loads(
@@ -17,6 +19,47 @@ CASES = json.loads(
 
 
 class ObservedRainTests(unittest.TestCase):
+    def test_hourly_reading_needs_the_exact_finished_hour_and_six_measurements(self):
+        end = 3600
+        sample = {"time": iso(end), "r": 0, "count_measurements": 6}
+        self.assertEqual(official_amount(sample, end, end + 1200), (0, "amount"))
+        self.assertEqual(
+            official_amount(sample, end, end - 1), (None, "future_or_invalid_hour")
+        )
+        self.assertEqual(
+            official_amount(sample, 0, end), (None, "different_hour")
+        )
+        for count in (None, 5, 7, "6"):
+            self.assertEqual(
+                official_amount({**sample, "count_measurements": count}, end, end),
+                (None, "incomplete_count"),
+            )
+        for value in (None, True, "0", -0.1):
+            self.assertEqual(
+                official_amount({**sample, "r": value}, end, end),
+                (None, "missing_amount"),
+            )
+
+    def test_replay_does_not_read_a_later_reply_or_keep_a_withdrawn_hour(self):
+        first = (4100, 1, 0.2, "amount")
+        revised = (4800, 2, None, "missing_amount")
+        self.assertIsNone(as_of([first, revised], 4000))
+        self.assertEqual(as_of([first, revised], 4200), first)
+        self.assertEqual(as_of([first, revised], 4800), revised)
+
+    def test_website_fallback_requires_six_same_station_rows_and_gauge_evidence(self):
+        rows = [
+            {"station": 2693, "observationTime": iso(3600 - i * 600), "precipitation": 0}
+            for i in range(6)
+        ]
+        self.assertEqual(website_amount(rows[:-1], 2693, 3600), (None, "incomplete"))
+        self.assertEqual(
+            website_amount(rows, 2693, 3600), (None, "zero_without_gauge_counter")
+        )
+        rows[0]["accumulatedPrecipitation"] = 0
+        self.assertEqual(website_amount(rows, 2693, 3600), (0, "amount"))
+        self.assertEqual(website_amount(rows, 1470, 3600), (None, "invalid_rows"))
+
     def test_complete_captured_windows_use_only_already_received_data(self):
         found = 0
         for label, case in CASES.items():

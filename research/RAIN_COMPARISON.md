@@ -61,3 +61,19 @@ Dec 11 check: the documented [AWS hourly endpoint](https://api.vedur.is/weather/
 | Gjögur, Dec 11 at 22:00 UTC | Official total **0.2 mm**, count six. Its 21:10 row was 0.2 mm. The website omitted 21:10 and said 0.1 mm at 21:30, when the official row said zero. Combining the feeds would yield 0.3 mm. |
 
 **Proposed:** try official `r` for complete, exact hours as one whole-hour source. Use the official history endpoint if `latest` has already advanced to the next hour. Preserve a separately verified website amount when the official source is unavailable; never splice rows or difference counters. Validate live coverage before making the official source the general default. No runtime change yet.
+
+## Receipt-Time Replay: December 11–14
+
+[Replay script](replay_official_hourly_rain.py) · 35 station IDs queried by both jobs · 2,800 station-hours · cutoff Dec 14, 08:00 UTC. Each check sees only replies captured by that time. An official value must be for the exact ended hour, have `count_measurements: 6`, and contain numeric, nonnegative `r`. The retained-capture case models a five-minute collector, not a history request or the current HA implementation.
+
+| Cutoff | Website (RC7 rules) | Official `latest` alone | Official complete hour seen by then | Website gaps covered by retaining the official hour |
+| --- | ---: | ---: | ---: | ---: |
+| :20 | 838 | 343 | 1,035 | 350, including 62 wet hours |
+| :35 | 864 | 120 | 1,035 | 327 |
+| :50 | 864 | 115 | 1,035 | 327 |
+
+- **Slow stations:** by :20, official data supplied 44 of 80 hours at Gjögur (website: one) and 67 of 80 at Sandbúðir (website: zero). The first complete replies were seen 8–19 minutes after hour end. These were the only two of the report's nine stations in both archive jobs. The earlier Dec 4–10 replay found no complete numeric official totals.
+- **Same hour, different amounts:** 124 of 708 hours available from both sources at :50 disagreed by at least 0.1 mm. At Lónakvísl (6459), Dec 12 at 23:00 UTC, official `r` and all six official ten-minute values were **0 mm**; website detail summed to **24.7 mm** (requests `472337` and `472454`). The archive does not adjudicate which is right. Overall, 882 of 888 official totals with all six official ten-minute amounts captured on time agreed within rounding.
+- **Subtracting website counters:** matched the website's own amount in all 860 comparable hours, but differed from official `r` in 193 of 866 comparisons, and counters went backwards 40 times. Matching the website is not independent validation or evidence that subtraction safely fills a missing hour.
+
+**Decision:** keep RC7 unchanged. Shadow the official totals as a separate, labelled source and include the other seven stations. Test exact-hour history availability and investigate large discrepancies before choosing a runtime fallback.
