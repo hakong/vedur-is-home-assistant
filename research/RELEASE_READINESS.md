@@ -1,6 +1,6 @@
 # Release Readiness
 
-**Status:** RC7 is an opt-in, fresh-install HACS candidate. The [RC6 comparison](PARALLEL_TRIAL.md#december-4-to-11-station-comparison) was reviewed against the independent collector. Next: replay mixed reporting intervals and validate official hourly rain before a stable release.
+**Status:** RC7 remains an opt-in, fresh-install HACS candidate. The [RC7 production comparison](PARALLEL_TRIAL.md#december-12-to-17-rc7-review) found matching shared measurements and correct live warning transitions. Stable still needs a decision on slow-station gaps and conflicting measured rain sources.
 
 | Ready | Still a release decision |
 | --- | --- |

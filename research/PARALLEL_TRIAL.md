@@ -1,5 +1,19 @@
 # Side-by-Side Production Comparison
 
+## December 12 to 17: RC7 Review
+
+**Window: Dec 12, 20:42 to Dec 17, 20:00 UTC.** Legacy `0.1.12` and parallel `0.2.0rc7` stayed loaded. Read 219,378 Recorder events across 263 enabled weather, alert and diagnostic series. The independent collector stayed active. Compare amounts only where station, source timestamp and period line up.
+
+| Product | Live result |
+| --- | --- |
+| Observations | All **13,649** same-station, same-time fields shared between legacy and RC7 agreed. Of **42,371** distinct RC7 numeric readings, **32,687** matched the collector, **9,682** were unsampled, and two Akureyri readings differed by one percentage point of humidity. The archive cannot establish the revisions served to HA. |
+| Rain | **597 of 629** distinct RC7 amounts matched both archive detail and the website hourly table; 32 were on routes outside the archive. All **176** shared legacy/RC7 one-hour amounts agreed. Kauptún, Reykjanesviti and Hallormsstaðaháls stayed unavailable instead of repeating RC6's unverified dry hours. Gjögur published one verified hour; Sandbúðir none. |
+| Temperature availability | Both Home weather entities had temperature throughout the observed window. At fixed stations RC7 lost **39.8 h** at Gjögur, **14.4 h** at Sandbúðir, **14.0 h** at Bakkagerði and **13.1 h** at Hallormsstaðaháls out of 119.3 h. Gjögur and Hallormsstaðaháls gaps were stale readings, consistent with archive replay. |
+| Forecasts | One current service snapshot, not historical forecast arrays: 16 RC7 entities returned data; **13** with archive coverage matched all **1,261** points. Four observation-only locations supplied no forecast. Fixed Urriðaholt and Kauptún agreed with legacy on temperature, condition and wind at all 97 shared forecast times. |
+| Alerts | Both versions showed the same two real warnings and their update. RC7 switched phases at 18:00, 20:00, 21:00 and 23:00 UTC on Dec 13; legacy combined upcoming and active alerts and removed the expired warnings roughly 14 minutes later. During two failed checks RC7 marked the feed unavailable, then recovered. Person-following alerts were not configured. |
+
+**Release decision:** keep RC7 opt-in. Replay the reporting-interval changes before changing retention, and keep whole-hour rain sources separate. On Dec 16 at 04:00 UTC, unconfigured Lónakvísl (6459) had **175.8 mm** in website detail and table, but **0 mm** in the official hour and all six official ten-minute replies (archive requests `547952`, `547686`, `547723`). Neither source is independent ground truth; this was not a production HA rain value.
+
 ## December 4 to 11 Station Comparison
 
 **Window: Dec 4, 20:33 → Dec 11, 20:33 UTC.** Compare the separate rewrite install with the legacy install and raw collector. No changes to legacy, CAP setup, or dashboards.
