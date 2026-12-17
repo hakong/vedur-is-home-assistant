@@ -141,7 +141,8 @@ async def check(config):
             [entry] = hass.config_entries.async_entries(DOMAIN)
             assert entry.state is ConfigEntryState.LOADED
             locations = entry.runtime_data.locations.values()
-            assert len(locations) == 2
+            location_count = len(locations)
+            assert location_count == 2
             async with asyncio.timeout(10):
                 while tasks := {
                     task
@@ -180,7 +181,7 @@ async def check(config):
             return {
                 "legacy_entities": len(old_registry),
                 "parallel_entries": 1,
-                "parallel_locations": len(locations),
+                "parallel_locations": location_count,
                 "parallel_entities": len(new_registry),
             }
         finally:
