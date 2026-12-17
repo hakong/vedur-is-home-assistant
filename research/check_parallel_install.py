@@ -13,7 +13,6 @@ from zipfile import ZipFile
 
 from homeassistant.config_entries import ConfigEntryState
 
-from .parallel_ha import STATIONS
 from .parallel_release import DOMAIN, LEGACY
 from .rollback_drill import (
     LEGACY_STATION,
@@ -32,18 +31,24 @@ async def check(config):
         VedurIsWeatherData,
         VedurIsWeatherDataUpdateCoordinator,
     )
-    from custom_components.vedur_is_parallel import stations as catalogue
     from custom_components.vedur_is_parallel.api import OfficialApi, RainApi
+    from custom_components.vedur_is_parallel.directory import StationDirectory
     from custom_components.vedur_is_parallel.forecast_api import ForecastApi
-    from custom_components.vedur_is_parallel.rain import parse_precipitation
+    from custom_components.vedur_is_parallel.location import (
+        FORECASTS,
+        OBSERVATIONS,
+        Coordinates,
+    )
+    from custom_components.vedur_is_parallel.rain import (
+        RAIN,
+        RAIN_SOURCE,
+        parse_precipitation,
+    )
     from custom_components.vedur_is_parallel.temperature import parse_observations
 
     from custom_components.vedur_is.api import Observation, Station, VedurIsApiClient
 
-    fixed = getattr(catalogue, "FIXED_FORECAST_STATIONS", catalogue.FORECAST_STATIONS)
-    configured = STATIONS | {
-        "forecast": tuple(sid for sid in STATIONS["temperature"] if sid in fixed)
-    }
+    positions = {1474: Coordinates(64.07, -21.91), 1477: Coordinates(64.13, -21.94)}
     now = datetime.now(UTC)
     station = Station.from_api(LEGACY_STATION)
     old_data = VedurIsWeatherData(
@@ -57,9 +62,6 @@ async def check(config):
         last_successful_update=now,
     )
 
-    def metadata(sid):
-        return {**LEGACY_STATION, "station": sid, "name": f"Station {sid}"}
-
     def observations(sid):
         return parse_observations(
             [{"station": sid, "time": now.isoformat(), "t": 8.75}], sid
@@ -71,7 +73,7 @@ async def check(config):
                 {
                     "station": sid,
                     "time": end.isoformat(),
-                    "r": 1.2,
+                    "r": 1.2 if sid == 1474 else None,
                     "count_measurements": 6,
                 }
             ],
@@ -103,7 +105,18 @@ async def check(config):
         patch.object(
             VedurIsApiClient, "async_get_weather_alerts", AsyncMock(return_value=())
         ),
-        patch.object(OfficialApi, "station", AsyncMock(side_effect=metadata)),
+        patch.object(
+            OfficialApi,
+            "catalogue",
+            AsyncMock(
+                return_value={("sj", sid): pos for sid, pos in positions.items()}
+            ),
+        ),
+        patch.object(
+            StationDirectory,
+            "_website_forecasts",
+            AsyncMock(return_value={1474: ("Urridaholt", positions[1474])}),
+        ),
         patch.object(OfficialApi, "observations", AsyncMock(side_effect=observations)),
         patch.object(RainApi, "precipitation", AsyncMock(side_effect=rain)),
         patch.object(ForecastApi, "fetch", AsyncMock(return_value=forecast)),
@@ -114,43 +127,60 @@ async def check(config):
             assert old.state is ConfigEntryState.LOADED
             old_registry = registry_data(hass, old)
             assert set(old_registry) == set(baseline["registry"])
-            for kind, stations in configured.items():
-                for sid in stations:
-                    flow = await hass.config_entries.flow.async_init(
-                        DOMAIN, context={"source": "user"}
-                    )
-                    form = await hass.config_entries.flow.async_configure(
-                        flow["flow_id"], {"next_step_id": kind}
-                    )
-                    result = await hass.config_entries.flow.async_configure(
-                        form["flow_id"], {"station_id": str(sid)}
-                    )
-                    assert result["type"] == "create_entry"
+            flow = await hass.config_entries.flow.async_init(
+                DOMAIN, context={"source": "user"}
+            )
+            form = await hass.config_entries.flow.async_configure(
+                flow["flow_id"], {"next_step_id": "place_station"}
+            )
+            result = await hass.config_entries.flow.async_configure(
+                form["flow_id"], {"station_ids": ["1474", "1477"]}
+            )
+            assert result["type"] == "create_entry", result["type"]
             await hass.async_block_till_done()
-            entries = hass.config_entries.async_entries(DOMAIN)
-            assert len(entries) == sum(map(len, configured.values()))
-            assert all(entry.state is ConfigEntryState.LOADED for entry in entries)
-            new_registry = {}
-            for entry in entries:
-                new_registry.update(registry_data(hass, entry))
+            [entry] = hass.config_entries.async_entries(DOMAIN)
+            assert entry.state is ConfigEntryState.LOADED
+            locations = entry.runtime_data.locations.values()
+            assert len(locations) == 2
+            async with asyncio.timeout(10):
+                while tasks := {
+                    task
+                    for runtime in locations
+                    for task in runtime._work
+                    if not task.done()
+                }:
+                    await asyncio.gather(*tasks)
+                    await hass.async_block_till_done()
+            new_registry = registry_data(hass, entry)
             assert not set(new_registry) & set(old_registry)
-            values = {
-                meta["unique_id"]: hass.states.get(entity).state
-                for entity, meta in new_registry.items()
+            states = {
+                meta["unique_id"]: hass.states.get(eid)
+                for eid, meta in new_registry.items()
             }
-            assert float(values["pilot_1474_official_aws_10min_temperature"]) == 8.75
-            assert float(values["rain_1474_hourly_precipitation"]) == 1.2
-            for sid in configured["forecast"]:
-                assert values[f"{sid}_gottvedur_highchart_status"] == "available"
+            temperature = states[f"location_station_1474_{OBSERVATIONS}_temperature"]
+            assert float(temperature.state) == 8.75
+            wet = states[f"location_station_1474_{RAIN}"]
+            assert float(wet.state) == 1.2
+            assert wet.attributes["source_product"] == RAIN_SOURCE
+            assert states[f"location_station_1477_{RAIN}"].state == "unavailable"
+            entity_id = states[f"location_station_1474_{FORECASTS}_hourly"].entity_id
+            response = await hass.services.async_call(
+                "weather",
+                "get_forecasts",
+                {"entity_id": entity_id, "type": "hourly"},
+                blocking=True,
+                return_response=True,
+            )
+            assert len(response[entity_id]["forecast"]) == 4
             assert registry_data(hass, old) == old_registry
             assert float(hass.states.get(TEMPERATURE).state) == 4.5
-            for entry in entries:
-                assert await hass.config_entries.async_unload(entry.entry_id)
+            assert await hass.config_entries.async_unload(entry.entry_id)
             assert old.state is ConfigEntryState.LOADED
             assert registry_data(hass, old) == old_registry
             return {
                 "legacy_entities": len(old_registry),
-                "parallel_entries": len(entries),
+                "parallel_entries": 1,
+                "parallel_locations": len(locations),
                 "parallel_entities": len(new_registry),
             }
         finally:
