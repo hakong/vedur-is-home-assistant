@@ -12,4 +12,4 @@
 | 6 | Add validated observations | Done for [admitted stations](research/STATION_ADMISSION.md) and [staffed conditions](research/CORE_READINESS.md#synop-observed-conditions) |
 | 7 | Validate forecasts and measured rain | Done for bounded scope: [forecast horizon](research/FORECAST_HORIZON.md), [rain](research/RAIN_COMPARISON.md#november-27-station-admission) |
 | 8 | Add moving locations and alerts | Done: [location tests](research/LOCATION_POLICY.md#8c-bounded-acceptance-review), [live CAP](research/CAP_PILOT.md#november-24-25-wind-warnings) |
-| 9 | Validate a fresh-install release | In progress: RC6 trial reviewed; RC7 remains a fresh-install pre-release. [Release gates](research/RELEASE_READINESS.md) |
+| 9 | Validate a fresh-install release | In progress: RC7 trial reviewed; RC8 tests official hourly rain. [Release gates](research/RELEASE_READINESS.md) |
