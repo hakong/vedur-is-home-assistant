@@ -3,7 +3,6 @@
 import json
 import tempfile
 import unittest
-from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -18,112 +17,91 @@ if HA_AVAILABLE:
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.vedur_is.rain import (
-        RAIN,
+        RAIN_SOURCE,
         completed_hour,
         parse_precipitation,
     )
     from custom_components.vedur_is.rain_coordinator import RainCoordinator
     from custom_components.vedur_is.temperature import InvalidResponse
 
-CAPTURE = json.loads((ROOT / "tests/fixtures/hourly-precipitation.json").read_text())
+CAPTURE = json.loads((ROOT / "tests/fixtures/official-hourly-rain.json").read_text())
 
 
 def stamp(value):
     return datetime.fromisoformat(value).replace(tzinfo=UTC)
 
 
-WET_END = stamp(CAPTURE["wet"]["end"])
+WET = CAPTURE["wet"]
+WET_END = stamp(WET["time"])
 
 
-def shift(body, hours):
-    """Synthetic times for runtime transitions; amounts are left unchanged."""
-    return [
-        {
-            **row,
-            "observationTime": (
-                stamp(row["observationTime"]) + timedelta(hours=hours)
-            ).strftime("%Y-%m-%dT%H:%M:%S"),
-        }
-        for row in body
-    ]
+def hour(offset=0, **fields):
+    """Create synthetic transitions around the captured wet hour."""
+    row = {**WET, "time": (WET_END + timedelta(hours=offset)).isoformat(), **fields}
+    return [row]
 
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in pinned HA container")
 class RainParserTests(unittest.TestCase):
     def test_captured_wet_dry_and_partial_hours(self):
         for case, result, expected in (
-            ("wet", "value", 1.1),
-            ("dry", "value", 0),
-            ("unverified_zero", "null", None),
-            ("partial", "missing_field", None),
+            ("wet", "value", 0.3),
+            ("midnight", "value", 0.5),
+            ("reykjavik", "value", 0),
+            ("lonakvisl", "value", 0),
+            ("airport", "null", None),
+            ("provisional", "missing_field", None),
         ):
             with self.subTest(case=case):
-                example = CAPTURE[case]
-                reading = parse_precipitation(example["body"], stamp(example["end"]))
-                self.assertEqual(reading.time, stamp(example["end"]))
+                row = CAPTURE[case]
+                end = stamp(row["time"])
+                reading = parse_precipitation([row], row["station"], end)
+                self.assertEqual(reading.time, end)
                 self.assertEqual((reading.result, reading.value), (result, expected))
 
-    def test_zero_needs_one_finite_nonnegative_counter_in_the_hour(self):
-        example = CAPTURE["unverified_zero"]
-        rows = deepcopy(example["body"])
-        end = stamp(example["end"])
-        rows[0].pop("accumulatedPrecipitation")
-        self.assertIsNone(parse_precipitation(rows, end).value)
-        for bad in (True, "0", -1, float("nan"), float("inf")):
-            with self.subTest(counter=bad):
-                rows[0]["accumulatedPrecipitation"] = bad
-                self.assertIsNone(parse_precipitation(rows, end).value)
-        rows[0]["accumulatedPrecipitation"] = 0
-        self.assertEqual(parse_precipitation(rows, end).value, 0)
+    def test_requires_six_measurements_for_wet_or_dry_total(self):
+        for count in (None, 0, 1, 5, 7, "6", 6.0, True):
+            for amount in (0, 0.3):
+                with self.subTest(count=count, amount=amount):
+                    reading = parse_precipitation(
+                        hour(count_measurements=count, r=amount), 1474, WET_END
+                    )
+                    self.assertIsNone(reading.value)
 
     def test_null_missing_and_empty_are_not_dry(self):
-        rows = deepcopy(CAPTURE["dry"]["body"])
-        end = stamp(CAPTURE["dry"]["end"])
-        rows[1]["precipitation"] = None
-        self.assertEqual(parse_precipitation(rows, end).result, "null")
-        del rows[1]["precipitation"]
-        self.assertEqual(parse_precipitation(rows, end).result, "missing_field")
-        self.assertIsNone(parse_precipitation([], end).value)
-
-    def test_captured_basar_five_zeros_are_not_an_hour_of_zero(self):
-        example = json.loads(
-            (ROOT / "tests/fixtures/basar-hourly-rain.json").read_text()
-        )
-        reading = parse_precipitation(example["body"], stamp(example["end"]))
-        self.assertIsNone(reading.value)
-        self.assertEqual(reading.result, "missing_field")
+        rows = hour(r=None)
+        self.assertEqual(parse_precipitation(rows, 1474, WET_END).result, "null")
+        del rows[0]["r"]
         self.assertEqual(
-            dict(reading.source_context),
-            {
-                "received_amounts": 5,
-                "missing_interval_ends": ("2026-12-04T17:10:00+00:00",),
-            },
+            parse_precipitation(rows, 1474, WET_END).result, "missing_field"
         )
+        self.assertEqual(parse_precipitation([], 1474, WET_END).result, "omitted")
+
+    def test_exact_hour_not_previous_or_next(self):
+        other_hours = hour(-1, r=0) + hour(1, r=10)
+        self.assertEqual(
+            parse_precipitation(other_hours, 1474, WET_END).result, "omitted"
+        )
+        reading = parse_precipitation(other_hours + hour(), 1474, WET_END)
+        self.assertEqual(reading.value, WET["r"])
 
     def test_invalid_rows_rejected(self):
         for field, value, reason in (
-            ("station", 31475, "mixed_stations"),
-            ("station", None, "invalid_station"),
-            ("observationTime", "2026-11-25T17:00:00", "invalid_interval"),
-            ("observationTime", "2026-11-25T18:10:00", "invalid_interval"),
-            ("observationTime", "2026-11-25T17:50:00", "invalid_interval"),
-            ("observationTime", "2026-11-25", "invalid_interval"),
-            ("precipitation", -1, "invalid_precipitation"),
-            ("precipitation", "0.2", "invalid_precipitation"),
-            ("precipitation", True, "invalid_precipitation"),
-            ("precipitation", float("nan"), "invalid_precipitation"),
-            ("precipitation", float("inf"), "invalid_precipitation"),
+            ("station", 31475, "wrong_station"),
+            ("station", None, "wrong_station"),
+            ("r", -1, "invalid_precipitation"),
+            ("r", "0.2", "invalid_precipitation"),
+            ("r", True, "invalid_precipitation"),
+            ("r", float("nan"), "invalid_precipitation"),
+            ("r", float("inf"), "invalid_precipitation"),
         ):
             with self.subTest(field=field, value=value):
-                rows = deepcopy(CAPTURE["wet"]["body"])
-                rows[0][field] = value
                 with self.assertRaisesRegex(InvalidResponse, reason):
-                    parse_precipitation(rows, WET_END)
-        huge = [dict(row, precipitation=1e308) for row in CAPTURE["wet"]["body"]]
-        with self.assertRaisesRegex(InvalidResponse, "invalid_precipitation"):
-            parse_precipitation(huge, WET_END)
+                    parse_precipitation(hour(**{field: value}), 1474, WET_END)
+        with self.assertRaisesRegex(InvalidResponse, "duplicate_hour"):
+            parse_precipitation(hour() + hour(r=0.5), 1474, WET_END)
         with self.assertRaisesRegex(InvalidResponse, "invalid_hour_end"):
-            parse_precipitation([], WET_END + timedelta(minutes=10))
+            parse_precipitation([], 1474, WET_END + timedelta(minutes=10))
 
     def test_choose_closed_hour_across_utc_midnight(self):
         midnight = stamp("2026-11-26T00:00:00")
@@ -150,9 +128,9 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.status = 200
         self.headers = {}
         self.requests = []
-        self.body = CAPTURE["wet"]["body"]
+        self.body = [WET]
         app = web.Application()
-        app.router.add_get("/api/observations/detailsByHour/", self.serve)
+        app.router.add_get("/observations/aws/hour", self.serve)
         runner = web.AppRunner(app)
         await runner.setup()
         self.addAsyncCleanup(runner.cleanup)
@@ -176,8 +154,7 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
         for item in (
             patch(
-                "custom_components.vedur_is.api.RAIN_URL",
-                f"http://127.0.0.1:{port}/api/observations/detailsByHour/",
+                "custom_components.vedur_is.api.BASE_URL", f"http://127.0.0.1:{port}"
             ),
             patch(
                 "custom_components.vedur_is.async_get_clientsession",
@@ -237,38 +214,48 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_reykjavik_lookup_does_not_change_measurement_identity(self):
         example = CAPTURE["reykjavik"]
-        self.wall = stamp(example["end"]).timestamp() + 20 * 60
-        self.body = example["body"]
+        self.wall = stamp(example["time"]).timestamp() + 20 * 60
+        self.body = [example]
         await self.setup_entry(1)
-        self.assertEqual(self.requests, [{"stationId": "1", "hour": example["end"]}])
-        self.assertEqual(float(self.value.state), example["amount"])
-        self.assertEqual(self.value.attributes["station_id"], 1)
+        self.assertEqual(
+            self.requests,
+            [{
+                "station_id": "1470", "parameters": "basic",
+                "day_from": "2026-12-16", "day_to": "2026-12-16",
+            }],
+        )
+        self.assertEqual(float(self.value.state), example["r"])
+        self.assertEqual(self.value.attributes["station_id"], 1470)
         self.assertEqual(self.value.attributes["measurement_station_id"], 1470)
         period_end = self.value.attributes["period_end"]
 
         self.advance(60)
-        self.body = shift(example["body"], 1)
-        self.body[0]["station"] = 1
+        self.body = [dict(example, station=1, time="2026-12-16T01:00:00")]
         await self.coordinator.async_refresh()
-        self.assertEqual(self.requests[-1]["stationId"], "1")
-        self.assertEqual(self.diagnostic.attributes["latest_result"], "mixed_stations")
+        self.assertEqual(self.requests[-1]["station_id"], "1470")
+        self.assertEqual(self.diagnostic.attributes["latest_result"], "wrong_station")
         self.assertEqual(self.value.attributes["period_end"], period_end)
 
     async def test_wet_capture_to_ha_and_sparse_polling(self):
         await self.setup_entry()
         self.assertEqual(
-            self.requests, [{"stationId": "1474", "hour": CAPTURE["wet"]["end"]}]
+            self.requests,
+            [{
+                "station_id": "1474", "parameters": "basic",
+                "day_from": "2026-12-12", "day_to": "2026-12-12",
+            }],
         )
-        self.assertEqual(float(self.value.state), 1.1)
+        self.assertEqual(float(self.value.state), WET["r"])
         attrs = self.value.attributes
         self.assertEqual(attrs["unit_of_measurement"], "mm")
         self.assertEqual(attrs["device_class"], "precipitation")
         self.assertNotIn("state_class", attrs)
-        self.assertEqual(attrs["source_product"], RAIN)
+        self.assertEqual(attrs["source_product"], RAIN_SOURCE)
+        self.assertEqual(attrs["source_field"], "r")
         self.assertEqual(attrs["station_id"], 1474)
-        self.assertEqual(attrs["period_start"], "2026-11-25T17:00:00+00:00")
+        self.assertEqual(attrs["period_start"], "2026-12-12T21:00:00+00:00")
         self.assertEqual(attrs["period_end"], WET_END.isoformat())
-        self.assertEqual(attrs["expires_at"], "2026-11-25T19:30:00+00:00")
+        self.assertEqual(attrs["expires_at"], "2026-12-12T23:30:00+00:00")
         self.advance(59)
         await self.coordinator.async_refresh()
         self.assertEqual(len(self.requests), 1)
@@ -277,49 +264,47 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_missing_next_hour_expires_and_recovers_with_real_zero(self):
         await self.setup_entry()
         self.advance(60)
-        self.body = shift(CAPTURE["partial"]["body"], 3)
+        self.body = hour(1, count_measurements=5)
         await self.coordinator.async_refresh()
         self.assertEqual(self.diagnostic.state, "retained")
         self.assertEqual(self.diagnostic.attributes["period_end"], WET_END.isoformat())
         self.assertEqual(
             self.diagnostic.attributes["requested_period_end"],
-            "2026-11-25T19:00:00+00:00",
+            "2026-12-12T23:00:00+00:00",
         )
-        self.assertEqual(float(self.value.state), 1.1)
+        self.assertEqual(float(self.value.state), WET["r"])
         self.advance(10)
         self.coordinator._clock_changed(None)
         self.assertEqual(self.diagnostic.state, "stale")
         self.assertEqual(self.value.state, "unavailable")
         self.assertEqual(len(self.requests), 2)
         self.advance(5)
-        self.body = shift(CAPTURE["dry"]["body"], -4)
+        self.body = hour(1, r=0)
         await self.coordinator.async_refresh()
         self.assertEqual(float(self.value.state), 0)
         self.assertEqual(self.diagnostic.state, "current")
         self.assertEqual(
-            self.value.attributes["period_end"], "2026-11-25T19:00:00+00:00"
+            self.value.attributes["period_end"], "2026-12-12T23:00:00+00:00"
         )
         self.assertEqual(len(self.requests), 3)
 
-    async def test_capture_of_http_200_with_json_404_is_unavailable_not_zero(self):
-        self.body = CAPTURE["missing"]["body"]
+    async def test_http_200_with_provider_error_is_unavailable_not_zero(self):
+        self.body = {"status": 404, "detail": "No observations found for station"}
         await self.setup_entry()
         self.assertEqual(self.value.state, "unavailable")
-        self.assertEqual(self.diagnostic.state, "missing")
-        self.assertEqual(self.diagnostic.attributes["latest_result"], "omitted")
+        self.assertEqual(self.diagnostic.state, "error")
+        self.assertEqual(self.diagnostic.attributes["latest_result"], "provider_error")
 
-    async def test_zero_without_gauge_is_unavailable_then_recovers_on_retry(self):
-        dry = shift(CAPTURE["dry"]["body"], -5)
-        self.body = [dict(row, accumulatedPrecipitation=None) for row in dry]
+    async def test_null_even_with_six_measurements_is_unavailable(self):
+        self.body = hour(r=None)
         await self.setup_entry()
         self.assertEqual(self.value.state, "unavailable")
         self.assertEqual(self.diagnostic.state, "missing")
         self.assertEqual(
-            self.diagnostic.attributes["partial_coverage"]["reason"],
-            "zero_without_gauge_counter",
+            self.diagnostic.attributes["partial_coverage"]["count_measurements"], 6
         )
         self.advance(15)
-        self.body = dry
+        self.body = hour(r=0)
         await self.coordinator.async_refresh()
         self.assertEqual(self.requests, [self.requests[0]] * 2)
         self.assertEqual(float(self.value.state), 0)
@@ -327,23 +312,23 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.diagnostic.attributes["partial_coverage"])
 
     async def test_partial_hour_recovers_on_last_bounded_retry(self):
-        self.body = CAPTURE["wet"]["body"][:-1]
+        self.body = hour(count_measurements=5)
         await self.setup_entry()
         self.advance(15)
         await self.coordinator.async_refresh()
         self.assertEqual(len(self.requests), 2)
         self.assertEqual(self.value.state, "unavailable")
         self.assertEqual(
-            self.diagnostic.attributes["partial_coverage"]["received_amounts"], 5
+            self.diagnostic.attributes["partial_coverage"]["count_measurements"], 5
         )
         self.advance(14)
         await self.coordinator.async_refresh()
         self.assertEqual(len(self.requests), 2)
         self.advance(1)
-        self.body = CAPTURE["wet"]["body"]
+        self.body = [WET]
         await self.coordinator.async_refresh()
         self.assertEqual(len(self.requests), 3)
-        self.assertEqual(float(self.value.state), 1.1)
+        self.assertEqual(float(self.value.state), WET["r"])
         self.assertEqual(self.value.attributes["period_end"], WET_END.isoformat())
         self.advance(10)
         await self.coordinator.async_refresh()
@@ -374,10 +359,10 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.advance(15)
         self.status = 200
         self.headers = {}
-        # The original 18:00 body is still being served for the 19:00 request.
+        # The original 22:00 row is still being served for the 23:00 request.
         await self.coordinator.async_refresh()
         self.assertEqual(
-            self.diagnostic.attributes["latest_result"], "invalid_interval"
+            self.diagnostic.attributes["latest_result"], "omitted"
         )
         self.assertEqual(self.value.state, "unavailable")
         self.assertEqual(self.diagnostic.attributes["period_end"], WET_END.isoformat())
@@ -392,9 +377,9 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
             await self.hass.config_entries.async_reload(self.entry.entry_id)
         )
         await self.hass.async_block_till_done()
-        self.assertEqual(float(self.value.state), 1.1)
+        self.assertEqual(float(self.value.state), WET["r"])
         self.assertEqual(
-            self.value.attributes["expires_at"], "2026-11-25T19:30:00+00:00"
+            self.value.attributes["expires_at"], "2026-12-12T23:30:00+00:00"
         )
         self.assertEqual(len(self.requests), 1)
         self.advance(70)
@@ -407,7 +392,7 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(coordinator._stopped)
 
     async def test_persistent_partial_hour_stops_after_bounded_retries(self):
-        self.body = shift(CAPTURE["partial"]["body"], 2)
+        self.body = hour(count_measurements=5)
         await self.setup_entry()
         self.advance(15)
         await self.coordinator.async_refresh()
@@ -422,7 +407,10 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.coordinator.async_refresh()
         self.assertEqual(len(self.requests), 3)
         self.advance(1)
-        self.body = shift(CAPTURE["dry"]["body"], -4)
+        self.body = hour(1, r=0)
         await self.coordinator.async_refresh()
-        self.assertEqual(self.requests[3]["hour"], "2026-11-25T19:00:00")
+        self.assertEqual(
+            self.diagnostic.attributes["requested_period_end"],
+            "2026-12-12T23:00:00+00:00",
+        )
         self.assertEqual(float(self.value.state), 0)

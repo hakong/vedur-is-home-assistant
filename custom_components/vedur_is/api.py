@@ -8,14 +8,13 @@ from time import monotonic
 
 import aiohttp
 
-from .const import WEBSITE_URL
 from .location import Coordinates
 from .rain import parse_precipitation
 from .synop import CLOUDLESS, clear_sky_in_daylight, parse_present_weather
-from .temperature import InvalidResponse, Reading, numeric, parse_observations
+from .temperature import InvalidResponse, numeric, parse_observations
 
 BASE_URL = "https://api.vedur.is/weather"
-RAIN_URL = f"{WEBSITE_URL}/api/observations/detailsByHour/"
+RAIN_PATH = "/observations/aws/hour"
 MAX_BODY = 2 * 1024 * 1024
 REQUEST_TIMEOUT = 20
 CATALOGUE_TTL = 86400
@@ -203,24 +202,21 @@ class RainApi:
         self.session = session
 
     async def precipitation(self, station_id, end):
+        # Latest may already point to the following, incomplete hour.
+        day = end.astimezone(UTC).date().isoformat()
         payload, retry = await request_json(
             self.session,
-            RAIN_URL,
+            BASE_URL + RAIN_PATH,
             {
-                "stationId": station_id,
-                "hour": end.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S"),
+                "station_id": station_id,
+                "parameters": "basic",
+                "day_from": day,
+                "day_to": day,
             },
         )
         if isinstance(payload, dict) and "status" in payload:
-            if (
-                payload["status"] == 404
-                and payload.get("detail") == "No observations found for station"
-            ):
-                if retry:
-                    raise ApiError("provider_missing", retry)
-                return Reading(end, None, "omitted")
             raise ApiError("provider_error", retry)
         try:
-            return parse_precipitation(payload, end)
+            return parse_precipitation(payload, station_id, end)
         except InvalidResponse as err:
             raise ApiError(str(err), retry) from err

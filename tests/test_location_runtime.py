@@ -35,7 +35,7 @@ if HA_AVAILABLE:
     )
     from custom_components.vedur_is.forecast_coordinator import ForecastCoordinator
     from custom_components.vedur_is.location import FORECASTS, OBSERVATIONS
-    from custom_components.vedur_is.rain import RAIN as RAIN_PRODUCT
+    from custom_components.vedur_is.rain import RAIN as RAIN_PRODUCT, RAIN_SOURCE
     from custom_components.vedur_is.rain_coordinator import RainCoordinator
     from custom_components.vedur_is.stations import FORECAST_STATIONS, PILOT_STATIONS
     from custom_components.vedur_is.synop import SYNOP
@@ -58,6 +58,7 @@ ADMISSION = json.loads((ROOT / "tests/fixtures/station-admission.json").read_tex
 RAIN = json.loads(
     (ROOT / "tests/fixtures/forecast-precipitation-evidence.json").read_text()
 )["archive"]["wet_ig_1h"]
+HOURLY = json.loads((ROOT / "tests/fixtures/official-hourly-rain.json").read_text())
 
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in pinned HA container")
@@ -98,11 +99,8 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.entries = []
         self.synop_rows = [copy.deepcopy(SHOWERS)]
-        self.map_stations = {
-            "forecast": set(self.forecasts) | {4380},
-            "observation": {1, 1474},
-        }
-        self.rain_rows = []
+        self.map_stations = {"forecast": set(self.forecasts) | {4380}}
+        self.rain_rows = {}
         self.place_queries = []
         app = web.Application()
         app.router.add_get("/observations/aws/10min/latest", self.serve_observation)
@@ -112,7 +110,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         app.router.add_get("/capbroker/active/category/Met", self.serve_cap)
         app.router.add_get("/observations/synop/latest", self.serve_synop)
         app.router.add_get("/map/{kind}/boundary/", self.serve_map)
-        app.router.add_get("/rain", self.serve_rain)
+        app.router.add_get("/observations/aws/hour", self.serve_rain)
         app.router.add_get("/gazetteer", self.serve_places)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
@@ -170,10 +168,6 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             patch(
                 "custom_components.vedur_is.directory.MAP_URL",
                 f"http://127.0.0.1:{port}/map",
-            ),
-            patch(
-                "custom_components.vedur_is.api.RAIN_URL",
-                f"http://127.0.0.1:{port}/rain",
             ),
             patch(
                 "custom_components.vedur_is.place_search.GAZETTEER_URL",
@@ -255,9 +249,8 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def serve_rain(self, request):
-        return await self.serve(
-            ("rain", int(request.query["stationId"])), self.rain_rows
-        )
+        sid = int(request.query["station_id"])
+        return await self.serve(("rain", sid), self.rain_rows.get(sid, []))
 
     async def serve_places(self, request):
         self.place_queries.append(dict(request.query))
@@ -500,14 +493,11 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_moving_rain_shares_measured_interval_and_drops_old_instrument_on_move(
         self,
     ):
-        examples = json.loads(
-            (ROOT / "tests/fixtures/hourly-precipitation.json").read_text()
-        )
-        wet = examples["wet"]
-        self.wall = datetime.fromisoformat(wet["end"] + "+00:00") + timedelta(
+        wet = HOURLY["wet"]
+        self.wall = datetime.fromisoformat(wet["time"] + "+00:00") + timedelta(
             minutes=21
         )
-        self.rain_rows = wet["body"]
+        self.rain_rows[1474] = [wet]
         self.observations[1474][0]["time"] = (
             self.wall - timedelta(minutes=5)
         ).isoformat()
@@ -517,29 +507,26 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         route = await self.setup_place(
             "place_location", source_entity_id="device_tracker.route"
         )
-        rain_product = "website_hourly_precipitation"
-        before = self.entity(route, rain_product)
-        self.assertEqual(float(before.state), wet["amount"])
+        before = self.entity(route, RAIN_PRODUCT)
+        self.assertEqual(float(before.state), wet["r"])
         self.assertEqual(before.attributes["measurement_station_id"], 1474)
-        self.assertEqual(before.attributes["period_end"], wet["end"] + "+00:00")
+        self.assertEqual(before.attributes["period_end"], wet["time"] + "+00:00")
         self.assertEqual(self.requests["rain", 1474], 1)
         self.put("device_tracker.route", 3470)
         await self.settle()
         self.assertEqual(self.hass.states.get(before.entity_id).state, "unavailable")
-        self.assertEqual(float(self.entity(home, rain_product).state), wet["amount"])
+        self.assertEqual(float(self.entity(home, RAIN_PRODUCT).state), wet["r"])
 
     async def test_rain_discovered_directly_without_a_map_marker(self):
         sid = 31475
-        self.assertNotIn(sid, self.map_stations["observation"])
-        wet = json.loads(
-            (ROOT / "tests/fixtures/hourly-precipitation.json").read_text()
-        )["wet"]
-        self.wall = datetime.fromisoformat(wet["end"] + "+00:00") + timedelta(
+        self.map_stations["forecast"].discard(sid)
+        wet = HOURLY["wet"]
+        self.wall = datetime.fromisoformat(wet["time"] + "+00:00") + timedelta(
             minutes=21
         )
         self.observations[sid][0]["time"] = self.wall.isoformat()
         # A valid batch for the wrong physical instrument is not safe for a direct lookup.
-        self.rain_rows = wet["body"]
+        self.rain_rows[sid] = [wet]
         fixed = await self.setup_place("place_station", station_id=str(sid))
         self.put("zone.home", sid, state="0")
         moving = await self.setup_place(
@@ -549,25 +536,17 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         for entry in (fixed, moving):
             self.assertEqual(
-                entry.runtime_data.rain_attributes()["data_status"], "station_mismatch"
+                entry.runtime_data.rain_attributes()["latest_result"], "wrong_station"
             )
             self.assertIsNone(entry.runtime_data.coordinator(RAIN_PRODUCT))
         self.assertEqual(self.requests["rain", sid], 1)
         self.wall += timedelta(hours=1)
-        self.rain_rows = [
-            dict(
-                row,
-                station=sid,
-                observationTime=(
-                    datetime.fromisoformat(row["observationTime"]) + timedelta(hours=1)
-                ).isoformat(),
-            )
-            for row in wet["body"]
-        ]
+        next_time = self.wall.replace(minute=0).isoformat()
+        self.rain_rows[sid] = [dict(wet, station=sid, time=next_time)]
         await self.refresh(fixed, RAIN_PRODUCT, sid)
         for entry in (fixed, moving):
             rain = self.entity(entry, RAIN_PRODUCT)
-            self.assertEqual(float(rain.state), wet["amount"])
+            self.assertEqual(float(rain.state), wet["r"])
             self.assertEqual(rain.attributes["measurement_station_id"], sid)
         self.assertEqual(self.requests["rain", sid], 2)
 
@@ -614,12 +593,10 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_group_diagnoses_incomplete_hour_through_reload_and_retry(self):
-        wet = json.loads(
-            (ROOT / "tests/fixtures/hourly-precipitation.json").read_text()
-        )["wet"]
-        end = datetime.fromisoformat(wet["end"] + "+00:00")
+        wet = HOURLY["wet"]
+        end = datetime.fromisoformat(wet["time"] + "+00:00")
         self.wall = end + timedelta(minutes=21)
-        self.rain_rows = wet["body"][:-1]
+        self.rain_rows[1474] = [dict(wet, count_measurements=5)]
         self.observations[1474][0]["time"] = self.wall.isoformat()
         self.put("zone.home", state="0")
         self.put("person.private")
@@ -659,6 +636,8 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(diagnostic["locations"]), 2)
         for location in diagnostic["locations"]:
             details = location["hourly_precipitation"]
+            self.assertIn(RAIN_SOURCE, location["sources"])
+            self.assertEqual(details["source_product"], RAIN_SOURCE)
             self.assertEqual(details["data_status"], "missing")
             self.assertEqual(details["requested_period_end"], end.isoformat())
             self.assertEqual(details["last_attempt"], self.wall)
@@ -678,7 +657,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(s.state == "unavailable" for s in states(False)))
 
         self.wall = end + timedelta(minutes=35)
-        self.rain_rows = wet["body"]
+        self.rain_rows[1474] = [wet]
         runtime = next(iter(group.runtime_data.locations.values()))
         coordinator = runtime._leases[RAIN_PRODUCT, 1474].coordinator
         coordinator.gate.next_allowed = 0
@@ -687,7 +666,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("value (instrument 1474)", "\n".join(retry.output))
         self.assertEqual(self.requests["rain", 1474], 2)
         for sensor in states(False):
-            self.assertEqual(float(sensor.state), wet["amount"])
+            self.assertEqual(float(sensor.state), wet["r"])
             self.assertEqual(sensor.attributes["period_end"], end.isoformat())
 
     async def test_forecast_condition_is_labelled_and_only_fixed_values_are_statistics(
@@ -774,7 +753,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(await self.get_forecasts(entry))
         self.assertEqual(self.requests[("map", "forecast")], 1)
-        self.assertEqual(self.requests[("map", "observation")], 1)
+        self.assertEqual(self.requests[("map", "observation")], 0)
         self.assertEqual(len(self.catalogue_requests), 1)
         registry = er.async_entries_for_config_entry(
             er.async_get(self.hass), entry.entry_id
@@ -804,7 +783,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.hass.states.get(eid).attributes["forecast_station_id"])
         self.assertEqual(self.requests[("map", "forecast")], 1)
         self.failures.clear()
-        entry.runtime_data.pool.directory._map.clear()
+        entry.runtime_data.pool.directory._forecast_map = (0, {}, None)
         await entry.runtime_data._refresh_directory()
         await self.settle()
         self.assertTrue(await self.get_forecasts(entry))
@@ -840,7 +819,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         forecast = runtime.coordinator(FORECASTS)
         self.assertIsNotNone(forecast)
         self.map_stations["forecast"].remove(sid)
-        runtime.pool.directory._map.pop("forecast")
+        runtime.pool.directory._forecast_map = (0, {}, None)
         await runtime._refresh_directory()
         await self.settle()
         self.assertIs(runtime.coordinator(FORECASTS), forecast)
@@ -851,10 +830,10 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         pool = runtime.pool
         pool._forecast_caches.clear()
         pool._gates.clear()
-        pool.directory._map.clear()
+        pool.directory._forecast_map = (0, {}, None)
         pool.observation_api._catalogue_due = 0
         self.catalogue_status = 503
-        self.failures.update({("map", "forecast"): 503, ("map", "observation"): 503})
+        self.failures[("map", "forecast")] = 503
         self.assertTrue(await self.hass.config_entries.async_setup(entry.entry_id))
         await self.settle()
         self.assertEqual(self.requests[FORECASTS, sid], 2)
@@ -897,7 +876,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
         self.map_stations["forecast"].add(sid)
         self.forecasts[sid] = synthetic()
-        runtime.pool.directory._map.pop("forecast")
+        runtime.pool.directory._forecast_map = (0, {}, None)
         await runtime._refresh_directory()
         await self.settle()
 
@@ -970,16 +949,25 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(entry.data["observation_override"])
         self.assertIsNone(entry.data["forecast_override"])
 
-    async def test_fixed_reykjavik_uses_website_rain_id_and_reported_provenance(self):
-        capture = json.loads(
-            (ROOT / "tests/fixtures/hourly-precipitation.json").read_text()
-        )
-        example = capture["reykjavik"]
-        self.wall = datetime.fromisoformat(example["end"] + "+00:00") + timedelta(
+    async def test_fixed_reykjavik_routes_forecast_and_rain_independently(self):
+        self.map_stations["forecast"].discard(1470)
+        self.map_stations["forecast"].add(1)
+        example = HOURLY["reykjavik"]
+        self.wall = datetime.fromisoformat(example["time"] + "+00:00") + timedelta(
             minutes=20
         )
-        self.rain_rows = example["body"]
+        self.rain_rows[1470] = [example]
         entry = await self.setup_place("place_station", station_id="1")
+        # Reload a saved RC7 entry that used the website route for rain.
+        products = {
+            **entry.data["products"],
+            RAIN_PRODUCT: entry.data["products"][FORECASTS],
+        }
+        self.hass.config_entries.async_update_entry(
+            entry, data={**entry.data, "products": products}
+        )
+        self.assertTrue(await self.hass.config_entries.async_reload(entry.entry_id))
+        await self.settle()
         registry = er.async_entries_for_config_entry(
             er.async_get(self.hass), entry.entry_id
         )
@@ -988,17 +976,22 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             for item in registry
             if item.entity_id.endswith("_hourly_precipitation")
         )
-        self.assertEqual(float(rain.state), example["amount"])
-        self.assertEqual(rain.attributes["station_id"], 1)
+        self.assertEqual(float(rain.state), example["r"])
+        self.assertEqual(rain.attributes["station_id"], 1470)
         self.assertEqual(rain.attributes["measurement_station_id"], 1470)
         self.assertEqual(self.requests[(OBSERVATIONS, 1470)], 1)
         self.assertFalse(self.requests[(OBSERVATIONS, 1)])
+        self.assertEqual(self.requests[(FORECASTS, 1)], 1)
+        self.assertEqual(self.requests[("rain", 1470)], 1)
+        self.assertFalse(self.requests[("rain", 1)])
 
     async def test_combined_site_has_searchable_ids_and_uses_forecast_condition(self):
+        self.map_stations["forecast"].discard(1470)
+        self.map_stations["forecast"].add(1)
         report_time = datetime.fromisoformat(SHOWERS["time"] + "+00:00")
         self.wall = report_time + timedelta(minutes=5)
         self.observations[1470][0]["time"] = self.wall.isoformat()
-        self.forecasts[1470] = payload(
+        self.forecasts[1] = payload(
             *[
                 {
                     **row,
@@ -1019,9 +1012,9 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         weather = self.entity(entry, f"{FORECASTS}_hourly")
         self.assertEqual(weather.state, "cloudy")
         self.assertEqual(weather.attributes["condition_source"], "vedur_is_forecast")
-        self.assertEqual(weather.attributes["condition_station_id"], 1470)
+        self.assertEqual(weather.attributes["condition_station_id"], 1)
         self.assertNotIn("condition_observation_time", weather.attributes)
-        self.assertEqual(self.requests[FORECASTS, 1470], 1)
+        self.assertEqual(self.requests[FORECASTS, 1], 1)
         self.assertEqual(self.requests[SYNOP, 1], 0)
         self.assertNotIn(SYNOP, entry.data["products"])
         registry = er.async_get(self.hass)

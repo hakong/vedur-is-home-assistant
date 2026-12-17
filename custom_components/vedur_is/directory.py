@@ -1,6 +1,7 @@
 """Provider inventories identify candidates, never guarantee a measurement."""
 
 import asyncio
+from dataclasses import replace
 from time import monotonic
 
 from .api import CATALOGUE_RETRY, CATALOGUE_TTL, ApiError, request_json
@@ -105,13 +106,15 @@ def decode_fixed_products(data):
         sid, name, lat, lon = row
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Invalid saved station name")
-        result[product] = [
-            Candidate(sid, product, name, Coordinates(lat, lon), True, False)
-        ]
+        candidate = Candidate(sid, product, name, Coordinates(lat, lon), True, False)
+        if product != RAIN:
+            result[product] = [candidate]
+    # Old entries may have saved a website route, not an AWS station ID.
+    result[RAIN] = [replace(site, product=RAIN) for site in result[OBSERVATIONS]]
     return result
 
 
-def website_locations(payload, kind):
+def website_locations(payload):
     if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
         raise ApiError("invalid_map_catalogue")
     rows = payload.get("features")
@@ -126,9 +129,8 @@ def website_locations(payload, kind):
             continue
         station, point = properties.get("station"), geometry.get("coordinates")
         if (
-            not isinstance(properties.get(kind), dict)
+            not isinstance(properties.get("forecast"), dict)
             or not isinstance(station, dict)
-            or (kind == "observation" and station.get("isVirtual") is True)
             or geometry.get("type") != "Point"
             or not isinstance(point, list)
             or len(point) != 2
@@ -158,13 +160,13 @@ def website_locations(payload, kind):
 class StationDirectory:
     def __init__(self, official_api):
         self._official_api = official_api
-        self._map = {}
-        self._locks = {kind: asyncio.Lock() for kind in ("forecast", "observation")}
+        self._forecast_map = (0, {}, None)
+        self._lock = asyncio.Lock()
         self._clock = monotonic
 
-    async def _website(self, kind):
-        async with self._locks[kind]:
-            deadline, locations, error = self._map.get(kind, (0, {}, None))
+    async def _website_forecasts(self):
+        async with self._lock:
+            deadline, locations, error = self._forecast_map
             remaining = deadline - self._clock()
             if remaining > 0:
                 if error:
@@ -172,46 +174,43 @@ class StationDirectory:
                 return locations
             try:
                 body, _ = await request_json(
-                    self._official_api.session, f"{MAP_URL}/{kind}/boundary/", BOUNDS
+                    self._official_api.session, f"{MAP_URL}/forecast/boundary/", BOUNDS
                 )
-                locations = website_locations(body, kind)
+                locations = website_locations(body)
             except ApiError as err:
-                self._map[kind] = (
+                self._forecast_map = (
                     self._clock() + max(CATALOGUE_RETRY, err.retry_after),
                     {},
                     err.reason,
                 )
                 raise
-            self._map[kind] = self._clock() + CATALOGUE_TTL, locations, None
+            self._forecast_map = self._clock() + CATALOGUE_TTL, locations, None
             return locations
 
     async def forecast_sites(self):
         return [
             Candidate(sid, FORECASTS, name, coords, True, False)
-            for sid, (name, coords) in (await self._website("forecast")).items()
+            for sid, (name, coords) in (await self._website_forecasts()).items()
         ]
 
-    async def discover(self, *, fixed=False, include_rain=False):
+    async def discover(self):
         """Load each inventory independently so one outage need not block setup."""
         results = await asyncio.gather(
             self._official_api.catalogue(),
-            self._website("forecast"),
-            *([self._website("observation")] if fixed or include_rain else []),
+            self._website_forecasts(),
             return_exceptions=True,
         )
         for result in results:
             if isinstance(result, BaseException) and not isinstance(result, ApiError):
                 raise result
-        official, forecast, *rain = (
+        official, forecast = (
             {} if isinstance(result, ApiError) else result for result in results
         )
         failed = set()
         if isinstance(results[0], ApiError):
-            failed.add(OBSERVATIONS)
+            failed.update((OBSERVATIONS, RAIN))
         if isinstance(results[1], ApiError):
             failed.add(FORECASTS)
-        if rain and isinstance(results[2], ApiError):
-            failed.add(RAIN)
         names = self._official_api.station_names
         rows = {
             OBSERVATIONS: {
@@ -221,8 +220,7 @@ class StationDirectory:
             },
             FORECASTS: forecast,
         }
-        if rain:
-            rows[RAIN] = rain[0]
+        rows[RAIN] = rows[OBSERVATIONS]
         return {
             product: [
                 Candidate(

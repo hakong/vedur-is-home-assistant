@@ -6,10 +6,11 @@ from datetime import UTC, datetime, timedelta
 from .api import ApiError
 from .coordinator import TemperatureCoordinator
 from .rain import (
+    COMPLETE_MEASUREMENTS,
     PARTIAL_RETRY_OFFSET,
     PERIOD_SECONDS,
     PUBLISH_DELAY,
-    RAIN,
+    RAIN_SOURCE,
     RETRY_OFFSET,
     completed_hour,
 )
@@ -52,7 +53,8 @@ class RainCoordinator(TemperatureCoordinator):
     def attributes(self):
         sample = self.state.sample
         return {
-            "source_product": RAIN,
+            "source_product": RAIN_SOURCE,
+            "source_field": "r",
             "station_id": self.station_id,
             "data_status": self.status,
             "latest_result": self.state.latest_result,
@@ -89,7 +91,8 @@ class RainCoordinator(TemperatureCoordinator):
             due = end + RETRY_OFFSET
         elif (
             self.partial_coverage
-            and self.partial_coverage.get("received_amounts", 0)
+            and (count := self.partial_coverage.get("count_measurements")) is not None
+            and 0 < count < COMPLETE_MEASUREMENTS
             and now < end + PARTIAL_RETRY_OFFSET
         ):
             due = end + PARTIAL_RETRY_OFFSET

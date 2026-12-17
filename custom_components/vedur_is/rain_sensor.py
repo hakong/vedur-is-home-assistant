@@ -71,6 +71,5 @@ class RainSensor(SensorEntity):
     def extra_state_attributes(self):
         return {
             **self.coordinator.attributes,
-            "source_field": "precipitation",
             "native_unit_of_measurement": UnitOfPrecipitationDepth.MILLIMETERS,
         }

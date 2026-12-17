@@ -19,7 +19,7 @@ def _location_diagnostics(location):
     sources = {}
     for product in location.products:
         attrs = location.attributes(product)
-        sources[product] = {key: attrs[key] for key in _SOURCE_KEYS}
+        sources[attrs["source_product"]] = {key: attrs[key] for key in _SOURCE_KEYS}
     result = {
         "kind": "station" if location.fixed else "tracked_location",
         "sources": sources,

@@ -1,0 +1,9 @@
+{
+  "source": "https://api.vedur.is/weather/observations/aws/hour",
+  "wet": {"station": 1474, "time": "2026-12-12T22:00:00", "r": 0.3, "count_measurements": 6},
+  "midnight": {"station": 1474, "time": "2026-12-13T00:00:00", "hour": 24, "r": 0.5, "count_measurements": 6},
+  "reykjavik": {"station": 1470, "time": "2026-12-16T00:00:00", "hour": 24, "r": 0.0, "count_measurements": 6},
+  "airport": {"station": 1477, "time": "2026-12-16T04:00:00", "r": null, "count_measurements": 6},
+  "lonakvisl": {"station": 6459, "time": "2026-12-16T04:00:00", "r": 0.0, "count_measurements": 6},
+  "provisional": {"station": 6459, "time": "2026-12-17T22:00:00", "r": 0.0, "count_measurements": 1}
+}

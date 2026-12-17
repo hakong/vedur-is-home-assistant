@@ -103,7 +103,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             or station_id not in RAIN_STATIONS
         ):
             raise ConfigEntryError("Invalid measured precipitation settings")
-        return await _setup_station(hass, entry, RAIN, station_id, PLATFORMS)
+        # Older standalone entries stored the Reykjavik website route as their ID.
+        instrument = 1470 if station_id == 1 else station_id
+        return await _setup_station(hass, entry, RAIN, instrument, PLATFORMS)
     if "synop" in entry.data:
         station_id = entry.data.get("station_id")
         if (

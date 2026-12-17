@@ -6,12 +6,12 @@ One provider can publish several products with different meanings. A matching fi
 | --- | --- | --- |
 | Official weather metadata | `/stations`, `/stations/{id}`, `/parameters`, `/capabilities` (under `/weather`) | Identity, coordinates, owner, and measurement definitions. Active is not necessarily reporting. |
 | Official processed AWS | `/weather/observations/aws/10min/latest` | Basic observations. Validate field values and age separately. |
-| Official hourly / historical / aggregates | `/weather/observations/aws/hour/latest`, `/aws/{aggregation}`, day/month/year latest | Research only. Hourly can be provisional; periods differ. |
+| Official hourly history | `/weather/observations/aws/hour` | Measured rain. Match exact completed hour and require numeric `r` plus six measurements. `hour/latest` can already point to the next hour. |
 | Official staffed | `/weather/observations/synop/latest` | Observed condition with original report time. Coded visibility and cloud products are not generic HA conditions. |
 | Official raw, cloud, and radio | `/weather/observations/aws/raw/10min`, `/aws/raw/cloud/1min`, `/radio` under observations | Not runtime inputs. Raw counters, cloud codes, and upper-air data are different products. |
 | Official WIGOS / EDR | `/rodeo/*` | Discovery explored; not a coverage-equivalent replacement. |
-| Website maps | `/api/map/{observation,forecast}/boundary/` | Discovery. Virtual forecast sites aren't instruments. An omitted map marker isn't a failed fixed station. |
-| Website observation products | `/api/observations/{latest,observationStations,detailsByHour}/` | **Details only** for completed-hour rain. Individual and batch latest don't agree reliably. |
+| Website forecast map | `/api/map/forecast/boundary/` | Forecast discovery only. An omitted map marker isn't a failed fixed station. |
+| Website observation products | `/api/observations/{latest,observationStations,detailsByHour}/` | Research only. No fallback for official measurements. |
 | Website forecast products | `/api/forecasts/{highChart,forecastStations,station}/` | **Chart only** for runtime forecasts. Batch may skip times; station daily totals can be partial. |
 | Legacy XML | `type=obs`, `type=forec`, `type=forec-info`, `type=txt` | Comparison/documentation only; not a runtime fallback. |
 | Official CAP | `/cap/capbroker/active/category/Met` and full message detail | Runtime alerts. History, regions, and other feeds are comparison/discovery only. |

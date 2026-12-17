@@ -20,7 +20,7 @@ On the first scan only **7 of 17** table hours could be verified on receipt. Fiv
 | 3471 Krossanesbraut | 92 | 7 |
 | 4380 Bakkagerði | 79 | 61 |
 
-This was the initial evidence, not a permanent allowlist. The [current runtime](../custom_components/vedur_is/rain_coordinator.py) checks at :20, retries at :35, and retries at :50 when the hour is partial. A prior complete hour keeps its original timestamp and expires 90 minutes after its end. No zero-fill, rate conversion, or running total.
+This was the initial evidence, not a permanent allowlist. Both runtime versions check at :20, retry at :35, and retry at :50 when the hour is partial. A prior complete hour keeps its original timestamp and expires 90 minutes after its end. No zero-fill, rate conversion, or running total.
 
 [Website table](https://www.vedur.is/en/vedur/athuganir/1/) · [Comparison script](rain_comparison.py) · [Current trial and Reykjavík route](PARALLEL_TRIAL.md).
 
@@ -60,7 +60,7 @@ Dec 11 check: the documented [AWS hourly endpoint](https://api.vedur.is/weather/
 | Fast-reporting controls 1470 and 1474 | A future-labelled hour could carry a numeric amount with only one measurement; an incomplete numeric amount also appeared after the hour ended. Require both the exact ended hour and count six. |
 | Gjögur, Dec 11 at 22:00 UTC | Official total **0.2 mm**, count six. Its 21:10 row was 0.2 mm. The website omitted 21:10 and said 0.1 mm at 21:30, when the official row said zero. Combining the feeds would yield 0.3 mm. |
 
-**Proposed:** try official `r` for complete, exact hours as one whole-hour source. Use the official history endpoint if `latest` has already advanced to the next hour. Preserve a separately verified website amount when the official source is unavailable; never splice rows or difference counters. Validate live coverage before making the official source the general default. No runtime change yet.
+**Early proposal:** try official `r` for complete, exact hours, using history if `latest` has advanced. Subsequent source decision below; no website fallback.
 
 ## Receipt-Time Replay: December 11–14
 
@@ -76,4 +76,8 @@ Dec 11 check: the documented [AWS hourly endpoint](https://api.vedur.is/weather/
 - **Same hour, different amounts:** 124 of 708 hours available from both sources at :50 disagreed by at least 0.1 mm. At Lónakvísl (6459), Dec 12 at 23:00 UTC, official `r` and all six official ten-minute values were **0 mm**; website detail summed to **24.7 mm** (requests `472337` and `472454`). The archive does not adjudicate which is right. Overall, 882 of 888 official totals with all six official ten-minute amounts captured on time agreed within rounding.
 - **Subtracting website counters:** matched the website's own amount in all 860 comparable hours, but differed from official `r` in 193 of 866 comparisons, and counters went backwards 40 times. Matching the website is not independent validation or evidence that subtraction safely fills a missing hour.
 
-**Decision:** keep RC7 unchanged. Shadow the official totals as a separate, labelled source and include the other seven stations. Test exact-hour history availability and investigate large discrepancies before choosing a runtime fallback.
+## Source Decision After RC7
+
+- IMO confirmed that external clients should use `api.vedur.is` for observations. Use one official UTC-day history request per station instead of the website or official `hour/latest`. Verified that `00:00` belongs to the day in `time`, even when `hour` says `24`.
+- The Dec 16 live check reproduced Lónakvísl's official `0 mm` with six measurements and Reykjavík airport's `null` with six. Neither becomes a website fallback. See the [HTTP-to-HA fixture](../tests/fixtures/official-hourly-rain.json) and [RC7 comparison](PARALLEL_TRIAL.md#december-12-to-17-rc7-review).
+- Keep the richer website forecasts. RC7 itself has not changed; compare coverage in HA again before a stable release.

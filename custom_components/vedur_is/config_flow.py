@@ -67,7 +67,7 @@ class WeatherFlow:
         )
 
     async def async_step_place_station(self, user_input=None):
-        rows, _ = await station_runtime(self.hass).directory.discover(fixed=True)
+        rows, _ = await station_runtime(self.hass).directory.discover()
         sites = sorted(
             fixed_sites(rows), key=lambda item: (item[1].name.casefold(), item[0])
         )

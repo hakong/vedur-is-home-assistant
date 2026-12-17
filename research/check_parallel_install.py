@@ -70,10 +70,10 @@ async def check(config):
             [
                 {
                     "station": sid,
-                    "observationTime": (end - timedelta(minutes=i * 10)).isoformat(),
-                    "precipitation": 0.2,
+                    "time": end.isoformat(),
+                    "r": 1.2,
+                    "count_measurements": 6,
                 }
-                for i in range(6)
             ],
             sid,
             end,
