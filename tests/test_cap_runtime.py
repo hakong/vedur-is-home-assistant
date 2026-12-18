@@ -294,11 +294,15 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaises(InvalidData):
             await configure({"language": "en", "alert_person": "device_tracker.bad"})
+        count = len(self.requests)
+        received = self.coordinator.last_success
         update = await configure({"language": "en", "alert_person": "person.traveller"})
         self.assertEqual(update["reason"], "reconfigure_successful")
         await self.hass.async_block_till_done()
         self.coordinator = self.entry.runtime_data
-        await self.fetch()
+        self.assertEqual(self.coordinator.last_success, received)
+        self.assertEqual(len(self.requests), count)
+        self.assertEqual(self.state("active").state, "6")
         local_id = registry.async_get_entity_id(
             "sensor", "vedur_is", "cap_iceland_local"
         )
@@ -308,7 +312,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(registry.async_get(local_id))
         self.assertIsNone(self.hass.states.get(local_id))
         self.coordinator = self.entry.runtime_data
-        await self.fetch()
+        self.assertEqual(len(self.requests), count)
         self.assertEqual(self.state("active").state, "6")
 
     async def test_local_alert_blueprint_notifies_on_entry_new_warning_and_upgrade(self):
@@ -551,7 +555,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.install(previous)
         await self.hass.config_entries.async_reload(self.entry.entry_id)
         await self.hass.async_block_till_done()
-        self.assertEqual(self.state("active").state, "unavailable")
+        self.assertEqual(self.state("active").state, "1")
         self.coordinator = self.entry.runtime_data
         await self.fetch()
         self.assertEqual(self.state("feed_status").state, "current")
@@ -691,7 +695,17 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertNotIn("alerts", flow["menu_options"])
 
-    async def test_reload_preserves_ids_gate_and_clears_display_until_verified(self):
+    async def test_reload_after_failure_does_not_restore_previous_success(self):
+        await self.setup_cap()
+        self.index_status = 503
+        await self.fetch()
+        count = len(self.requests)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(len(self.requests), count)
+        self.assertEqual(self.state("active").state, "unavailable")
+
+    async def test_reload_preserves_ids_gate_and_original_expiry(self):
         await self.setup_cap()
         old = self.coordinator
         ids = dict(self.ids)
@@ -702,8 +716,12 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(old._timer.cancelled())
         self.assertFalse(old.listeners)
         self.assertEqual(len(self.requests), count)
-        self.assertEqual(self.state("active").state, "unavailable")
         self.coordinator = self.entry.runtime_data
+        self.assertEqual(self.state("active").state, "6")
+        self.assertEqual(self.coordinator._deadline, old._deadline)
+        self.mono = old._deadline
+        self.coordinator._publish()
+        self.assertEqual(self.state("active").state, "unavailable")
         await self.fetch()
         self.assertEqual(self.state("active").state, "6")
         self.assertEqual(

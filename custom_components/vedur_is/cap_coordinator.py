@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
 from .api import ApiError
-from .cap import visible
+from .cap import Message, visible
 
 FRESH_SECONDS = 900
 RETIRE_SECONDS = 7 * 86400
@@ -16,10 +16,11 @@ RETIRE_SECONDS = 7 * 86400
 
 @dataclass
 class CapHistory:
-    """Supersession and the last evaluated clock survive entry reloads only."""
+    """Keep the national snapshot, not person-specific results, across reloads."""
 
     retired: dict[tuple[str, str, datetime], float] = field(default_factory=dict)
     clock_high: float = 0
+    snapshot: tuple[tuple[Message, ...], datetime, float] | None = None
 
 
 class CapCoordinator:
@@ -70,6 +71,21 @@ class CapCoordinator:
         )
 
     async def start(self):
+        # A reconfiguration shares the request gate. Reuse the response only
+        # within its original wall-clock and monotonic deadlines.
+        if self.history.snapshot is not None:
+            messages, received, deadline = self.history.snapshot
+            self.history.snapshot = None
+            if (
+                self.monotonic() < deadline
+                and 0 <= self.now() - received.timestamp() < FRESH_SECONDS
+            ):
+                self.messages, self.last_success, self._deadline = (
+                    messages,
+                    received,
+                    deadline,
+                )
+                self.last_attempt = received
         self._stop_listener = self.hass.bus.async_listen_once(
             EVENT_HOMEASSISTANT_STOP, self._ha_stopping
         )
@@ -181,3 +197,5 @@ class CapCoordinator:
             except asyncio.CancelledError:
                 pass
         self.listeners.clear()
+        if self.status == "current":
+            self.history.snapshot = (self.messages, self.last_success, self._deadline)
