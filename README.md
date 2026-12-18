@@ -15,6 +15,8 @@ Measured weather and forecasts for Iceland, with the station and time behind eac
 
 One **Vedur.is Weather** service contains the selected locations. Use **Add location** to expand it. Fixed station owners appear under **Service info**. Area assignment is optional; station names don't create HA areas.
 
+For a person or tracker, select **Choose stations manually** to see distances from that location. A manual choice stays pinned when you move. For Home, **Reconfigure** opens the station choices directly.
+
 ## Read the weather
 
 | Item | What it means |
@@ -25,7 +27,7 @@ One **Vedur.is Weather** service contains the selected locations. Use **Add loca
 | Forecast | **Hourly** shows original Vedur timestamps, including 3- and 6-hour steps. Use `datetime` in automations. Only verified one-hour forecast rain amounts are returned; no daily or twice-daily summaries. |
 | History | Fixed numeric measurements support long-term statistics. Moving measurements and individual rain amounts do not. |
 
-Home, people and trackers can use different nearby stations for measurements and forecasts. The weather entity identifies both. Observations keep their original times: 30-minute expiry by default, up to 70 minutes for a verified slower cadence.
+Home, people and trackers can use different nearby stations for measurements and forecasts. The weather entity identifies both. Observations expire after 30 minutes by default, up to 70 minutes for verified slower stations. HA can reuse a reporting schedule confirmed within 24 hours after restart, but not an old reading.
 
 Multiple IDs in one station choice mean the site uses different lookups. For example, **Reykjavík (1 / 1470)** uses automatic measurements, including rain, from 1470 on `api.vedur.is` and the website's route 1 for its forecast. A forecast-only site has no measured rain.
 

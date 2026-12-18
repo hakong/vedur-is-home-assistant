@@ -3,15 +3,30 @@
 import json
 import tempfile
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
 from research.parallel_ha import classify_entity
-from research.parallel_history import check, evidence_status, normalize
+from research.parallel_history import (
+    check,
+    evidence_status,
+    normalize,
+    outside_age_limit,
+)
 
 
 class ParallelHistoryTests(unittest.TestCase):
+    def test_slow_station_expiry_is_bounded(self):
+        end = datetime(2026, 12, 16, 4, tzinfo=UTC)
+        observed = end + timedelta(minutes=45)
+        attrs = {"expires_at": (end + timedelta(minutes=70)).isoformat()}
+        self.assertFalse(outside_age_limit("observation", end, observed, attrs))
+        self.assertTrue(outside_age_limit("observation", end, observed, {}))
+        attrs["expires_at"] = (end + timedelta(hours=2)).isoformat()
+        capped = end + timedelta(minutes=70)
+        self.assertTrue(outside_age_limit("observation", end, capped, attrs))
+
     def test_match_distinguishes_a_later_collector_poll(self):
         self.assertEqual(evidence_status(5, 10, [(8, 5)]), "matched_by_recording")
         self.assertEqual(
@@ -40,6 +55,50 @@ class ParallelHistoryTests(unittest.TestCase):
         self.assertIsNone(classify_entity(dict(item, unique_id="vedur_is_1474_r")))
         self.assertIsNone(classify_entity(dict(item, disabled_by="user")))
         self.assertIsNone(classify_entity(dict(item, entity_id="person.test")))
+
+    def test_official_rain_cannot_match_website_evidence(self):
+        end = datetime(2026, 12, 16, 4, tzinfo=UTC)
+        trial = {
+            "started_utc": end.isoformat(),
+            "ends_utc": "2026-12-16T05:00:00+00:00",
+            "entities": [
+                {
+                    "entity_id": "sensor.rain",
+                    "station_id": 6459,
+                    "kind": "rain",
+                    "field": "precipitation",
+                }
+            ],
+        }
+        row = {
+            "entity_id": "sensor.rain",
+            "state": "0",
+            "last_updated": "2026-12-16T04:21:00+00:00",
+            "attributes": {
+                "station_id": 6459,
+                "unit_of_measurement": "mm",
+                "source_product": "official_aws_hourly",
+                "source_field": "r",
+                "count_measurements": 6,
+                "period_end": end.isoformat(),
+                "period_start": "2026-12-16T03:00:00+00:00",
+            },
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder)
+            (data / "history.json").write_text(json.dumps([[row]]))
+            versions = {(6459, end, "precipitation"): [(end.timestamp(), 175.8)]}
+            with patch(
+                "research.parallel_history.load_evidence", return_value=(versions, {})
+            ):
+                stop = datetime.fromisoformat(trial["ends_utc"])
+                self.assertEqual(
+                    check(trial, data, data, stop)["by_kind"]["rain"]["not_sampled"], 1
+                )
+                versions[6459, end, "r"] = [(end.timestamp(), 0)]
+                counts = check(trial, data, data, stop)["by_kind"]["rain"]
+                self.assertEqual(counts["matched_by_recording"], 1)
+                self.assertNotIn("wrong_provenance", counts)
 
     def test_audit_flags_bad_provenance_and_excludes_legacy_station_fallback(self):
         begin, end = "2026-11-27T09:00:00+00:00", "2026-11-27T11:00:00+00:00"

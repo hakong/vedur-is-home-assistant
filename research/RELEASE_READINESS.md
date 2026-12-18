@@ -7,6 +7,10 @@
 | Grouped setup, fixed and moving locations, hourly forecasts, completed-hour rain, and optional CAP | How to distribute an explicitly fresh install without surprising existing HACS users |
 | Local brand assets, code license, offline CI, HA 2026.10+ baseline | Review availability at stations that switch reporting intervals |
 
+## RC8 rain check
+
+Collector only, Dec 17 23:00 to Dec 18 10:00 UTC: **172** complete official totals captured by 20 minutes past the hour. All **33** with six independently captured ten-minute amounts matched within rounding. The other 139 lack a complete comparison, not evidence of agreement or disagreement. Check Recorder separately against official totals, never website amounts.
+
 ## Mixed Forecast Steps
 
 - rc6 returns original one-, three-, and six-hour times through both HA forecast actions; no filling, and only verified one-hour rain amounts.
@@ -32,7 +36,7 @@ One weather service holds locations, with bulk station selection, place search, 
 
 ## Forecast Condition Fallback
 
-rc6 preferred a staffed report, falling back to the forecast icon closest to now within one hour. The next build uses the labeled forecast icon directly and no longer polls staffed reports for normal locations. Staffed reports came only every few hours and often lacked a usable condition.
+Since rc7, locations use the labeled forecast icon closest to now within one hour. Staffed reports came only every few hours and often lacked a usable condition.
 
 ## How the Candidate Evolved
 

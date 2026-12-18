@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .audit import read_response, utc_time
 from .rain_comparison import detail_total
+from .replay_official_hourly_rain import official_amount
 
 
 def normalize(value, field, unit):
@@ -68,15 +69,17 @@ def load_evidence(archive, start, stop, entities):
             "SELECT r.*, b.path, b.raw_bytes FROM requests r "
             "LEFT JOIN blobs b ON b.sha256=r.blob_sha256 "
             "WHERE r.finished BETWEEN ? AND ? "
-            "AND (r.job_id='official_10min' OR r.job_id GLOB 'gott_details_*') "
+            "AND (r.job_id IN ('official_10min','official_hour') OR r.job_id GLOB 'gott_details_*') "
             "ORDER BY r.finished, r.id",
             (start.timestamp() - 7200, stop.timestamp() + 3600),
         ):
             job = request["job_id"]
-            sid = None if job == "official_10min" else int(job.rsplit("_", 1)[1])
+            sid = (
+                int(job.rsplit("_", 1)[1]) if job.startswith("gott_details_") else None
+            )
             if sid is not None and sid not in rain_stations:
                 continue
-            product = "observations" if sid is None else "rain"
+            product = "observations" if job == "official_10min" else "rain"
             if (
                 request["status"] != 200
                 or request["truncated"]
@@ -95,6 +98,25 @@ def load_evidence(archive, start, stop, entities):
                 continue
             counts[f"{product}:reading_response"] += 1
             received = request["finished"]
+            if job == "official_hour":
+                stations = Counter(
+                    row["station"]
+                    for row in body
+                    if isinstance(row, dict) and type(row.get("station")) is int
+                )
+                for row in body:
+                    if not isinstance(row, dict) or type(row.get("station")) is not int:
+                        continue
+                    station = row["station"]
+                    if station not in rain_stations or stations[station] != 1:
+                        continue
+                    end = utc_time(row.get("time"))
+                    if end is None or end.timestamp() % 3600:
+                        continue
+                    amount, result = official_amount(row, end.timestamp(), received)
+                    if result == "amount":
+                        versions[station, end, "r"].append((received, amount))
+                continue
             if sid is not None:
                 query = parse_qs(urlsplit(request["url"]).query)
                 end = utc_time(query.get("hour", [None])[0])
@@ -140,6 +162,15 @@ def evidence_status(value, recorded, versions):
     return "different_saved_values"
 
 
+def outside_age_limit(kind, end, recorded, attrs):
+    age = (recorded - end).total_seconds()
+    if kind == "rain":
+        return not 0 <= age < 90 * 60
+    # Older exports lack the per-sample expiry used by slower stations.
+    expires = utc_time(attrs.get("expires_at")) or end + timedelta(minutes=30)
+    return not -120 <= age < 70 * 60 or recorded >= expires
+
+
 def check(trial, history, archive, cutoff):
     start = datetime.fromisoformat(trial["started_utc"])
     stop = min(cutoff, datetime.fromisoformat(trial["ends_utc"]))
@@ -175,16 +206,17 @@ def check(trial, history, archive, cutoff):
                 if end is None or value is None:
                     counts["missing_time_or_unit"] += 1
                     continue
-                key = (sid, end, field)
+                official_rain = (
+                    kind == "rain"
+                    and attrs.get("source_product") == "official_aws_hourly"
+                )
+                key = (sid, end, "r" if official_rain else field)
                 timestamps[kind][key].add(value)
                 if kind == "legacy":
                     counts["numeric"] += 1
                     continue
                 counts[f"freshness:{attrs.get('data_status')}"] += 1
-                age = (recorded - end).total_seconds()
-                if age >= (5400 if kind == "rain" else 1800) or age < (
-                    0 if kind == "rain" else -120
-                ):
+                if outside_age_limit(kind, end, recorded, attrs):
                     counts["outside_age_limit"] += 1
                 if kind == "rain" and utc_time(
                     attrs.get("period_start")
@@ -196,6 +228,10 @@ def check(trial, history, archive, cutoff):
                     if kind == "rain"
                     else "official_aws_10min"
                 )
+                if official_rain:
+                    source, source_field = "official_aws_hourly", "r"
+                    if attrs.get("count_measurements") != 6:
+                        counts["incomplete_hour"] += 1
                 if (
                     attrs.get("station_id"),
                     attrs.get("source_field"),
