@@ -1,6 +1,6 @@
 # Release Readiness
 
-**Status:** RC8 is an opt-in, fresh-install HACS candidate. The [RC7 production comparison](PARALLEL_TRIAL.md#december-12-to-17-rc7-review) found matching shared measurements and correct live warning transitions. RC8 uses [official hourly rain](RAIN_COMPARISON.md#source-decision-after-rc7); verify coverage and slow-station gaps in HA before stable.
+**Status:** RC9 is an opt-in HACS candidate. Fresh install required for users switching from 0.1.x. Verify [official hourly rain](RAIN_COMPARISON.md#source-decision-after-rc7) and slow-station availability across HA restarts before stable.
 
 | Ready | Still a release decision |
 | --- | --- |
@@ -50,6 +50,7 @@ Since rc7, locations use the labeled forecast icon closest to now within one hou
 | rc6 | Original mixed-step forecast horizon |
 | rc7 | Withhold unverified zero rain; clarify station lookups and the forecast-based current icon; add opt-in person-following alerts |
 | rc8 | Use official completed-hour rain without a website fallback; keep the richer website forecasts |
+| rc9 | Improve location setup and GPS freshness, remember confirmed station schedules across restarts, and skip unchanged forecast notifications |
 
 Compared with legacy: no website/forecast fill for missing AWS fields, no XML fallback, no derived daily/twice-daily summaries, and no rain intensity entity. [Exact presentation](HA_PRESENTATION.md) · [Prior issue review](CORE_READINESS.md#legacy-issue-review).
 
