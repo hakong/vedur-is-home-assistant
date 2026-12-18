@@ -57,6 +57,30 @@ class CadenceTests(unittest.TestCase):
         for minute in (0, 60, 120, 180):
             self.check(minute + 5, minute)
         self.assertIsNone(self.cadence.interval)
+
+    def test_restored_clock_requires_compatible_live_report_and_expires(self):
+        saved = {"interval": 3600, "confirmed": 3600}
+        for record, minute in (
+            (saved, 1510),
+            (saved, 50),
+            (saved, 100),
+            ({**saved, "interval": 7200}, 120),
+            ({}, 120),
+        ):
+            with self.subTest(record=record, minute=minute):
+                self.cadence = ObservationCadence(record)
+                self.check(minute, minute)
+                self.assertEqual(self.cadence.expiry_seconds, 1800)
+        changes = []
+        self.cadence = ObservationCadence(saved, changes.append)
+        self.measurement = MeasurementState()
+        self.check(165, 120)
+        self.assertEqual(self.cadence.interval, 3600)
+        self.assertEqual(self.measurement.sample.expires_at, 190 * 60)
+        self.check(170, 170)
+        self.assertIsNone(self.cadence.interval)
+        self.assertEqual(changes, [None])
+        self.assertEqual(self.measurement.sample.expires_at, 200 * 60)
         for poll in range(185, 365, 5):
             self.check(poll + 5, (poll // 60 * 60) if poll < 300 else 300)
         self.assertEqual(self.cadence.interval, None)

@@ -34,6 +34,29 @@ class SharedStationTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_stop(force=True)
         self.temp.cleanup()
 
+    async def test_restart_restores_only_the_schedule_and_only_for_matching_station(
+        self,
+    ):
+        now = int(datetime.now(UTC).timestamp())
+        stamp = now - 45 * 60
+        saved = {"interval": 3600, "confirmed": stamp - 3600}
+        await self.pool._store.async_save({"1474": saved})
+        self.obs.observations.side_effect = lambda sid: parse_observations(
+            [
+                {
+                    "station": sid,
+                    "time": datetime.fromtimestamp(stamp, UTC).isoformat(),
+                    "t": 8,
+                }
+            ],
+            sid,
+        )
+        first = await self.pool.acquire(OBSERVATIONS, 1474)
+        other = await self.pool.acquire(OBSERVATIONS, 31475)
+        self.assertEqual(first.coordinator.status, "retained")
+        self.assertEqual(other.coordinator.status, "stale")
+        self.assertEqual(self.obs.observations.await_count, 2)
+
     async def test_concurrent_consumers_share_one_initial_request(self):
         leases = await asyncio.gather(
             *(self.pool.acquire(OBSERVATIONS, 1474) for _ in range(4))

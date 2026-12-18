@@ -2,10 +2,15 @@
 
 import asyncio
 from dataclasses import dataclass
+from time import time
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
-from .cadence import ObservationCadence
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.storage import Store
+
+from .cadence import ObservationCadence, valid_schedule
+from .const import DOMAIN
 from .coordinator import RequestGate, TemperatureCoordinator
 from .directory import StationDirectory
 from .forecast import ForecastCache
@@ -60,6 +65,9 @@ class StationRuntime:
         self._gates = {}
         self._observation_states = {}
         self._cadences = {}
+        self._store = Store(hass, 1, f"{DOMAIN}.reporting_intervals")
+        self._store_lock = asyncio.Lock()
+        self._schedules = None
         self._forecast_caches = {}
         self._closed = False
         self._shutdown_listener = hass.bus.async_listen_once(
@@ -69,6 +77,32 @@ class StationRuntime:
     def _task(self, coro, name):
         return self.hass.async_create_background_task(coro, name, eager_start=False)
 
+    async def _load_schedules(self):
+        async with self._store_lock:
+            if self._schedules is not None:
+                return
+            try:
+                data = await self._store.async_load()
+            except (HomeAssistantError, OSError, ValueError):
+                data = None
+            now = time()
+            self._schedules = (
+                {
+                    sid: record
+                    for sid, record in data.items()
+                    if valid_schedule(record, now)
+                }
+                if isinstance(data, dict)
+                else {}
+            )
+
+    def _remember(self, station_id, record):
+        if record:
+            self._schedules[str(station_id)] = record
+        else:
+            self._schedules.pop(str(station_id), None)
+        self._store.async_delay_save(lambda: self._schedules.copy(), 30)
+
     async def acquire(self, product, station_id):
         if (
             product not in {OBSERVATIONS, FORECASTS, SYNOP, RAIN}
@@ -76,6 +110,8 @@ class StationRuntime:
             or station_id <= 0
         ):
             raise ValueError("Invalid station/product")
+        if product == OBSERVATIONS and self._schedules is None:
+            await self._load_schedules()
         key = (product, station_id)
         while True:
             if self._closed:
@@ -119,7 +155,11 @@ class StationRuntime:
                     )
                     if not is_synop:
                         coordinator.cadence = self._cadences.setdefault(
-                            key, ObservationCadence()
+                            key,
+                            ObservationCadence(
+                                self._schedules.get(str(station_id)),
+                                lambda record: self._remember(station_id, record),
+                            ),
                         )
                 else:
                     cache = self._forecast_caches.get(station_id)
