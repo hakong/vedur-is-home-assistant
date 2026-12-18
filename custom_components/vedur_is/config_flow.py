@@ -18,20 +18,14 @@ from homeassistant.helpers.selector import (
 )
 
 from . import station_runtime
-from .api import ApiError, OfficialApi
+from .api import ApiError
 from .cap_location import ALERT_PERSON
 from .const import DOMAIN, LOCATION_SUBENTRY, WEATHER_GROUP_ID
 from .directory import encode_fixed_products, fixed_products, fixed_sites
-from .location import FORECASTS, OBSERVATIONS, LIMIT_KM, coordinates, distance_km
+from .location import FORECASTS, LIMIT_KM, OBSERVATIONS, coordinates, distance_km
 from .location_runtime import OVERRIDES, source_location, valid_source
 from .place_search import PlaceSearch
-from .stations import (
-    FIXED_FORECAST_STATIONS,
-    FORECAST_STATIONS,
-    PILOT_STATIONS,
-    RAIN_STATIONS,
-    SYNOP_STATIONS,
-)
+from .stations import FORECAST_STATIONS, PILOT_STATIONS
 
 PLACE_MENU = (
     "home_people",
@@ -69,19 +63,6 @@ class WeatherFlow:
             if previous and products[product]:
                 return previous[0] == products[product][0].station_id
         return False
-
-    async def async_step_feeds(self, user_input=None):
-        """Keep the earlier comparison harness working outside the Add integration menu."""
-        return self.async_show_menu(
-            step_id="feeds",
-            menu_options=[
-                "temperature",
-                "rain",
-                "forecast",
-                "location",
-                "present_weather",
-            ],
-        )
 
     async def async_step_place_station(self, user_input=None):
         rows, failed = await station_runtime(self.hass).directory.discover()
@@ -437,84 +418,6 @@ class WeatherFlow:
             ),
         }
 
-    async def async_step_rain(self, user_input=None):
-        errors = {}
-        if user_input is not None:
-            station_id = user_input.get("station_id")
-            if not isinstance(station_id, str) or station_id not in {
-                str(sid) for sid in RAIN_STATIONS
-            }:
-                errors["station_id"] = "unsupported_station"
-            else:
-                sid = int(station_id)
-                await self.async_set_unique_id(f"rain_{sid}")
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=f"Measured precipitation: {RAIN_STATIONS[sid]}",
-                    data={"rain": 1, "station_id": sid},
-                )
-        return self.async_show_form(
-            step_id="rain",
-            data_schema=self._station_schema(stations=RAIN_STATIONS),
-            errors=errors,
-        )
-
-    async def async_step_present_weather(self, user_input=None):
-        errors = {}
-        if user_input is not None:
-            selected = user_input.get("station_id")
-            if not isinstance(selected, str) or selected not in {
-                str(sid) for sid in SYNOP_STATIONS
-            }:
-                errors["station_id"] = "unsupported_station"
-            else:
-                sid = int(selected)
-                await self.async_set_unique_id(f"synop_{sid}")
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=f"Observed weather: {SYNOP_STATIONS[sid]}",
-                    data={"synop": 1, "station_id": sid},
-                )
-        return self.async_show_form(
-            step_id="present_weather",
-            data_schema=self._station_schema("1", SYNOP_STATIONS),
-            errors=errors,
-        )
-
-    async def async_step_location(self, user_input=None):
-        errors = {}
-        if user_input is not None:
-            source = user_input.get("source_entity_id")
-            if not valid_source(source):
-                errors["base"] = "invalid_location_source"
-            else:
-                overrides = self._overrides(user_input)
-                if overrides is None:
-                    errors["base"] = "unsupported_station"
-                else:
-                    await self.async_set_unique_id(f"location_pilot_{source}")
-                    self._abort_if_unique_id_configured()
-                    state = self.hass.states.get(source)
-                    return self.async_create_entry(
-                        title="Home"
-                        if source == "zone.home"
-                        else state.name
-                        if state
-                        else source.split(".", 1)[1],
-                        data={
-                            "location_pilot": 1,
-                            "source_entity_id": source,
-                            **overrides,
-                        },
-                    )
-        fields = {
-            **self._location_schema(),
-            **self._override_schema(),
-        }
-        return self.async_show_form(
-            step_id="location", data_schema=vol.Schema(fields), errors=errors
-        )
-
     @staticmethod
     def _overrides(user_input, choices=None):
         result = {}
@@ -569,7 +472,6 @@ class WeatherFlow:
         place = entry.data.get("place") == 1 and "source_entity_id" in entry.data
         if not place and entry.data.get("location_pilot") != 1:
             return self.async_abort(reason="reconfigure_not_supported")
-        original = entry.data["source_entity_id"]
         if place:
             if entry.data["source_entity_id"] != "zone.home":
                 return await self._choose_source(user_input, entry)
@@ -584,27 +486,6 @@ class WeatherFlow:
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=vol.Schema(self._override_schema(entry.data)),
-            errors=errors,
-        )
-
-    async def async_step_forecast(self, user_input=None):
-        errors = {}
-        if user_input is not None:
-            selected = user_input.get("station_id")
-            if not isinstance(selected, str) or selected not in {
-                str(s) for s in FIXED_FORECAST_STATIONS
-            }:
-                errors["station_id"] = "unsupported_station"
-            else:
-                await self.async_set_unique_id(f"forecast_pilot_{selected}")
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=f"Hourly forecast: {FIXED_FORECAST_STATIONS[int(selected)]}",
-                    data={"forecast_pilot": 1, "station_id": int(selected)},
-                )
-        return self.async_show_form(
-            step_id="forecast",
-            data_schema=self._station_schema(stations=FIXED_FORECAST_STATIONS),
             errors=errors,
         )
 
@@ -644,78 +525,6 @@ class WeatherFlow:
                 ),
                 values,
             ),
-        )
-
-    async def async_step_temperature(self, user_input=None):
-        errors = {}
-        if user_input is not None:
-            selected = user_input.get("station_id", "1474")
-            if not isinstance(selected, str) or selected not in {
-                str(station) for station in PILOT_STATIONS
-            }:
-                return self.async_show_form(
-                    step_id="temperature",
-                    data_schema=self._station_schema(),
-                    errors={"station_id": "unsupported_station"},
-                )
-            station_id = int(selected)
-            # Keep the original pilot identity; new stations cannot collide with it.
-            await self.async_set_unique_id(
-                "temperature_pilot_1474"
-                if station_id == 1474
-                else f"observation_pilot_{station_id}"
-            )
-            self._abort_if_unique_id_configured()
-            cache = (
-                self.hass.data.setdefault(DOMAIN, {})
-                .setdefault("metadata", {})
-                .setdefault(station_id, {})
-            )
-            now = self.hass.loop.time()
-            try:
-                if now < cache.get("retry_at", 0):
-                    raise ApiError("metadata_backoff")
-                if now < cache.get("expires_at", 0):
-                    station = cache["station"]
-                else:
-                    station = await OfficialApi(
-                        async_get_clientsession(self.hass)
-                    ).station(station_id)
-                    cache.update(
-                        station=station, expires_at=self.hass.loop.time() + 86400
-                    )
-            except ApiError as err:
-                if err.reason != "metadata_backoff":
-                    cache["retry_at"] = self.hass.loop.time() + max(
-                        300, err.retry_after
-                    )
-                errors["base"] = "cannot_connect"
-            else:
-                return self.async_create_entry(
-                    title=f"Observations: {station['name']}",
-                    data={"research_pilot": 1, "station": station},
-                )
-        return self.async_show_form(
-            step_id="temperature",
-            data_schema=self._station_schema(
-                user_input.get("station_id", "1474") if user_input else "1474"
-            ),
-            errors=errors,
-        )
-
-    @staticmethod
-    def _station_schema(default="1474", stations=PILOT_STATIONS):
-        return vol.Schema(
-            {
-                vol.Required("station_id", default=default): SelectSelector(
-                    SelectSelectorConfig(
-                        options=[
-                            {"value": str(station), "label": label}
-                            for station, label in stations.items()
-                        ]
-                    )
-                ),
-            }
         )
 
 

@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from time import time
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
-
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
@@ -20,7 +19,6 @@ from .rain import CURRENT_SECONDS as RAIN_CURRENT_SECONDS
 from .rain import EXPIRE_SECONDS as RAIN_EXPIRE_SECONDS
 from .rain import RAIN
 from .rain_coordinator import RainCoordinator
-from .synop import SYNOP
 from .temperature import FIELDS, MeasurementState
 
 
@@ -105,7 +103,7 @@ class StationRuntime:
 
     async def acquire(self, product, station_id):
         if (
-            product not in {OBSERVATIONS, FORECASTS, SYNOP, RAIN}
+            product not in {OBSERVATIONS, FORECASTS, RAIN}
             or type(station_id) is not int
             or station_id <= 0
         ):
@@ -136,31 +134,25 @@ class StationRuntime:
                         self.hass, station_id, self.rain_api, gate, states
                     )
                 elif product != FORECASTS:
-                    is_synop = product == SYNOP
-                    fields = ("condition",) if is_synop else FIELDS
                     states = self._observation_states.get(key)
                     if states is None:
                         states = self._observation_states[key] = {
-                            field: MeasurementState() for field in fields
+                            field: MeasurementState() for field in FIELDS
                         }
                     coordinator = TemperatureCoordinator(
                         self.hass,
                         station_id,
-                        self.observation_api.present_weather
-                        if is_synop
-                        else self.observation_api.observations,
+                        self.observation_api.observations,
                         gate,
                         states,
-                        "condition" if is_synop else "temperature",
                     )
-                    if not is_synop:
-                        coordinator.cadence = self._cadences.setdefault(
-                            key,
-                            ObservationCadence(
-                                self._schedules.get(str(station_id)),
-                                lambda record: self._remember(station_id, record),
-                            ),
-                        )
+                    coordinator.cadence = self._cadences.setdefault(
+                        key,
+                        ObservationCadence(
+                            self._schedules.get(str(station_id)),
+                            lambda record: self._remember(station_id, record),
+                        ),
+                    )
                 else:
                     cache = self._forecast_caches.get(station_id)
                     if cache is None:

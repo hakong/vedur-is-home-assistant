@@ -18,9 +18,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from custom_components.vedur_is.stations import STATION_LOCATIONS
-
 ROOT = Path(__file__).resolve().parents[1]
+STATION_LOCATIONS = {
+    row["station_id"]: (row["latitude"], row["longitude"])
+    for row in json.loads((ROOT / "research/stations.json").read_text())
+    if row["official_active"]
+}
 MOVED_SOURCES = ("person.public_pilot", "device_tracker.public_pilot")
 
 
@@ -81,7 +84,7 @@ class EvidenceSession:
 
 async def create(hass, step, values):
     init = await hass.config_entries.flow.async_init(
-        "vedur_is", context={"source": "user" if step == "alerts" else "feeds"}
+        "vedur_is", context={"source": "user"}
     )
     form = await hass.config_entries.flow.async_configure(
         init["flow_id"], {"next_step_id": step}
@@ -137,21 +140,23 @@ async def setup_entries(hass, cap_only):
     sources = ("zone.home", *MOVED_SOURCES)
     for source in sources:
         position(hass, source, 1474)
-    return [
-        *[
-            await create(hass, "temperature", {"station_id": sid})
-            for sid in ("1474", "4380")
-        ],
-        *[
-            await create(hass, "forecast", {"station_id": sid})
-            for sid in ("1474", "31475")
-        ],
-        *[
-            await create(hass, "location", {"source_entity_id": source})
-            for source in sources
-        ],
-        await create(hass, "alerts", {"language": "en"}),
-    ]
+    weather = await create(
+        hass, "place_station", {"station_ids": ["1474", "31475", "4380"]}
+    )
+    manager = hass.config_entries.subentries
+    for source in sources:
+        menu = await manager.async_init(
+            (weather.entry_id, "location"), context={"source": "user"}
+        )
+        form = await manager.async_configure(
+            menu["flow_id"], {"next_step_id": "place_location"}
+        )
+        result = await manager.async_configure(
+            form["flow_id"], {"source_entity_id": source}
+        )
+        if result["type"] != "create_entry":
+            raise RuntimeError(f"Could not add {source}")
+    return [weather, await create(hass, "alerts", {"language": "en"})]
 
 
 async def run(directory, duration, interval, *, cap_only=False):

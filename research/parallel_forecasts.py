@@ -269,7 +269,7 @@ def classify(item, sid, charts, receipts, started, finished):
     if attrs.get("forecast_station_id") != int(sid):
         return "wrong_station", {}
     if (
-        attrs.get("source") != "gottvedur_highchart"
+        attrs.get("source") not in {"gottvedur_highchart", "vedur_is_forecast"}
         or attrs.get("data_kind") != "forecast_only"
     ):
         return "wrong_product", {}

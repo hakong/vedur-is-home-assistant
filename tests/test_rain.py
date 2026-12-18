@@ -13,7 +13,6 @@ if HA_AVAILABLE:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
-    from homeassistant.data_entry_flow import InvalidData
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.vedur_is.rain import (
@@ -23,6 +22,7 @@ if HA_AVAILABLE:
     )
     from custom_components.vedur_is.rain_coordinator import RainCoordinator
     from custom_components.vedur_is.temperature import InvalidResponse
+    from tests.saved_entries import add_saved_entry
 
 CAPTURE = json.loads((ROOT / "tests/fixtures/official-hourly-rain.json").read_text())
 
@@ -95,9 +95,11 @@ class RainParserTests(unittest.TestCase):
             ("r", float("nan"), "invalid_precipitation"),
             ("r", float("inf"), "invalid_precipitation"),
         ):
-            with self.subTest(field=field, value=value):
-                with self.assertRaisesRegex(InvalidResponse, reason):
-                    parse_precipitation(hour(**{field: value}), 1474, WET_END)
+            with (
+                self.subTest(field=field, value=value),
+                self.assertRaisesRegex(InvalidResponse, reason),
+            ):
+                parse_precipitation(hour(**{field: value}), 1474, WET_END)
         with self.assertRaisesRegex(InvalidResponse, "duplicate_hour"):
             parse_precipitation(hour() + hour(r=0.5), 1474, WET_END)
         with self.assertRaisesRegex(InvalidResponse, "invalid_hour_end"):
@@ -172,22 +174,10 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.requests.append(dict(request.query))
         return web.json_response(self.body, status=self.status, headers=self.headers)
 
-    async def flow(self, station_id):
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        form = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "rain"}
-        )
-        return await self.hass.config_entries.flow.async_configure(
-            form["flow_id"], {"station_id": str(station_id)}
-        )
-
     async def setup_entry(self, station_id=1474):
-        result = await self.flow(station_id)
-        self.assertEqual(result["type"], "create_entry")
-        self.entry = result["result"]
-        await self.hass.async_block_till_done()
+        self.entry = await add_saved_entry(
+            self.hass, f"rain_{station_id}", {"rain": 1, "station_id": station_id}
+        )
         self.ids = {
             entry.unique_id.removeprefix(f"rain_{station_id}_"): entry.entity_id
             for entry in er.async_entries_for_config_entry(
@@ -219,10 +209,14 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.setup_entry(1)
         self.assertEqual(
             self.requests,
-            [{
-                "station_id": "1470", "parameters": "basic",
-                "day_from": "2026-12-16", "day_to": "2026-12-16",
-            }],
+            [
+                {
+                    "station_id": "1470",
+                    "parameters": "basic",
+                    "day_from": "2026-12-16",
+                    "day_to": "2026-12-16",
+                }
+            ],
         )
         self.assertEqual(float(self.value.state), example["r"])
         self.assertEqual(self.value.attributes["station_id"], 1470)
@@ -240,10 +234,14 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.setup_entry()
         self.assertEqual(
             self.requests,
-            [{
-                "station_id": "1474", "parameters": "basic",
-                "day_from": "2026-12-12", "day_to": "2026-12-12",
-            }],
+            [
+                {
+                    "station_id": "1474",
+                    "parameters": "basic",
+                    "day_from": "2026-12-12",
+                    "day_to": "2026-12-12",
+                }
+            ],
         )
         self.assertEqual(float(self.value.state), WET["r"])
         attrs = self.value.attributes
@@ -361,18 +359,12 @@ class RainRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.headers = {}
         # The original 22:00 row is still being served for the 23:00 request.
         await self.coordinator.async_refresh()
-        self.assertEqual(
-            self.diagnostic.attributes["latest_result"], "omitted"
-        )
+        self.assertEqual(self.diagnostic.attributes["latest_result"], "omitted")
         self.assertEqual(self.value.state, "unavailable")
         self.assertEqual(self.diagnostic.attributes["period_end"], WET_END.isoformat())
 
-    async def test_duplicate_unsupported_station_and_reload(self):
+    async def test_reload_preserves_hour_and_gate(self):
         await self.setup_entry()
-        duplicate = await self.flow(1474)
-        self.assertEqual(duplicate["reason"], "already_configured")
-        with self.assertRaises(InvalidData):
-            await self.flow(31475)
         self.assertTrue(
             await self.hass.config_entries.async_reload(self.entry.entry_id)
         )

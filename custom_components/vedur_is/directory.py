@@ -8,8 +8,8 @@ from .api import CATALOGUE_RETRY, CATALOGUE_TTL, ApiError, request_json
 from .const import WEBSITE_URL
 from .location import FORECASTS, OBSERVATIONS, Candidate, Coordinates, distance_km
 from .rain import RAIN
-from .synop import SYNOP
 
+SYNOP = "official_synop"  # Ignore retired entries in saved product lists.
 MAP_URL = f"{WEBSITE_URL}/api/map"
 BOUNDS = {"x1": -25, "x2": -12, "y1": 62, "y2": 68, "zoom": 18}
 SAME_SITE_KM = 0.1
@@ -90,11 +90,7 @@ def encode_fixed_products(rows):
 
 def decode_fixed_products(data):
     """Read saved lookup metadata, not saved weather values."""
-    if (
-        not isinstance(data, dict)
-        or not data
-        or data.keys() - {*FIXED_PRODUCTS, SYNOP}
-    ):
+    if not isinstance(data, dict) or not data or data.keys() - {*FIXED_PRODUCTS, SYNOP}:
         raise ValueError("Invalid product catalogue")
     result = {product: [] for product in FIXED_PRODUCTS}
     for product, row in data.items():

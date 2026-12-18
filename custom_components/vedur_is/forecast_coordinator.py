@@ -9,7 +9,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .api import ApiError
-from .forecast import SOURCE
+from .forecast import DISPLAY_SOURCE
 
 
 class ForecastCoordinator:
@@ -35,7 +35,7 @@ class ForecastCoordinator:
         points = view.points
         return {
             "data_kind": "forecast_only",
-            "source": SOURCE,
+            "source": DISPLAY_SOURCE,
             "forecast_station_id": self.station_id,
             "data_status": view.status,
             "last_result": view.last_result,

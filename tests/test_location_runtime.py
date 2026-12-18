@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests.test_forecast import HA_AVAILABLE, START, payload, synthetic
-from tests.test_synop import CLEAR, CLEAR_DAY, NEARBY, SHOWERS
+from tests.test_synop import SHOWERS
 
 if HA_AVAILABLE:
     from aiohttp import ClientSession, web
@@ -33,12 +33,14 @@ if HA_AVAILABLE:
     from custom_components.vedur_is.diagnostics import (
         async_get_config_entry_diagnostics,
     )
+    from custom_components.vedur_is.directory import SYNOP
     from custom_components.vedur_is.forecast_coordinator import ForecastCoordinator
     from custom_components.vedur_is.location import FORECASTS, OBSERVATIONS
-    from custom_components.vedur_is.rain import RAIN as RAIN_PRODUCT, RAIN_SOURCE
+    from custom_components.vedur_is.rain import RAIN as RAIN_PRODUCT
+    from custom_components.vedur_is.rain import RAIN_SOURCE
     from custom_components.vedur_is.rain_coordinator import RainCoordinator
     from custom_components.vedur_is.stations import FORECAST_STATIONS, PILOT_STATIONS
-    from custom_components.vedur_is.synop import SYNOP
+    from tests.saved_entries import add_saved_entry
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = {
@@ -743,7 +745,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         fixed = await self.setup_place("place_station", station_id="1474")
         condition = self.entity(home, FORECASTS)
         self.assertIn("forecast_time", condition.attributes)
-        self.assertEqual(condition.attributes["source_product"], FORECASTS)
+        self.assertEqual(condition.attributes["source_product"], "vedur_is_forecast")
         for entry in (home, fixed):
             weather = self.entity(entry, f"{FORECASTS}_hourly")
             self.assertEqual(weather.state, "rainy")
@@ -1145,17 +1147,25 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             await self.hass.async_block_till_done()
 
     async def setup_location(self, source="zone.home", **overrides):
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
+        entry = await add_saved_entry(
+            self.hass,
+            f"location_pilot_{source}",
+            {
+                "location_pilot": 1,
+                "source_entity_id": source,
+                "observation_override": int(overrides["observation_override"])
+                if overrides.get("observation_override")
+                else None,
+                "forecast_override": int(overrides["forecast_override"])
+                if overrides.get("forecast_override")
+                else None,
+            },
+            "Home"
+            if source == "zone.home"
+            else self.hass.states.get(source).name
+            if self.hass.states.get(source)
+            else source,
         )
-        form = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "location"}
-        )
-        result = await self.hass.config_entries.flow.async_configure(
-            form["flow_id"], {"source_entity_id": source, **overrides}
-        )
-        self.assertEqual(result["type"], "create_entry")
-        entry = result["result"]
         self.entries.append(entry)
         await self.settle()
         self.assertEqual(
@@ -1231,124 +1241,6 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         for state in (temperature, weather, self.selection(entry)):
             self.assertNotIn("latitude", state.attributes)
             self.assertNotIn("longitude", state.attributes)
-
-    async def test_synop_uses_report_time_and_does_not_extend_old_condition(self):
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "present_weather"}
-        )
-        self.wall = datetime.fromisoformat("2026-11-24T06:05:00+00:00")
-        result = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"station_id": "1"}
-        )
-        self.assertEqual(result["type"], "create_entry")
-        await self.hass.async_block_till_done()
-        entry = result["result"]
-        coordinator = entry.runtime_data
-        registry = er.async_get(self.hass)
-        condition = registry.async_get_entity_id(
-            "sensor", "vedur_is", "synop_1_present_weather"
-        )
-        status = registry.async_get_entity_id(
-            "sensor", "vedur_is", "synop_1_present_weather_status"
-        )
-        shown = self.hass.states.get(condition)
-        self.assertEqual(shown.state, "rainy")
-        self.assertEqual(
-            shown.attributes["observation_time"], "2026-11-24T06:00:00+00:00"
-        )
-        self.assertEqual(shown.attributes["expires_at"], "2026-11-24T06:30:00+00:00")
-        self.assertEqual(shown.attributes["weather_code"], 80)
-        self.assertEqual(shown.attributes["source_product"], SYNOP)
-        self.assertEqual(set(self.requests), {(SYNOP, 1)})
-        self.assertEqual(self.hass.states.async_entity_ids("weather"), [])
-
-        async def refresh():
-            coordinator.gate.next_allowed = 0
-            await coordinator.async_refresh()
-            await self.hass.async_block_till_done()
-
-        # A changed creation time is synthetic; weather's original time is unchanged.
-        self.synop_rows[0]["created_time"] = "2026-11-24T06:25:00"
-        self.wall += timedelta(minutes=25)
-        await refresh()
-        self.assertEqual(self.hass.states.get(condition).state, "unavailable")
-        diagnostic = self.hass.states.get(status)
-        self.assertEqual(diagnostic.state, "stale")
-        self.assertEqual(
-            diagnostic.attributes["observation_time"],
-            shown.attributes["observation_time"],
-        )
-        self.assertEqual(diagnostic.attributes["weather_code"], 80)
-
-        self.synop_rows = [NEARBY]
-        self.wall = datetime.fromisoformat("2026-11-24T09:05:00+00:00")
-        await refresh()
-        self.assertEqual(self.hass.states.get(condition).state, "unknown")
-        diagnostic = self.hass.states.get(status)
-        self.assertEqual(diagnostic.attributes["weather_code"], 15)
-        self.assertEqual(
-            diagnostic.attributes["latest_report_time"], "2026-11-24T09:00:00+00:00"
-        )
-        await self.hass.config_entries.async_unload(entry.entry_id)
-        self.assertTrue(coordinator._stopped)
-
-    async def test_observed_clear_reports_use_solar_position_and_expire(self):
-        self.synop_rows = [copy.deepcopy(CLEAR_DAY)]
-        self.wall = datetime.fromisoformat("2026-01-03T12:05:00+00:00")
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "present_weather"}
-        )
-        result = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"station_id": "178"}
-        )
-        self.assertEqual(result["type"], "create_entry")
-        await self.hass.async_block_till_done()
-        coordinator = result["result"].runtime_data
-        entity_id = er.async_get(self.hass).async_get_entity_id(
-            "sensor", "vedur_is", "synop_178_present_weather"
-        )
-        self.assertEqual(self.hass.states.get(entity_id).state, "sunny")
-
-        async def refresh():
-            coordinator.gate.next_allowed = 0
-            await coordinator.async_refresh()
-            await self.hass.async_block_till_done()
-
-        self.synop_rows = [copy.deepcopy(CLEAR)]
-        self.wall = datetime.fromisoformat("2026-11-09T06:05:00+00:00")
-        await refresh()
-        shown = self.hass.states.get(entity_id)
-        self.assertEqual(shown.state, "clear-night")
-        self.assertEqual(
-            shown.attributes["observation_time"], "2026-11-09T06:00:00+00:00"
-        )
-        self.assertEqual(shown.attributes["source_field"], "n")
-        self.assertEqual(shown.attributes["cloud_cover_oktas"], 0)
-        self.assertNotIn("weather_code", shown.attributes)
-
-        self.wall += timedelta(minutes=25)
-        await refresh()
-        self.assertEqual(self.hass.states.get(entity_id).state, "unavailable")
-
-        # Synthetic 09:00 report is still before sunrise in November. Use its
-        # observation time rather than a clock-hour rule or the entry timestamp.
-        self.wall = self.wall.replace(hour=9, minute=5)
-        self.synop_rows[0]["time"] = "2026-11-09T09:00:00"
-        self.synop_rows[0]["created_time"] = "2026-11-09T12:00:00"
-        await refresh()
-        self.assertEqual(self.hass.states.get(entity_id).state, "clear-night")
-
-        self.synop_rows[0]["n"] = 9
-        await refresh()
-        self.assertEqual(self.hass.states.get(entity_id).state, "unknown")
-        self.assertEqual(set(self.requests), {(SYNOP, 178)})
-        self.assertEqual(self.catalogue_requests, [{"active": "true"}])
 
     async def test_people_share_requests_unload_one_keeps_other(self):
         self.put("person.first")
@@ -1509,6 +1401,9 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         updates = []
         unsub = entity.async_subscribe_forecast("hourly", updates.append)
         self.addCleanup(unsub)
+        entry.runtime_data._publish()
+        await self.settle()
+        self.assertEqual(updates, [], "unchanged forecasts must not be broadcast again")
         self.hass.states.async_remove("device_tracker.route")
         await self.settle()
         self.assertIsNone(updates[-1])
@@ -1557,12 +1452,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 )
             },
         )
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "location"}
-        )
+        flow = await self.start_public_flow("place_location")
         result = await self.hass.config_entries.flow.async_configure(
             flow["flow_id"], {"source_entity_id": "zone.home"}
         )

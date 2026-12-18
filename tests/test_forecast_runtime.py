@@ -18,11 +18,11 @@ if HA_AVAILABLE:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
-    from homeassistant.data_entry_flow import InvalidData
     from homeassistant.exceptions import HomeAssistantError
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.vedur_is.forecast_api import FORECAST_URL
+    from tests.saved_entries import add_saved_entry
 
 ROOT = Path(__file__).resolve().parents[1]
 CAPTURE = json.loads(
@@ -105,17 +105,11 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def setup_entry(self, sid="1470"):
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
+        self.entry = await add_saved_entry(
+            self.hass,
+            f"forecast_pilot_{sid}",
+            {"forecast_pilot": 1, "station_id": int(sid)},
         )
-        form = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "forecast"}
-        )
-        result = await self.hass.config_entries.flow.async_configure(
-            form["flow_id"], {"station_id": sid}
-        )
-        self.assertEqual(result["type"], "create_entry")
-        self.entry = result["result"]
         self.entries.append(self.entry)
         await self.hass.async_block_till_done()
         self.c = self.entry.runtime_data
@@ -493,7 +487,7 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.c.listeners)
         self.assertGreater(self.c.gate.next_allowed, self.mono)
 
-    async def test_empty_station_does_not_borrow_other_entry_and_duplicates_abort(self):
+    async def test_empty_station_does_not_borrow_other_entry(self):
         await self.setup_entry()
         first_id = self.entity_id
         self.response = {"today": [], "nextDays": []}
@@ -501,29 +495,6 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state().state, "unavailable")
         self.assertEqual(self.hass.states.get(self.status_id).state, "missing")
         self.assertEqual(self.hass.states.get(first_id).state, "rainy")
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "forecast"}
-        )
-        duplicate = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"station_id": "31475"}
-        )
-        self.assertEqual(duplicate["reason"], "already_configured")
-
-    async def test_station_with_consistently_empty_forecasts_is_not_configurable(self):
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "forecast"}
-        )
-        with self.assertRaises(InvalidData):
-            await self.hass.config_entries.flow.async_configure(
-                flow["flow_id"], {"station_id": "3229"}
-            )
-        self.assertFalse(self.requests)
 
     async def test_clock_and_horizon_updates_refresh_subscribers(self):
         self.response = synthetic()

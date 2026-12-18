@@ -8,6 +8,7 @@ from .temperature import numeric
 
 # Keep the product key stable: it is also used in HA registry IDs.
 SOURCE = "gottvedur_highchart"
+DISPLAY_SOURCE = "vedur_is_forecast"
 CHECK_SECONDS = 60 * 60
 NEAR_TERM_SECONDS = 60 * 60 + 120
 CONDITION_WINDOW_SECONDS = 60 * 60

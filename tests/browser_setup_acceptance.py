@@ -315,7 +315,7 @@ def main():
         )
         browser.js("arguments[0].scrollIntoView({block:'center'});", settings)
         browser.click(settings)
-        browser.wait(DEEP + "return text().includes('Change location settings');")
+        browser.wait(DEEP + "return text().includes('Choose stations');")
         choice(browser, "Observation station", "(31475)")
         choice(browser, "Forecast station", "(1470)")
         browser.screenshot("setup-mobile-overrides")

@@ -187,6 +187,7 @@ class LocationForecast(StationForecast):
 
     async def async_added_to_hass(self):
         await WeatherEntity.async_added_to_hass(self)
+        self._last_forecast = self._forecast_snapshot()
         self.async_on_remove(self.location.subscribe(self._changed))
 
     @property
@@ -348,12 +349,11 @@ class PlaceProductSensor(SensorEntity):
         attrs = self.location.attributes(self.product)
         if self.product == RAIN:
             return {**attrs, **self.location.rain_attributes()}
-        if c := self.location.coordinator(self.product):
-            if points := c.view.points:
-                point = points[0]
-                attrs.update(
-                    forecast_time=point.time.isoformat(),
-                    source_icon=point.condition.raw,
-                    data_status=c.view.status,
-                )
+        if (c := self.location.coordinator(self.product)) and (points := c.view.points):
+            point = points[0]
+            attrs.update(
+                forecast_time=point.time.isoformat(),
+                source_icon=point.condition.raw,
+                data_status=c.view.status,
+            )
         return attrs

@@ -1,5 +1,6 @@
 """Match a location to CAP warning areas without treating missing geometry as safe."""
 
+from itertools import pairwise
 from math import isfinite
 
 from .cap import COLORS, SEVERITIES, items
@@ -37,7 +38,7 @@ def _polygon(position, value):
     inside, boundary = False, False
     area = 0.0
     x0, y0 = longitudes[0], ring[0].latitude
-    for a, b in zip(ring, ring[1:]):
+    for a, b in pairwise(ring):
         ax, ay = a.longitude, a.latitude
         bx, by = b.longitude, b.latitude
         area += (ax - x0) * (by - y0) - (ay - y0) * (bx - x0)

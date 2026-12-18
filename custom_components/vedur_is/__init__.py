@@ -21,9 +21,7 @@ from .stations import (
     FIXED_FORECAST_STATIONS,
     PILOT_STATIONS,
     RAIN_STATIONS,
-    SYNOP_STATIONS,
 )
-from .synop import SYNOP
 
 PLATFORMS = [Platform.SENSOR]
 WEATHER_PLATFORMS = [Platform.WEATHER, Platform.SENSOR]
@@ -38,7 +36,7 @@ async def async_setup(hass, config):
 
 
 def station_runtime(hass):
-    """Share requests across fixed entries and future dynamic-location consumers."""
+    """Share requests across fixed stations and tracked locations."""
     shared = hass.data.setdefault(DOMAIN, {})
     if "station_runtime" not in shared:
         session = async_get_clientsession(hass)
@@ -62,8 +60,6 @@ async def _setup_station(hass, entry, product, station_id, platforms):
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up locations or a separately configured data feed."""
-    if entry.data == {"research_scaffold": True}:
-        return True
     if entry.data == {WEATHER_GROUP_ID: 1}:
         from .location_group import LocationGroup
 
@@ -106,17 +102,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Older standalone entries stored the Reykjavik website route as their ID.
         instrument = 1470 if station_id == 1 else station_id
         return await _setup_station(hass, entry, RAIN, instrument, PLATFORMS)
-    if "synop" in entry.data:
-        station_id = entry.data.get("station_id")
-        if (
-            set(entry.data) != {"synop", "station_id"}
-            or type(entry.data["synop"]) is not int
-            or entry.data["synop"] != 1
-            or type(station_id) is not int
-            or station_id not in SYNOP_STATIONS
-        ):
-            raise ConfigEntryError("Invalid observed weather settings")
-        return await _setup_station(hass, entry, SYNOP, station_id, PLATFORMS)
     if "forecast_pilot" in entry.data:
         if (
             set(entry.data) != {"forecast_pilot", "station_id"}
@@ -173,8 +158,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove listeners, expiry timers and pending network work."""
-    if entry.data == {"research_scaffold": True}:
-        return True
     if entry.data == {WEATHER_GROUP_ID: 1}:
         return await entry.runtime_data.unload(WEATHER_PLATFORMS)
     platforms = (

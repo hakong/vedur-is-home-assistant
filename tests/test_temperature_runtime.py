@@ -12,7 +12,6 @@ try:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
-    from homeassistant.data_entry_flow import InvalidData
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.vedur_is.api import retry_seconds
@@ -25,6 +24,7 @@ try:
     from custom_components.vedur_is.temperature import (
         MeasurementState as TemperatureState,
     )
+    from tests.saved_entries import add_saved_entry
 except ModuleNotFoundError as err:
     if err.name not in {"homeassistant", "aiohttp"}:
         raise
@@ -266,11 +266,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         loader.async_setup(self.hass)
         self.hass.config.time_zone = "Atlantic/Reykjavik"
         self.requests = []
-        self.metadata_requests = 0
         self.station_rows = {1474: STATION}
         self.station_responses = {}
         self.station_http_statuses = {}
-        self.metadata_status = 200
         self.response = [
             {
                 "station": 1474,
@@ -291,7 +289,6 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.raw_body = None
         self.block = None
         app = web.Application()
-        app.router.add_get("/stations/{station_id}", self.metadata)
         app.router.add_get("/observations/aws/10min/latest", self.observation)
         app.router.add_get("/unexpected", self.redirect_target)
         self.runner = web.AppRunner(app)
@@ -330,14 +327,6 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.patch_url.stop()
         self.temp.cleanup()
 
-    async def metadata(self, request):
-        self.metadata_requests += 1
-        return web.json_response(
-            self.station_rows[int(request.match_info["station_id"])],
-            status=self.metadata_status,
-            headers=self.headers,
-        )
-
     async def observation(self, request):
         self.requests.append(dict(request.query))
         if self.block:
@@ -358,20 +347,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         return web.json_response([{**self.response[0], "t": 99}])
 
     async def setup_pilot(self):
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        self.assertEqual(flow["type"], "menu")
-        flow = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "temperature"}
-        )
-        self.assertEqual(flow["type"], "form")
-        result = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {}
-        )
-        self.assertEqual(result["type"], "create_entry")
-        self.entry = result["result"]
-        await self.hass.async_block_till_done()
+        self.entry = await self.saved_station(1474)
         self.coordinator = self.entry.runtime_data
         self.coordinator.jitter = lambda: 0
         self.ids = {
@@ -744,23 +720,6 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.sensor(field).state, "unavailable")
             self.assertEqual(self.sensor(field + "_observation_time").state, "unknown")
             self.assertEqual(self.sensor(field + "_data_status").state, "error")
-
-    async def test_metadata_failure_honours_retry_without_creating_entry(self):
-        self.metadata_status = 503
-        self.headers = {"Retry-After": "3600"}
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        flow = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "temperature"}
-        )
-        for _ in range(2):
-            result = await self.hass.config_entries.flow.async_configure(
-                flow["flow_id"], {}
-            )
-            self.assertEqual(result["errors"], {"base": "cannot_connect"})
-        self.assertEqual(self.metadata_requests, 1)
-        self.assertEqual(self.hass.config_entries.async_entries("vedur_is"), [])
 
     async def test_newer_missing_out_of_order_future_and_small_skew(self):
         await self.setup_pilot()
@@ -1451,15 +1410,11 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.sensor("station_pressure_data_status").attributes["rejected_value"], 0
         )
 
-    async def station_flow(self, station):
-        flow = await self.hass.config_entries.flow.async_init(
-            "vedur_is", context={"source": "feeds"}
-        )
-        form = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "temperature"}
-        )
-        return await self.hass.config_entries.flow.async_configure(
-            form["flow_id"], {"station_id": str(station)}
+    async def saved_station(self, station):
+        return await add_saved_entry(
+            self.hass,
+            f"observation_pilot_{station}",
+            {"research_pilot": 1, "station": self.station_rows[station]},
         )
 
     async def setup_station_captures(self):
@@ -1473,10 +1428,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.setup_pilot()
         self.station_entries = {1474: self.entry}
         for station in (31475, 3470, 3229):
-            result = await self.station_flow(station)
-            self.assertEqual(result["type"], "create_entry")
-            await self.hass.async_block_till_done()
-            self.station_entries[station] = result["result"]
+            self.station_entries[station] = await self.saved_station(station)
         self.station_ids = {
             station: {
                 e.unique_id.rsplit("official_aws_10min_", 1)[1]: e.entity_id
@@ -1517,10 +1469,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         for sid in probe["station_ids"]:
             with self.subTest(station=sid):
                 self.station_rows[sid] = json.loads(probe["metadata"][str(sid)]["body"])
-                result = await self.station_flow(sid)
-                self.assertEqual(result["type"], "create_entry")
-                await self.hass.async_block_till_done()
-                entry = result["result"]
+                entry = await self.saved_station(sid)
                 coordinator = entry.runtime_data
                 case = probe["individual"][str(sid)]
                 now = datetime.fromisoformat(case["received_utc"]).timestamp()
@@ -1570,7 +1519,6 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         from custom_components.vedur_is.temperature import FIELDS
 
         evidence = await self.setup_station_captures()
-        self.assertEqual(self.metadata_requests, 4)
         self.assertEqual(len(self.requests), 4)
         for case in evidence["examples"]:
             if case["request_id"] != 1:
@@ -1637,16 +1585,9 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             8.9,
         )
 
-    async def test_station_flow_bounds_duplicates_cache_and_removal(self):
+    async def test_station_cache_and_removal(self):
         await self.setup_station_captures()
-        requests, metadata = len(self.requests), self.metadata_requests
-        duplicate = await self.station_flow(31475)
-        self.assertEqual(duplicate["type"], "abort")
-        self.assertEqual(duplicate["reason"], "already_configured")
-        with self.assertRaises(InvalidData):
-            await self.station_flow(2862)
-        self.assertEqual(self.metadata_requests, metadata)
-        self.assertEqual(len(self.requests), requests)
+        requests = len(self.requests)
         entry = self.station_entries[31475]
         coordinator = entry.runtime_data
         await self.hass.config_entries.async_remove(entry.entry_id)
@@ -1663,12 +1604,7 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             ),
             24,
         )
-        result = await self.station_flow(31475)
-        self.assertEqual(result["type"], "create_entry")
-        await self.hass.async_block_till_done()
-        self.assertEqual(
-            self.metadata_requests, metadata, "Reuse only that station's metadata cache"
-        )
+        await self.saved_station(31475)
         self.assertEqual(
             len(self.requests),
             requests,
@@ -1707,26 +1643,3 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ids, registered)
         self.assertEqual(self.station_sensor(31475, "temperature").state, "unavailable")
         self.assertEqual(self.station_sensor(3470, "temperature").state, "9.5")
-
-    async def test_metadata_retry_keeps_selected_station_not_default(self):
-        evidence = json.loads(
-            (ROOT / "tests/fixtures/basic-observations.json").read_text()
-        )
-        self.station_rows = {
-            row["station"]: row for row in evidence["metadata"]["rows"]
-        }
-        self.metadata_status = 503
-        form = await self.station_flow(31475)
-        self.assertEqual(form["errors"], {"base": "cannot_connect"})
-        self.assertEqual(form["data_schema"]({})["station_id"], "31475")
-        self.metadata_status = 200
-        self.hass.data["vedur_is"]["metadata"][31475]["retry_at"] = 0
-        result = await self.hass.config_entries.flow.async_configure(
-            form["flow_id"], {}
-        )
-        self.assertEqual(result["type"], "create_entry")
-        await self.hass.async_block_till_done()
-        self.assertEqual(result["result"].data["station"]["station"], 31475)
-        self.assertEqual(
-            self.requests, [{"station_id": "31475", "parameters": "basic"}]
-        )

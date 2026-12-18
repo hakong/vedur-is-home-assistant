@@ -18,6 +18,7 @@ from .directory import (
     encode_fixed_products,
     fixed_products,
 )
+from .forecast import DISPLAY_SOURCE
 from .location import (
     FORECASTS,
     LIMIT_KM,
@@ -489,7 +490,9 @@ class LocationRuntime:
         station = selection.station
         return {
             "source_entity_id": self.source,
-            "source_product": RAIN_SOURCE if product == RAIN else product,
+            "source_product": {RAIN: RAIN_SOURCE, FORECASTS: DISPLAY_SOURCE}.get(
+                product, product
+            ),
             "selection_reason": selection.reason,
             "station_id": station.station_id if station else None,
             "station_name": station.name if station else None,

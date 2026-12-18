@@ -10,7 +10,6 @@ import aiohttp
 
 from .location import Coordinates
 from .rain import parse_precipitation
-from .synop import CLOUDLESS, clear_sky_in_daylight, parse_present_weather
 from .temperature import InvalidResponse, numeric, parse_observations
 
 BASE_URL = "https://api.vedur.is/weather"
@@ -139,41 +138,6 @@ class OfficialApi:
             self._catalogue_error = None
             self._catalogue_due = self._catalogue_clock() + CATALOGUE_TTL
             return rows
-
-    async def station(self, station_id):
-        row = await self._json(f"/stations/{station_id}")
-        if (
-            not isinstance(row, dict)
-            or type(row.get("station")) is not int
-            or row["station"] != station_id
-            or row.get("type") != "sj"
-            or not isinstance(row.get("name"), str)
-            or not row["name"].strip()
-            or not numeric(row.get("lat"))
-            or not -90 <= row["lat"] <= 90
-            or not numeric(row.get("lon"))
-            or not -180 <= row["lon"] <= 180
-        ):
-            raise ApiError("invalid_station")
-        return {
-            key: row.get(key)
-            for key in ("station", "name", "owner", "lat", "lon", "ele")
-        }
-
-    async def present_weather(self, station_id):
-        payload = await self._json(
-            "/observations/synop/latest", {"station_id": station_id}
-        )
-        try:
-            reading = parse_present_weather(payload, station_id)
-        except InvalidResponse as err:
-            raise ApiError(str(err)) from err
-        if reading.value == CLOUDLESS:
-            position = (await self.catalogue()).get(("sk", station_id))
-            if position is None:
-                raise ApiError("missing_station_coordinates")
-            reading = clear_sky_in_daylight(reading, position)
-        return {"condition": reading}
 
 
 def catalogue_coordinates(payload):

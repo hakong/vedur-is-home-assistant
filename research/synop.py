@@ -5,7 +5,12 @@ from dataclasses import replace
 from astral import Observer
 from astral.sun import elevation
 
-from .temperature import InvalidResponse, Reading, observation_time, station_row
+from custom_components.vedur_is.temperature import (
+    InvalidResponse,
+    Reading,
+    observation_time,
+    station_row,
+)
 
 SYNOP = "official_synop"
 # Internal value outside the WMO present-weather code range. The sky is clear

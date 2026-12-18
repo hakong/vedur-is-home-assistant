@@ -4,13 +4,12 @@ from dataclasses import dataclass
 from math import asin, cos, radians, sin, sqrt
 
 from .rain import RAIN
-from .synop import SYNOP
 from .temperature import numeric
 
 OBSERVATIONS = "official_aws_10min"
 FORECASTS = "gottvedur_highchart"
 # Policy limits, not meteorological accuracy guarantees. No terrain correction.
-LIMIT_KM = {OBSERVATIONS: 10.0, FORECASTS: 25.0, RAIN: 0.0, SYNOP: 0.0}
+LIMIT_KM = {OBSERVATIONS: 10.0, FORECASTS: 25.0, RAIN: 0.0}
 MAX_FALLBACK_EXTRA_KM = 2.0
 
 

@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN, WEATHER_GROUP_ID, WEBSITE_URL
-from .forecast import SOURCE, forecast_rows
+from .forecast import DISPLAY_SOURCE, SOURCE, forecast_rows
 from .stations import FIXED_FORECAST_STATIONS
 
 PARALLEL_UPDATES = 0
@@ -68,15 +68,35 @@ class StationForecast(WeatherEntity):
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
+        self._last_forecast = self._forecast_snapshot()
         self.async_on_remove(self.coordinator.subscribe(self._changed))
+
+    def _forecast_snapshot(self):
+        if coordinator := self.coordinator:
+            view = coordinator.view
+            if view.status in {"available", "retained"}:
+                return coordinator.station_id, view.points
+        return None
+
+    async def _notify_changes(self):
+        # A move or expiry may land while subscribers are receiving the old list.
+        while True:
+            snapshot = self._last_forecast
+            await self.async_update_listeners(["hourly"])
+            if self._last_forecast == snapshot:
+                return
 
     @callback
     def _changed(self):
         self.async_write_ha_state()
+        snapshot = self._forecast_snapshot()
+        if snapshot == self._last_forecast:
+            return
+        self._last_forecast = snapshot
         if self._notify_task is None or self._notify_task.done():
             self._notify_task = self.entry.async_create_background_task(
                 self.hass,
-                self.async_update_listeners(["hourly"]),
+                self._notify_changes(),
                 "Vedur forecast listeners",
             )
 
@@ -92,7 +112,7 @@ class StationForecast(WeatherEntity):
     def _condition(self):
         if (c := self.coordinator) and (point := c.view.condition_point):
             return point.condition.value, {
-                "condition_source": "vedur_is_forecast",
+                "condition_source": DISPLAY_SOURCE,
                 "condition_station_id": c.station_id,
                 "condition_time": point.time.isoformat(),
                 "condition_raw": point.condition.raw,

@@ -1,4 +1,4 @@
-"""Deliberately bounded pilot admission, not an inferred national capability list."""
+"""Scope of historical standalone entries only. New locations use the live directory."""
 
 # Admission evidence: research/BASIC_OBSERVATIONS.md and STATION_ADMISSION.md.
 PILOT_STATIONS = {
@@ -21,13 +21,6 @@ FORECAST_STATIONS = {
 FIXED_FORECAST_STATIONS = {
     **FORECAST_STATIONS,
     **{sid: PILOT_STATIONS[sid] for sid in (3471, 4380)},
-}
-
-# Separate reports at these IDs; never treated as aliases for AWS instruments.
-SYNOP_STATIONS = {
-    1: "Reykjavík (1)",
-    178: "Stykkishólmur (178)",
-    293: "Litla-Ávík (293)",
 }
 
 # Verified wet and dry whole hours against the website observation table.

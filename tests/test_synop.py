@@ -8,7 +8,7 @@ from pathlib import Path
 from tests.test_forecast import HA_AVAILABLE
 
 if HA_AVAILABLE:
-    from custom_components.vedur_is.synop import CLOUDLESS, parse_present_weather
+    from research.synop import CLOUDLESS, parse_present_weather
     from custom_components.vedur_is.temperature import InvalidResponse
 
 CAPTURE = json.loads(
