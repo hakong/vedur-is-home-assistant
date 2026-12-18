@@ -24,7 +24,7 @@ def device_info(location):
         identifiers={location.device_identifier},
         name=location.settings.title,
         entry_type=DeviceEntryType.SERVICE,
-        model="Weather station" if location.fixed else "Location weather",
+        model=location.device_model,
         manufacturer=location.station_owner(location.fixed) if location.fixed else None,
     )
 

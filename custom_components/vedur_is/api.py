@@ -101,6 +101,12 @@ class OfficialApi:
         except InvalidResponse as err:
             raise ApiError(str(err)) from err
 
+    async def observation_overview(self):
+        """One national response for setup hints, never used as entity state."""
+        return await self._json(
+            "/observations/aws/10min/latest", {"parameters": "basic"}
+        )
+
     async def catalogue(self):
         """Share active station coordinates across entries, never across IDs."""
         async with self._catalogue_lock:
@@ -129,11 +135,11 @@ class OfficialApi:
                 and row["name"].strip()
             }
             self.station_owners = {
-                row["station"]: row["owner"].strip()
+                row["station"]: row["owner"].strip(" ,")
                 for row in payload
                 if (row.get("type"), row["station"]) in rows
                 and isinstance(row.get("owner"), str)
-                and row["owner"].strip()
+                and row["owner"].strip(" ,")
             }
             self._catalogue_error = None
             self._catalogue_due = self._catalogue_clock() + CATALOGUE_TTL

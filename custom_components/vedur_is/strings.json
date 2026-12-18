@@ -2,38 +2,35 @@
   "title": "Icelandic Met Office Weather",
   "config": {
     "step": {
-      "user": {"title":"Add weather data","menu_options":{"home_people":"Home and people","place_location":"Home, person or device tracker","place_station":"Weather stations","search_place":"Search for a place","pick_on_map":"Pick on a map","alerts":"Iceland weather alerts","existing_weather":"Weather locations (use Add location on the existing service)"}},
+      "user": {"title":"Add weather data","menu_options":{"home_people":"Home and people","place_location":"Home, person or device tracker","place_station":"Weather stations","pick_on_map":"Search or pick on map","alerts":"Iceland weather alerts","existing_weather":"Weather locations (use Add location on the existing service)"}},
       "home_people": {"title": "Home and people", "description": "Add weather for Home and for people already in Home Assistant. Existing weather entries are kept.", "data": {"home": "Home weather", "people": "Weather for all people"}},
-      "place_station": {"title":"Weather stations","description":"The list shows advertised observations and forecasts, not guaranteed measurements. Multiple IDs identify different sources at the same site. Nearby results are ordered by distance.","data":{"station_ids":"Stations"}},
-      "search_place": {"title": "Search for a place", "description": "Search Icelandic place names using the Landmælingar Íslands IS 50V place-name dataset. The place name is sent only when you submit.", "data": {"query": "Place name"}},
-      "search_result": {"title": "Choose a matching place", "data": {"place": "Place"}},
-      "pick_on_map": {"title": "Pick a location on the map", "data": {"point": "Location"}},
+      "place_station": {"title":"Weather stations","description":"Multiple IDs in one choice refer to the same site. Times (UTC) and fields describe the latest observation report, not guaranteed coverage. Rain is checked separately.","data":{"station_ids":"Stations"}},
+      "pick_on_map": {"title": "Search or pick on map", "data": {"point": "Location"}},
       "place_location": {"title":"Weather for a location","description":"Nearby stations are selected automatically unless you choose them manually.","data":{"source_entity_id":"Location source","manual":"Choose stations manually"}},
-      "choose_stations": {"title":"Choose stations","description":"Distances use the selected location. Measurements require a station within 10 km and forecasts within 25 km. Manual choices do not switch stations when you move.","data":{"observation_override":"Observation station","forecast_override":"Forecast station"}},
+      "choose_stations": {"title":"Choose stations","description":"Automatic selection can switch stations. A manual choice stays pinned even if readings stop. Check the latest fields and time (UTC) before choosing. Observations: within 10 km. Forecast: within 25 km.","data":{"observation_override":"Observation station","forecast_override":"Forecast station"}},
       "reconfigure": {"title":"Reconfigure weather","description":"Nearby stations are selected automatically unless you choose them manually. Changing the source keeps the existing entity IDs.","data":{"source_entity_id":"Location source","manual":"Choose stations manually"}},
       "alerts": {"title": "Iceland weather alerts", "description": "Keep nationwide warnings and optionally add alerts for a person using their recent GPS location.", "data": {"language": "Warning language", "alert_person": "Follow a person (optional)"}},
       "reconfigure_alerts": {"title": "Change weather alert settings", "description": "Clear the person to keep only nationwide warnings.", "data": {"language": "Warning language", "alert_person": "Follow a person (optional)"}}
     },
     "abort": {"single_instance_allowed": "The integration is already configured.", "use_add_location": "Open the existing Vedur.is Weather service and choose Add location.", "already_configured": "The selected stations, locations or alert feed are already configured.", "no_locations_selected": "There are no Home or person locations to add.", "reconfigure_not_supported": "Station settings can be changed for Home, people and device trackers.", "reconfigure_successful": "Weather settings updated."},
-    "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later.", "unsupported_station": "Choose a station from the list.", "station_out_of_range": "This station is too far from the selected location. Choose a closer station or automatic selection.", "invalid_location_source": "Choose Home, a person or a device tracker.", "invalid_map_location": "Choose a valid point on the map.", "place_search_unavailable": "Place search is unavailable. Try again or pick a point on the map.", "no_matching_places": "No places matched that name."}
+    "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later.", "unsupported_station": "Choose a station from the list.", "station_out_of_range": "This station is too far from the selected location. Choose a closer station or automatic selection.", "invalid_location_source": "Choose Home, a person or a device tracker.", "invalid_map_location": "Choose a valid point on the map."}
   },
   "config_subentries": {
     "location": {
       "entry_type": "Location",
+      "create_entry": {"additional_locations": "Also added: {locations}."},
       "initiate_flow": {"user": "Add location", "reconfigure": "Change location settings"},
       "step": {
-        "user": {"title":"Add weather location","menu_options":{"home_people":"Home and people","place_location":"Home, person or device tracker","place_station":"Weather stations","search_place":"Search for a place","pick_on_map":"Pick on a map"}},
+        "user": {"title":"Add weather location","menu_options":{"home_people":"Home and people","place_location":"Home, person or device tracker","place_station":"Weather stations","pick_on_map":"Search or pick on map"}},
         "home_people": {"title": "Home and people", "data": {"home": "Home weather", "people": "Weather for all people"}},
-        "place_station": {"title":"Weather stations","description":"The list shows advertised observations and forecasts, not guaranteed measurements. Multiple IDs identify different sources at the same site. Nearby results are ordered by distance.","data":{"station_ids":"Stations"}},
-        "search_place": {"title": "Search for a place", "data": {"query": "Place name"}},
-        "search_result": {"title": "Choose a matching place", "data": {"place": "Place"}},
-        "pick_on_map": {"title": "Pick a location on the map", "data": {"point": "Location"}},
+        "place_station": {"title":"Weather stations","description":"Multiple IDs in one choice refer to the same site. Times (UTC) and fields describe the latest observation report, not guaranteed coverage. Rain is checked separately.","data":{"station_ids":"Stations"}},
+        "pick_on_map": {"title": "Search or pick on map", "data": {"point": "Location"}},
         "place_location": {"title":"Weather for a location","data":{"source_entity_id":"Location source","manual":"Choose stations manually"},"description":"Nearby stations are selected automatically unless you choose them manually."},
-        "choose_stations": {"title":"Choose stations","description":"Distances use the selected location. Measurements require a station within 10 km and forecasts within 25 km. Manual choices do not switch stations when you move.","data":{"observation_override":"Observation station","forecast_override":"Forecast station"}},
+        "choose_stations": {"title":"Choose stations","description":"Automatic selection can switch stations. A manual choice stays pinned even if readings stop. Check the latest fields and time (UTC) before choosing. Observations: within 10 km. Forecast: within 25 km.","data":{"observation_override":"Observation station","forecast_override":"Forecast station"}},
         "reconfigure": {"title":"Change location settings","data":{"source_entity_id":"Location source","manual":"Choose stations manually"},"description":"Nearby stations are selected automatically unless you choose them manually. Changing the source keeps the existing entity IDs."}
       },
       "abort": {"already_configured": "The selected locations are already configured.", "no_locations_selected": "There are no Home or person locations to add.", "reconfigure_not_supported": "Only Home, people and device tracker locations have adjustable station settings."},
-      "error": {"cannot_connect": "Could not load the station list. Try again later.", "unsupported_station": "Choose a station from the list.", "station_out_of_range": "Choose a closer station or automatic selection.", "invalid_location_source": "Choose Home, a person or a device tracker.", "invalid_map_location": "Choose a valid point on the map.", "place_search_unavailable": "Place search is unavailable. Try again or pick a point on the map.", "no_matching_places": "No places matched that name."}
+      "error": {"cannot_connect": "Could not load the station list. Try again later.", "unsupported_station": "Choose a station from the list.", "station_out_of_range": "Choose a closer station or automatic selection.", "invalid_location_source": "Choose Home, a person or a device tracker.", "invalid_map_location": "Choose a valid point on the map."}
     }
   },
   "services": {

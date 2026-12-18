@@ -5,7 +5,6 @@ from types import MappingProxyType
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
     EntitySelector,
@@ -18,27 +17,34 @@ from homeassistant.helpers.selector import (
 )
 
 from . import station_runtime
-from .api import ApiError
 from .cap_location import ALERT_PERSON
 from .const import DOMAIN, LOCATION_SUBENTRY, WEATHER_GROUP_ID
-from .directory import encode_fixed_products, fixed_products, fixed_sites
+from .directory import (
+    capability_label,
+    encode_fixed_products,
+    fixed_products,
+    fixed_sites,
+)
 from .location import FORECASTS, LIMIT_KM, OBSERVATIONS, coordinates, distance_km
 from .location_runtime import OVERRIDES, source_location, valid_source
-from .place_search import PlaceSearch
 from .stations import FORECAST_STATIONS, PILOT_STATIONS
 
 PLACE_MENU = (
     "home_people",
     "place_location",
     "place_station",
-    "search_place",
     "pick_on_map",
 )
 
 
 class WeatherFlow:
     _nearby_position = None
-    _search_results = ()
+
+    @staticmethod
+    def _reading_hint(hints, sid):
+        if hints is None:
+            return "Readings not checked"
+        return hints.get(sid, "No recent report")
 
     def _known_location(self, uid):
         return any(
@@ -109,6 +115,11 @@ class WeatherFlow:
                 )
         if not stations:
             errors["base"] = "cannot_connect"
+        hints = (
+            await station_runtime(self.hass).directory.hints()
+            if rows[OBSERVATIONS]
+            else None
+        )
         options = []
         for sid, site in sites:
             ids = dict.fromkeys(
@@ -131,22 +142,15 @@ class WeatherFlow:
                 ),
                 None,
             )
-            if owner:
-                label += f" - {owner}"
-            capabilities = []
-            for product, name in (
-                (OBSERVATIONS, "Observations"),
-                (FORECASTS, "Forecast"),
-            ):
-                if products[sid][product]:
-                    capabilities.append(name)
-                elif product in failed:
-                    capabilities.append(f"{name} list unavailable")
-            label += " - " + " + ".join(capabilities)
             if sid in existing:
                 label += " (already added)"
+            label += " - " + capability_label(products[sid], failed)
+            if observed := products[sid][OBSERVATIONS]:
+                label += " - " + self._reading_hint(hints, observed[0].station_id)
+            if owner:
+                label += f" - {owner}"
             if point:
-                label = f"{distance_km(point, site.location):05.1f} km - {label}"
+                label = f"{distance_km(point, site.location):.1f} km - {label}"
             options.append({"value": str(sid), "label": label})
         return self.async_show_form(
             step_id="place_station",
@@ -156,7 +160,9 @@ class WeatherFlow:
                         SelectSelectorConfig(
                             options=options,
                             multiple=True,
-                            mode=SelectSelectorMode.DROPDOWN,
+                            mode=SelectSelectorMode.LIST
+                            if point
+                            else SelectSelectorMode.DROPDOWN,
                         )
                     )
                 }
@@ -232,56 +238,10 @@ class WeatherFlow:
             errors=errors,
         )
 
-    async def async_step_search_place(self, user_input=None):
-        errors = {}
-        query = ""
-        if user_input is not None:
-            query = user_input["query"]
-            shared = self.hass.data.setdefault(DOMAIN, {})
-            if "place_search" not in shared:
-                shared["place_search"] = PlaceSearch(async_get_clientsession(self.hass))
-            try:
-                self._search_results = await shared["place_search"].search(query)
-            except ApiError:
-                errors["query"] = "place_search_unavailable"
-            else:
-                if len(self._search_results) == 1:
-                    self._nearby_position = self._search_results[0][1]
-                    return await self.async_step_pick_on_map()
-                if self._search_results:
-                    return await self.async_step_search_result()
-                errors["query"] = "no_matching_places"
-        return self.async_show_form(
-            step_id="search_place",
-            data_schema=vol.Schema({vol.Required("query", default=query): str}),
-            errors=errors,
-        )
-
-    async def async_step_search_result(self, user_input=None):
-        if user_input is not None:
-            self._nearby_position = self._search_results[int(user_input["place"])][1]
-            return await self.async_step_pick_on_map()
-        return self.async_show_form(
-            step_id="search_result",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("place"): SelectSelector(
-                        SelectSelectorConfig(
-                            options=[
-                                {"value": str(index), "label": label}
-                                for index, (label, _) in enumerate(self._search_results)
-                            ]
-                        )
-                    )
-                }
-            ),
-        )
-
-    async def _place_stations(self):
-        rows, _ = await station_runtime(self.hass).directory.discover()
-        return rows
-
-    def _place_station_choices(self, rows, source):
+    async def _place_station_choices(self, source):
+        directory = station_runtime(self.hass).directory
+        rows, failed = await directory.discover()
+        hints = await directory.hints() if rows[OBSERVATIONS] else None
         location = source_location(self.hass, source)
         choices, out_of_range = {}, {}
         for product, key in OVERRIDES.items():
@@ -295,10 +255,17 @@ class WeatherFlow:
                 for c in rows[product]
             )
             choices[key] = {
-                sid: f"{site.name} ({sid})"
-                + (f" - {distance:.1f} km" if location else "")
-                + (f" - {site.owner}" if site.owner else "")
+                sid: (f"{distance:.1f} km - " if location else "")
+                + f"{site.name} ({sid})"
                 + (" (out of range)" if distance > LIMIT_KM[product] else "")
+                + " - "
+                + capability_label(fixed_products(rows, sid), failed)
+                + (
+                    " - " + self._reading_hint(hints, sid)
+                    if product == OBSERVATIONS
+                    else ""
+                )
+                + (f" - {site.owner}" if site.owner else "")
                 for distance, _, sid, site in ranked
             }
             out_of_range[key] = {
@@ -354,9 +321,7 @@ class WeatherFlow:
         previous = (
             entry.data if entry and source == entry.data["source_entity_id"] else {}
         )
-        choices, out_of_range = self._place_station_choices(
-            await self._place_stations(), source
-        )
+        choices, out_of_range = await self._place_station_choices(source)
         for key, stations in choices.items():
             if sid := previous.get(key):
                 stations.setdefault(sid, f"Previously selected station ({sid})")
@@ -623,6 +588,16 @@ class LocationSubentryFlow(WeatherFlow, config_entries.ConfigSubentryFlow):
                     title=extra_title,
                     unique_id=extra_uid,
                 ),
+            )
+        if len(pending) > 1:
+            return self.async_create_entry(
+                title=title,
+                data=data,
+                unique_id=uid,
+                description="additional_locations",
+                description_placeholders={
+                    "locations": ", ".join(name for _, name, _ in pending[1:])
+                },
             )
         return self.async_create_entry(title=title, data=data, unique_id=uid)
 

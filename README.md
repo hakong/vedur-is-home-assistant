@@ -10,10 +10,12 @@ Measured weather and forecasts for Iceland, with the station and time behind eac
 | --- | --- |
 | Home and existing people | **Home and people** |
 | One person or device tracker | Add that location; use **Reconfigure** to retarget without changing its weather entity ID |
-| Fixed stations | Select several at once, or **Search for a place** / **Pick on a map** for nearby choices |
+| Fixed stations | Select several at once, or **Search or pick on map** for nearby choices |
 | Alerts | Add the separate, optional **Iceland weather alerts** service |
 
 One **Vedur.is Weather** service contains the selected locations. Use **Add location** to expand it. Fixed station owners appear under **Service info**. Area assignment is optional; station names don't create HA areas.
+
+The picker shows advertised products and a snapshot of recent fields (UTC), not a promise that every field will always report. The station page lists its products under **Service info**.
 
 For a person or tracker, select **Choose stations manually** to see distances from that location. A manual choice stays pinned when you move. For Home, **Reconfigure** opens the station choices directly.
 
@@ -31,6 +33,7 @@ Home, people and trackers can use different nearby stations for measurements and
 
 Multiple IDs in one station choice mean the site uses different lookups. For example, **Reykjavík (1 / 1470)** uses automatic measurements, including rain, from 1470 on `api.vedur.is` and the website's route 1 for its forecast. A forecast-only site has no measured rain.
 
+- **Wind units:** Individual wind sensors default to m/s. For weather cards and forecasts, open the weather entity's settings and select **m/s** as the wind speed unit. This is per entity.
 - **One-off forecast:** call `vedur_is.get_forecast_for_location` with `latitude` and `longitude`. No entity is created.
 - **Debug missing data:** use **Download diagnostics** or the weather entity's `hourly_precipitation_details`. Diagnostics omit tracker IDs and coordinates.
 
@@ -44,6 +47,6 @@ Multiple IDs in one station choice mean the site uses different lookups. For exa
 
 ## Attribution
 
-Independent and unofficial. Not created, maintained, approved or endorsed by the Icelandic Meteorological Office (IMO). The artwork is not the IMO logo. Data: [IMO](https://www.vedur.is/) ([website terms](https://en.vedur.is/about-imo/the-web/conditions)); place names: [IS 50V](https://www.natt.is/is/frettir/2020/12/jolagjof-gagnagruparans). The [code license](LICENSE) does not cover upstream data or trademarks.
+Independent and unofficial. Not created, maintained, approved or endorsed by the Icelandic Meteorological Office (IMO). The artwork is not the IMO logo. Data: [IMO](https://www.vedur.is/) ([website terms](https://en.vedur.is/about-imo/the-web/conditions)). The [code license](LICENSE) does not cover upstream data or trademarks.
 
 [Milestones](MILESTONES.md) · [Release validation](research/RELEASE_READINESS.md) · [API quirks](research/API_QUIRKS.md)

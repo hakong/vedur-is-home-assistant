@@ -2,18 +2,69 @@
 
 import asyncio
 from dataclasses import replace
-from time import monotonic
+from time import monotonic, time
 
 from .api import CATALOGUE_RETRY, CATALOGUE_TTL, ApiError, request_json
+from .cadence import MAX_INTERVAL_SECONDS, STEP_SECONDS
 from .const import WEBSITE_URL
 from .location import FORECASTS, OBSERVATIONS, Candidate, Coordinates, distance_km
 from .rain import RAIN
+from .temperature import FUTURE_TOLERANCE_SECONDS, parse_observations
 
 SYNOP = "official_synop"  # Ignore retired entries in saved product lists.
 MAP_URL = f"{WEBSITE_URL}/api/map"
 BOUNDS = {"x1": -25, "x2": -12, "y1": 62, "y2": 68, "zoom": 18}
 SAME_SITE_KM = 0.1
 FIXED_PRODUCTS = (OBSERVATIONS, FORECASTS, RAIN)
+
+
+def capability_label(products, failed=()):
+    labels = []
+    for product, label in ((OBSERVATIONS, "Observations"), (FORECASTS, "Forecast")):
+        if products[product]:
+            labels.append(label)
+        elif product in failed:
+            labels.append(f"{label} list unavailable")
+    if len(labels) == 1 and not failed:
+        return labels[0] + " only"
+    return " + ".join(labels)
+
+
+def observation_hints(payload, now):
+    """Summarize usable fields in recent reports, not permanent capabilities."""
+    if not isinstance(payload, list):
+        return {}
+    result = {}
+    for row in payload:
+        sid = row.get("station") if isinstance(row, dict) else None
+        if type(sid) is not int:
+            continue
+        if sid in result:
+            result[sid] = "Report unclear"
+            continue
+        fields = parse_observations([row], sid)
+        stamp = fields["temperature"].time
+        if (
+            not stamp
+            or not -FUTURE_TOLERANCE_SECONDS
+            <= now - stamp.timestamp()
+            < MAX_INTERVAL_SECONDS + STEP_SECONDS
+        ):
+            result[sid] = "No recent report"
+            continue
+        labels = [
+            label
+            for key, label in (
+                ("temperature", "Temp"),
+                ("wind_speed", "Wind"),
+                ("wind_gust", "Gust"),
+                ("humidity", "Humidity"),
+                ("sea_level_pressure", "Pressure"),
+            )
+            if fields[key].result == "value"
+        ]
+        result[sid] = f"{stamp:%H:%M}: " + (", ".join(labels) or "No main readings")
+    return result
 
 
 def same_site(first, second):
@@ -159,6 +210,24 @@ class StationDirectory:
         self._forecast_map = (0, {}, None)
         self._lock = asyncio.Lock()
         self._clock = monotonic
+        self._overview_lock = asyncio.Lock()
+        self._overview = (0, None)
+
+    async def hints(self):
+        """Optional setup-only lookup; do not block setup on a slow API."""
+        async with self._overview_lock:
+            deadline, hints = self._overview
+            if self._clock() >= deadline:
+                try:
+                    async with asyncio.timeout(3):
+                        payload = await self._official_api.observation_overview()
+                    hints = observation_hints(payload, time()) or None
+                    delay = STEP_SECONDS
+                except (TimeoutError, ApiError) as err:
+                    hints = None
+                    delay = max(CATALOGUE_RETRY, getattr(err, "retry_after", 0))
+                self._overview = self._clock() + delay, hints
+            return hints
 
     async def _website_forecasts(self):
         async with self._lock:

@@ -34,18 +34,18 @@ def start_flow(browser, step, *, initial=False, group=None):
             browser.wait(
                 DEEP
                 + VISIBLE
-                + "return visible('input').find(e=>e.placeholder==='Search for a brand name');"
+                + "return visible('input').find(e=>e.placeholder.includes('brand'));"
             ),
             INTEGRATION,
         )
-        click_text(browser, "[part=headline]", INTEGRATION)
+        click_text(browser, "button[part=control], [part=headline]", INTEGRATION)
     else:
         browser.call("url", {"url": BASE + CONFIG + "/integration/vedur_is"})
         if group is None:
             click_text(browser, "ha-button", "Add service")
         else:
             entry_action(browser, group, "Add location")
-    click_text(browser, "ha-list-item", step)
+    click_text(browser, "ha-list-item, button, ha-md-list-item, ha-picker-item", step)
 
 
 def submit(browser):
@@ -356,13 +356,17 @@ def main():
         assert len(entries()) == 2
 
         start_flow(browser, "Weather stations", group=group_id)
-        choice(browser, "Stations", "(1 / 1470)")
+        choice(browser, "Stations", "(1470)")
+        choice(browser, "Stations", "(3470)")
         submit(browser)
+        browser.wait(DEEP + "return text().includes('Also added:') && text().includes('Akureyri');")
+        browser.screenshot("setup-mobile-multiple-stations")
+        finish_setup(browser)
         browser.wait(
             DEEP
             + "return all('ha-config-sub-entry-row').some(e=>e.data?.subEntry?.title==='Reykjavík');"
         )
-        [reykjavik] = [e for e in locations() if e["data"].get("station_id") == 1]
+        [reykjavik] = [e for e in locations() if e["data"].get("station_id") == 1470]
         state(
             browser,
             entry_entity(reykjavik, "_hourly"),
@@ -372,7 +376,7 @@ def main():
             },
         )
         assert not any(uid.endswith("_official_synop") for uid in reykjavik["entities"])
-        assert len(entries()) == 2 and len(locations()) == 7
+        assert len(entries()) == 2 and len(locations()) == 8
 
         start_flow(browser, "Home and people", group=group_id)
         submit(browser)
@@ -380,7 +384,7 @@ def main():
             DEEP
             + "return all('ha-config-sub-entry-row').some(e=>e.data?.subEntry?.title==='Browser person');"
         )
-        assert len(entries()) == 2 and len(locations()) == 8
+        assert len(entries()) == 2 and len(locations()) == 9
         [person] = [
             entry
             for entry in locations()
@@ -392,16 +396,8 @@ def main():
             {"source_entity_id": "person.browser"},
         )
 
-        start_flow(browser, "Search for a place", group=group_id)
-        search_input = browser.wait(
-            DEEP + VISIBLE + "return visible('input[name=query]').find(e=>!e.disabled);"
-        )
-        browser.type(search_input, "Þórsmörk")
-        submit(browser)
-        browser.wait(
-            DEEP
-            + "return all('ha-selector-location').find(e=>e.value?.latitude===63.6922);"
-        )
+        start_flow(browser, "Search or pick on map", group=group_id)
+        browser.wait(DEEP + VISIBLE + "return visible('ha-selector-location').length;")
         browser.screenshot("setup-mobile-native-map")
         submit(browser)
         distances = browser.wait(
@@ -410,6 +406,7 @@ def main():
             + "return opts?.length && opts.slice(0,3).map(o=>parseFloat(o.label));"
         )
         assert distances == sorted(distances)
+        browser.screenshot("setup-mobile-nearby-stations")
 
         errors = [
             item
@@ -426,7 +423,7 @@ def main():
                     "home_observation_station": changed["data"]["observation_override"],
                     "home_forecast_station": changed["data"]["forecast_override"],
                     "cap_feed": "current, no warnings",
-                    "reykjavik": "combined lookup IDs; AWS station 1470 and forecast condition",
+                    "reykjavik": "AWS station 1470 and forecast condition",
                     "browser": browser.js("return navigator.userAgent;"),
                 },
                 indent=2,

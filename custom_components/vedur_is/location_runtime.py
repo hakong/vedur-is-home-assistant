@@ -14,6 +14,7 @@ from .api import ApiError
 from .const import DOMAIN
 from .directory import (
     FIXED_PRODUCTS,
+    capability_label,
     decode_fixed_products,
     encode_fixed_products,
     fixed_products,
@@ -169,6 +170,13 @@ class LocationRuntime:
         return bool(self._catalogue[product])
 
     @property
+    def device_model(self):
+        if not self.fixed:
+            return "Location weather"
+        label = capability_label(self._catalogue)
+        return f"Weather station - {label}" if label else "Weather station"
+
+    @property
     def device_identifier(self):
         return DOMAIN, f"location_{self.identity}"
 
@@ -259,25 +267,8 @@ class LocationRuntime:
             self.subentry and self.subentry.subentry_id not in self.entry.subentries
         ):
             return
-        owner_updated = False
         if self.fixed:
             rows = fixed_products(rows, self.fixed)
-            # Existing fixed devices can start from saved station metadata.
-            if owner := self.station_owner(self.fixed):
-                registry = dr.async_get(self.hass)
-                device = next(
-                    (
-                        device
-                        for device in dr.async_entries_for_config_entry(
-                            registry, self.entry.entry_id
-                        )
-                        if self.device_identifier in device.identifiers
-                    ),
-                    None,
-                )
-                if device and device.manufacturer != owner:
-                    registry.async_update_device(device.id, manufacturer=owner)
-                    owner_updated = True
         # Once bound, a fixed product is checked directly. Map markers can come
         # and go without changing the identity or freshness of its readings.
         updated = {
@@ -301,8 +292,17 @@ class LocationRuntime:
                         self.entry, self.subentry, data=data
                     )
             self._resolve(force=True)
-        elif owner_updated:
-            self._publish()
+        if self.fixed:
+            registry = dr.async_get(self.hass)
+            if device := registry.async_get_device(
+                identifiers={self.device_identifier}
+            ):
+                owner = self.station_owner(self.fixed) or device.manufacturer
+                if device.manufacturer != owner or device.model != self.device_model:
+                    registry.async_update_device(
+                        device.id, manufacturer=owner, model=self.device_model
+                    )
+                    self._publish()
 
     async def _ha_stopping(self, _event):
         self._shutdown_listener = None

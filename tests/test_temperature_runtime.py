@@ -306,23 +306,18 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
         # No multicast interface in --network=none. Keep real HTTP, bypass only
         # HA's mDNS-aware resolver/session factory for the loopback fixture server.
         self.session = ClientSession()
-        self.session_patches = [
-            patch(path, return_value=self.session)
-            for path in (
-                "custom_components.vedur_is.async_get_clientsession",
-                "custom_components.vedur_is.config_flow.async_get_clientsession",
-            )
-        ]
-        for item in self.session_patches:
-            item.start()
+        self.session_patch = patch(
+            "custom_components.vedur_is.async_get_clientsession",
+            return_value=self.session,
+        )
+        self.session_patch.start()
 
     async def asyncTearDown(self):
         if self.block:
             self.block.set()
         await self.hass.async_stop(force=True)
         await self.runner.cleanup()
-        for item in self.session_patches:
-            item.stop()
+        self.session_patch.stop()
         await self.session.close()
         self.patch_url.stop()
         self.temp.cleanup()

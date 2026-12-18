@@ -184,15 +184,9 @@ async def run(directory, duration, interval, *, cap_only=False):
         await hass.async_start()
         try:
             session = EvidenceSession(async_get_clientsession(hass), upstream)
-            with (
-                patch(
-                    "custom_components.vedur_is.async_get_clientsession",
-                    return_value=session,
-                ),
-                patch(
-                    "custom_components.vedur_is.config_flow.async_get_clientsession",
-                    return_value=session,
-                ),
+            with patch(
+                "custom_components.vedur_is.async_get_clientsession",
+                return_value=session,
             ):
                 entries = await setup_entries(hass, cap_only)
                 await hass.async_block_till_done()

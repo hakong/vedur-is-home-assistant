@@ -46,6 +46,8 @@ async def run(*, setup_mode, components=None):
                 }
             )
         )
+        if setup_mode:
+            config["homeassistant"].update(latitude=64.07, longitude=-21.91)
         return await original_bootstrap(
             config
             | {
