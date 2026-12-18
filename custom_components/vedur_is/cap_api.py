@@ -1,57 +1,28 @@
 """Bounded active-index fetch with cached, identity-checked full CAP messages."""
 
 import asyncio
-import json
 from collections import OrderedDict
-from datetime import UTC, datetime
 from urllib.parse import quote
 
-import aiohttp
-
-from .api import ApiError, retry_seconds
+from .api import ApiError
 from .cap import InvalidCap, identity, parse_message
 
 BASE_URL = "https://api.vedur.is/cap"
 MAX_MESSAGES = 128
-MAX_BODY = 2 * 1024 * 1024
 
 
 class CapApi:
-    def __init__(self, session):
-        self.session = session
+    def __init__(self, http):
+        self.http = http
         self.cache = OrderedDict()
 
     async def _json(self, path, *, index=False):
-        retry = 0
-        try:
-            async with self.session.get(
-                BASE_URL + path,
-                timeout=aiohttp.ClientTimeout(total=20),
-                allow_redirects=False,
-            ) as response:
-                retry = retry_seconds(
-                    response.headers.get("Retry-After"), datetime.now(UTC).timestamp()
-                )
-                if response.status == 204 and index:
-                    return [], retry
-                if response.status != 200:
-                    raise ApiError(f"http_{response.status}", retry)
-                body = bytearray()
-                async for chunk in response.content.iter_chunked(65536):
-                    body.extend(chunk)
-                    if len(body) > MAX_BODY:
-                        raise ApiError("response_too_large", retry)
-                try:
-                    payload = json.loads(body)
-                except (ValueError, UnicodeError, RecursionError) as err:
-                    raise ApiError("invalid_json", retry) from err
-                if isinstance(payload, dict) and "status" in payload:
-                    raise ApiError("provider_error", retry)
-                return payload, retry
-        except TimeoutError as err:
-            raise ApiError("timeout", retry) from err
-        except aiohttp.ClientError as err:
-            raise ApiError("connection_error", retry) from err
+        payload, retry = await self.http.request_json(
+            BASE_URL + path, empty_on_204=index
+        )
+        if isinstance(payload, dict) and "status" in payload:
+            raise ApiError("provider_error", retry)
+        return payload, retry
 
     async def snapshot(self):
         retry = 0

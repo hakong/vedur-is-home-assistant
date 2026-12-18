@@ -7,7 +7,7 @@ from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.config_validation import config_entry_only_config_schema
 
-from .api import OfficialApi, RainApi
+from .api import OfficialApi, RainApi, VedurHttp
 from .cap_api import CapApi
 from .cap_coordinator import CapCoordinator, CapHistory
 from .const import DOMAIN, WEATHER_GROUP_ID
@@ -35,13 +35,20 @@ async def async_setup(hass, config):
     return True
 
 
+def _http(hass):
+    shared = hass.data.setdefault(DOMAIN, {})
+    if "http" not in shared:
+        shared["http"] = VedurHttp(async_get_clientsession(hass))
+    return shared["http"]
+
+
 def station_runtime(hass):
     """Share requests across fixed stations and tracked locations."""
     shared = hass.data.setdefault(DOMAIN, {})
     if "station_runtime" not in shared:
-        session = async_get_clientsession(hass)
+        http = _http(hass)
         shared["station_runtime"] = StationRuntime(
-            hass, OfficialApi(session), ForecastApi(session), RainApi(session)
+            hass, OfficialApi(http), ForecastApi(http), RainApi(http)
         )
     return shared["station_runtime"]
 
@@ -127,7 +134,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         gate = shared.setdefault("cap_request_gate", RequestGate())
         api = shared.get("cap_api")
         if api is None:
-            api = shared["cap_api"] = CapApi(async_get_clientsession(hass))
+            api = shared["cap_api"] = CapApi(_http(hass))
         history = shared.get("cap_history")
         if history is None:
             history = shared["cap_history"] = CapHistory()

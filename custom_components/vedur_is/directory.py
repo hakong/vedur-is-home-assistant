@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import replace
 from time import monotonic, time
 
-from .api import CATALOGUE_RETRY, CATALOGUE_TTL, ApiError, request_json
+from .api import CATALOGUE_RETRY, CATALOGUE_TTL, ApiError
 from .cadence import MAX_INTERVAL_SECONDS, STEP_SECONDS
 from .const import WEBSITE_URL
 from .location import FORECASTS, OBSERVATIONS, Candidate, Coordinates, distance_km
@@ -238,8 +238,8 @@ class StationDirectory:
                     raise ApiError(error, remaining)
                 return locations
             try:
-                body, _ = await request_json(
-                    self._official_api.session, f"{MAP_URL}/forecast/boundary/", BOUNDS
+                body, _ = await self._official_api.http.request_json(
+                    f"{MAP_URL}/forecast/boundary/", BOUNDS
                 )
                 locations = website_locations(body)
             except ApiError as err:

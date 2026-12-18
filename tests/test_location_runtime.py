@@ -68,6 +68,10 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
     components_dir = ROOT / "custom_components"
 
     async def asyncSetUp(self):
+        # HTTP pacing has dedicated tests; these fixtures force refreshes.
+        pacing = patch("custom_components.vedur_is.api.HOST_REQUEST_SPACING", 0)
+        pacing.start()
+        self.addCleanup(pacing.stop)
         self.temp = tempfile.TemporaryDirectory()
         Path(self.temp.name, "custom_components").symlink_to(
             self.components_dir, target_is_directory=True

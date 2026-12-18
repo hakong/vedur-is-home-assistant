@@ -8,6 +8,7 @@ import unittest
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from time import monotonic
 from unittest.mock import patch
 
 try:
@@ -60,6 +61,10 @@ def synthetic(kind="Alert", *, ident="synthetic", references=None):
 @unittest.skipUnless(HA_AVAILABLE, "Run in the pinned HA container")
 class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        # HTTP pacing has dedicated tests; these fixtures force refreshes.
+        pacing = patch("custom_components.vedur_is.api.HOST_REQUEST_SPACING", 0)
+        pacing.start()
+        self.addCleanup(pacing.stop)
         self.temp = tempfile.TemporaryDirectory()
         Path(self.temp.name, "custom_components").symlink_to(
             ROOT / "custom_components", target_is_directory=True
@@ -751,7 +756,9 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.requests), count)
         self.assertEqual(self.state("active").state, "unavailable")
         self.index_status, self.headers = 200, {}
-        await self.fetch()
+        http = self.coordinator.api.http
+        with patch.object(http, "_clock", side_effect=lambda: monotonic() + 3601):
+            await self.fetch()
         self.mono += 900
         self.coordinator.gate.next_allowed = self.mono + 300
         self.coordinator._tick()
@@ -909,14 +916,9 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await task
 
     async def test_http_timeout_does_not_publish_zero(self):
-        from aiohttp import ClientTimeout
-
         await self.setup_cap()
         self.block = asyncio.Event()
-        with patch(
-            "custom_components.vedur_is.cap_api.aiohttp.ClientTimeout",
-            return_value=ClientTimeout(total=0.02),
-        ):
+        with patch("custom_components.vedur_is.api.REQUEST_TIMEOUT", 0.02):
             await self.fetch()
         self.assertEqual(self.state("active").state, "unavailable")
         self.assertEqual(self.state("feed_status").attributes["last_error"], "timeout")

@@ -2,9 +2,11 @@
 
 import asyncio
 import json
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from time import monotonic
+from urllib.parse import urlsplit
 
 import aiohttp
 
@@ -16,6 +18,9 @@ BASE_URL = "https://api.vedur.is/weather"
 RAIN_PATH = "/observations/aws/hour"
 MAX_BODY = 2 * 1024 * 1024
 REQUEST_TIMEOUT = 20
+HOST_REQUEST_SPACING = 0.5
+HOST_MAX_IN_FLIGHT = 3
+HOST_DEFAULT_COOLDOWN = 60
 CATALOGUE_TTL = 86400
 CATALOGUE_RETRY = 60
 
@@ -46,37 +51,83 @@ def retry_seconds(value, now):
     return max(0, seconds) if numeric(seconds) else 0
 
 
-async def request_json(session, url, params):
-    try:
-        async with session.get(
-            url,
-            params=params,
-            timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
-            allow_redirects=False,
-        ) as response:
-            retry = retry_seconds(
-                response.headers.get("Retry-After"), datetime.now(UTC).timestamp()
-            )
-            if response.status != 200:
-                raise ApiError(f"http_{response.status}", retry)
-            body = bytearray()
-            async for chunk in response.content.iter_chunked(65536):
-                body.extend(chunk)
-                if len(body) > MAX_BODY:
-                    raise ApiError("response_too_large", retry)
-            try:
-                return json.loads(body), retry
-            except (ValueError, UnicodeError, RecursionError) as err:
-                raise ApiError("invalid_json", retry) from err
-    except TimeoutError as err:
-        raise ApiError("timeout") from err
-    except aiohttp.ClientError as err:
-        raise ApiError("connection_error") from err
+@dataclass
+class _HostBudget:
+    in_flight: asyncio.Semaphore = field(
+        default_factory=lambda: asyncio.Semaphore(HOST_MAX_IN_FLIGHT)
+    )
+    start_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    next_start: float = 0.0
+    blocked_until: float = 0.0
+
+    def check_cooldown(self, now):
+        if (remaining := self.blocked_until - now) > 0:
+            raise ApiError("host_rate_limited", remaining)
+
+
+class VedurHttp:
+    """Share pacing and a 429 cooldown across all products on each host."""
+
+    def __init__(self, session):
+        self.session = session
+        self._hosts = {}
+        self._clock = monotonic
+
+    async def request_json(self, url, params=None, *, empty_on_204=False):
+        host = urlsplit(url).hostname
+        budget = self._hosts.get(host)
+        if budget is None:
+            budget = self._hosts[host] = _HostBudget()
+        budget.check_cooldown(self._clock())
+        async with budget.in_flight:
+            async with budget.start_lock:
+                budget.check_cooldown(self._clock())
+                if (delay := budget.next_start - self._clock()) > 0:
+                    await asyncio.sleep(delay)
+                # A request already in flight could have received a 429 while we slept.
+                budget.check_cooldown(self._clock())
+                budget.next_start = self._clock() + HOST_REQUEST_SPACING
+            return await self._request(budget, url, params, empty_on_204)
+
+    async def _request(self, budget, url, params, empty_on_204):
+        retry = 0
+        try:
+            async with self.session.get(
+                url,
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+                allow_redirects=False,
+            ) as response:
+                retry = retry_seconds(
+                    response.headers.get("Retry-After"), datetime.now(UTC).timestamp()
+                )
+                if response.status == 429:
+                    retry = retry or HOST_DEFAULT_COOLDOWN
+                    budget.blocked_until = max(
+                        budget.blocked_until, self._clock() + retry
+                    )
+                if response.status == 204 and empty_on_204:
+                    return [], retry
+                if response.status != 200:
+                    raise ApiError(f"http_{response.status}", retry)
+                body = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    body.extend(chunk)
+                    if len(body) > MAX_BODY:
+                        raise ApiError("response_too_large", retry)
+                try:
+                    return json.loads(body), retry
+                except (ValueError, UnicodeError, RecursionError) as err:
+                    raise ApiError("invalid_json", retry) from err
+        except TimeoutError as err:
+            raise ApiError("timeout", retry) from err
+        except aiohttp.ClientError as err:
+            raise ApiError("connection_error", retry) from err
 
 
 class OfficialApi:
-    def __init__(self, session):
-        self.session = session
+    def __init__(self, http):
+        self.http = http
         self._catalogue_lock = asyncio.Lock()
         self._catalogue_rows = {}
         self.station_names = {}
@@ -86,7 +137,7 @@ class OfficialApi:
         self._catalogue_clock = monotonic
 
     async def _json(self, path, params=None):
-        payload, retry = await request_json(self.session, BASE_URL + path, params)
+        payload, retry = await self.http.request_json(BASE_URL + path, params)
         if isinstance(payload, dict) and "status" in payload:
             raise ApiError("provider_error", retry)
         return payload
@@ -168,14 +219,13 @@ def catalogue_coordinates(payload):
 
 
 class RainApi:
-    def __init__(self, session):
-        self.session = session
+    def __init__(self, http):
+        self.http = http
 
     async def precipitation(self, station_id, end):
         # Latest may already point to the following, incomplete hour.
         day = end.astimezone(UTC).date().isoformat()
-        payload, retry = await request_json(
-            self.session,
+        payload, retry = await self.http.request_json(
             BASE_URL + RAIN_PATH,
             {
                 "station_id": station_id,

@@ -78,3 +78,9 @@ Live HA saw late Reykjavík fields recover, person/tracker moves shed old readin
 ## 9F: Setup and Reconfiguration
 
 Stock flow passed on HA 2026.10 and 2026.11. Mobile-width, cache-disabled override retained all 11 Home entity IDs. Duplicate Home setup rejected. Override changes now reuse fresh station data without losing age or re-fetching.
+
+## Request Budget
+
+- Per upstream hostname: at most two request starts per second and three in flight, including during HA startup.
+- HTTP 429 pauses that host for `Retry-After` (60 seconds if absent or unusable). Queued requests defer without sending; existing product retries resume them. The other host stays independent.
+- Measurements, hourly rain and CAP share the official API budget. The forecast map and chart share the website budget. Unrelated integrations, including older Vedur installs, are not covered.
