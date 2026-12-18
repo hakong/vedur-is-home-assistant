@@ -6,8 +6,22 @@ from math import isfinite
 from .cap import COLORS, SEVERITIES, items
 from .location import Coordinates, distance_km
 
-ALERT_PERSON = "alert_person"
+ALERT_LOCATIONS = "alert_locations"
+ALERT_PERSON = "alert_person"  # Preserve the original sensor for existing selections.
+LOCAL_SENSOR_ID = "cap_iceland_local"
 MAX_POSITION_AGE = 30 * 60
+
+
+def alert_targets(options):
+    """Return configured source IDs and stable local alert sensor IDs."""
+    legacy = options.get(ALERT_PERSON)
+    locations = options.get(ALERT_LOCATIONS, [legacy] if legacy else [])
+    return {
+        source: (
+            LOCAL_SENSOR_ID if source == legacy else f"{LOCAL_SENSOR_ID}_{source}"
+        )
+        for source in locations
+    }
 
 
 def _union(results):

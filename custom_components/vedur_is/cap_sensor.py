@@ -7,7 +7,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .cap import COLORS, SEVERITIES, highest_alert_value
-from .cap_location import MAX_POSITION_AGE, local_alerts
+from .cap_location import LOCAL_SENSOR_ID, MAX_POSITION_AGE, local_alerts
 from .const import DOMAIN, WEBSITE_URL
 from .location import coordinates
 
@@ -99,23 +99,32 @@ class CapSensor(SensorEntity):
 class LocalCapSensor(CapSensor):
     """Opt-in location filter over the existing national feed."""
 
-    def __init__(self, entry, person):
+    def __init__(self, entry, source, unique_id):
         super().__init__(entry, "local")
-        self.person = person
+        self.source = source
+        self._person = source.startswith("person.")
+        self._attr_unique_id = unique_id
+        if unique_id != LOCAL_SENSOR_ID:
+            state = self.coordinator.hass.states.get(source)
+            self._attr_translation_key = "cap_local_for"
+            self._attr_translation_placeholders = {
+                "location": state.name if state else source.split(".", 1)[1]
+            }
         self._alerts = []
         self._unresolved = None
         self._location_status = "missing"
         self._last_fix = self._fix_time = None
 
     def _position(self):
-        person = self.hass.states.get(self.person)
-        if not self._usable_state(person):
+        state = self.hass.states.get(self.source)
+        if not self._usable_state(state):
             return None, "missing"
-        source = person.attributes.get("source")
+        if not self._person:
+            point = coordinates(dict(state.attributes))
+            return point, "current" if point is not None else "missing"
+        source = state.attributes.get("source")
         if isinstance(source, str) and source.startswith("device_tracker."):
             state = self.hass.states.get(source)
-        else:
-            state = person
         if not self._usable_state(state):
             return None, "missing"
         position = coordinates(dict(state.attributes))
@@ -168,13 +177,13 @@ class LocalCapSensor(CapSensor):
         super()._write_state()
 
     @callback
-    def _person_changed(self, _event):
+    def _source_changed(self, _event):
         self._write_state()
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
         self.async_on_remove(
-            async_track_state_change_event(self.hass, self.person, self._person_changed)
+            async_track_state_change_event(self.hass, self.source, self._source_changed)
         )
         self._refresh_matches()
 
@@ -185,7 +194,8 @@ class LocalCapSensor(CapSensor):
     @property
     def extra_state_attributes(self):
         return {
-            "person_entity_id": self.person,
+            "location_entity_id": self.source,
+            **({"person_entity_id": self.source} if self._person else {}),
             "location_status": self._location_status,
             "data_status": self.coordinator.status,
             "last_successful_response": self.coordinator.last_success,

@@ -166,7 +166,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         with patch("custom_components.vedur_is.cap_sensor.CapSensor", side_effect=sensor):
             user_input = {"language": language}
             if person:
-                user_input["alert_person"] = person
+                user_input["alert_locations"] = [person]
             result = await self.hass.config_entries.flow.async_configure(
                 flow["flow_id"], user_input
             )
@@ -183,8 +183,10 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             set(self.ids),
             {"active", "upcoming", "feed_status", "last_success"}
-            | ({"local"} if person else set()),
+            | ({f"local_{person}"} if person else set()),
         )
+        if person:
+            self.ids["local"] = self.ids[f"local_{person}"]
 
     def state(self, kind):
         return self.hass.states.get(self.ids[kind])
@@ -275,45 +277,120 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state("local").state, "unavailable")
         self.assertFalse(self.state("local").attributes.get("alerts"))
 
-    async def test_existing_national_service_can_enable_and_remove_person_alerts(self):
+    async def test_multiple_targets_share_feed_and_can_be_removed_independently(self):
         await self.setup_cap()
         self.position("person.traveller", 66.07, -23.13)
+        self.position("person.alice", 48.85, 2.35)
+        self.position("zone.home", 64.15, -21.95, age=86400, friendly_name="Home")
+        self.position("zone.cabin", 66.07, -23.13, age=86400)
         registry = er.async_get(self.hass)
 
-        async def configure(user_input):
+        async def configure(*targets):
             flow = await self.hass.config_entries.flow.async_init(
                 "vedur_is",
                 context={"source": "reconfigure", "entry_id": self.entry.entry_id},
             )
             self.assertEqual(flow["step_id"], "reconfigure_alerts")
             result = await self.hass.config_entries.flow.async_configure(
-                flow["flow_id"], user_input
+                flow["flow_id"], {"language": "en", "alert_locations": list(targets)}
             )
             await self.hass.async_block_till_done()
             return result
 
         with self.assertRaises(InvalidData):
-            await configure({"language": "en", "alert_person": "device_tracker.bad"})
+            await configure("device_tracker.bad")
         count = len(self.requests)
         received = self.coordinator.last_success
-        update = await configure({"language": "en", "alert_person": "person.traveller"})
+        update = await configure(
+            "person.traveller", "person.alice", "zone.home", "zone.cabin"
+        )
         self.assertEqual(update["reason"], "reconfigure_successful")
         await self.hass.async_block_till_done()
         self.coordinator = self.entry.runtime_data
         self.assertEqual(self.coordinator.last_success, received)
         self.assertEqual(len(self.requests), count)
         self.assertEqual(self.state("active").state, "6")
-        local_id = registry.async_get_entity_id(
-            "sensor", "vedur_is", "cap_iceland_local"
-        )
-        self.assertEqual(self.hass.states.get(local_id).state, "1")
-        update = await configure({"language": "en"})
+
+        def entity(source):
+            return registry.async_get_entity_id(
+                "sensor", "vedur_is", f"cap_iceland_local_{source}"
+            )
+
+        ids = {
+            source: entity(source)
+            for source in (
+                "person.traveller",
+                "person.alice",
+                "zone.home",
+                "zone.cabin",
+            )
+        }
+        for source, count_value in (
+            ("person.traveller", "1"),
+            ("person.alice", "0"),
+            ("zone.home", "1"),
+            ("zone.cabin", "1"),
+        ):
+            state = self.hass.states.get(ids[source])
+            self.assertEqual(state.state, count_value)
+            self.assertEqual(state.attributes["location_entity_id"], source)
+        self.assertIn("Home", self.hass.states.get(ids["zone.home"]).name)
+        self.position("person.alice", 66.07, -23.13)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.hass.states.get(ids["person.alice"]).state, "1")
+        update = await configure("zone.home", "person.alice")
         self.assertEqual(update["reason"], "reconfigure_successful")
-        self.assertIsNone(registry.async_get(local_id))
-        self.assertIsNone(self.hass.states.get(local_id))
+        for source in ("person.traveller", "zone.cabin"):
+            self.assertIsNone(registry.async_get(ids[source]))
+            self.assertIsNone(self.hass.states.get(ids[source]))
+        self.assertEqual(entity("zone.home"), ids["zone.home"])
+        self.assertEqual(entity("person.alice"), ids["person.alice"])
+        self.assertIsNotNone(self.hass.states.get(ids["zone.home"]))
+        self.hass.states.async_remove("zone.home")
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.hass.states.get(ids["zone.home"]).state, "unknown")
         self.coordinator = self.entry.runtime_data
         self.assertEqual(len(self.requests), count)
         self.assertEqual(self.state("active").state, "6")
+
+    async def test_reconfiguring_keeps_existing_single_person_sensor(self):
+        await self.setup_cap()
+        self.position("person.traveller", 66.07, -23.13)
+        self.position("zone.home", 64.15, -21.95)
+        self.hass.config_entries.async_update_entry(
+            self.entry, options={"alert_person": "person.traveller"}
+        )
+        self.assertTrue(
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+        )
+        await self.hass.async_block_till_done()
+        registry = er.async_get(self.hass)
+        original_id = registry.async_get_entity_id(
+            "sensor", "vedur_is", "cap_iceland_local"
+        )
+        self.assertEqual(self.hass.states.get(original_id).state, "1")
+        flow = await self.hass.config_entries.flow.async_init(
+            "vedur_is",
+            context={"source": "reconfigure", "entry_id": self.entry.entry_id},
+        )
+        field = next(
+            k for k in flow["data_schema"].schema if k.schema == "alert_locations"
+        )
+        self.assertEqual(field.description["suggested_value"], ["person.traveller"])
+        update = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {"language": "en", "alert_locations": ["zone.home", "person.traveller"]},
+        )
+        self.assertEqual(update["reason"], "reconfigure_successful")
+        await self.hass.async_block_till_done()
+        self.assertEqual(
+            registry.async_get_entity_id("sensor", "vedur_is", "cap_iceland_local"),
+            original_id,
+        )
+        self.assertEqual(
+            self.hass.states.get(original_id).attributes["person_entity_id"],
+            "person.traveller",
+        )
 
     async def test_local_alert_blueprint_notifies_on_entry_new_warning_and_upgrade(self):
         blueprint_path = "vedur_is/notify_local_alerts.yaml"

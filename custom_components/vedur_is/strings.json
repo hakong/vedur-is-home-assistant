@@ -9,8 +9,8 @@
       "place_location": {"title":"Weather for a location","description":"Nearby stations are selected automatically unless you choose them manually.","data":{"source_entity_id":"Location source","manual":"Choose stations manually"}},
       "choose_stations": {"title":"Choose stations","description":"Automatic selection can switch stations. A manual choice stays pinned even if readings stop. Check the latest fields and time (UTC) before choosing. Observations: within 10 km. Forecast: within 25 km.","data":{"observation_override":"Observation station","forecast_override":"Forecast station"}},
       "reconfigure": {"title":"Reconfigure weather","description":"Nearby stations are selected automatically unless you choose them manually. Changing the source keeps the existing entity IDs.","data":{"source_entity_id":"Location source","manual":"Choose stations manually"}},
-      "alerts": {"title": "Iceland weather alerts", "description": "Keep nationwide warnings and optionally add alerts for a person using their recent GPS location.", "data": {"language": "Warning language", "alert_person": "Follow a person (optional)"}},
-      "reconfigure_alerts": {"title": "Change weather alert settings", "description": "Clear the person to keep only nationwide warnings.", "data": {"language": "Warning language", "alert_person": "Follow a person (optional)"}}
+      "alerts": {"title": "Iceland weather alerts", "description": "Nationwide warnings are included. Select people to follow their recent GPS location or zones to watch fixed places such as Home.", "data": {"language": "Warning language", "alert_locations": "People and places (optional)"}},
+      "reconfigure_alerts": {"title": "Change weather alert settings", "description": "Select people and zones to get a separate local alert sensor for each. Clear the selection to keep only nationwide warnings.", "data": {"language": "Warning language", "alert_locations": "People and places (optional)"}}
     },
     "abort": {"single_instance_allowed": "The integration is already configured.", "use_add_location": "Open the existing Vedur.is Weather service and choose Add location.", "already_configured": "The selected stations, locations or alert feed are already configured.", "no_locations_selected": "There are no Home or person locations to add.", "reconfigure_not_supported": "Station settings can be changed for Home, people and device trackers.", "reconfigure_successful": "Weather settings updated."},
     "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later.", "unsupported_station": "Choose a station from the list.", "station_out_of_range": "This station is too far from the selected location. Choose a closer station or automatic selection.", "invalid_location_source": "Choose Home, a person or a device tracker.", "invalid_map_location": "Choose a valid point on the map."}
@@ -46,6 +46,7 @@
     "cap_active": {"name": "Active alerts"},
     "cap_upcoming": {"name": "Upcoming alerts"},
     "cap_local": {"name": "Local alerts"},
+    "cap_local_for": {"name": "Local alerts for {location}"},
     "cap_last_success": {"name": "Last successful CAP check"},
     "cap_feed_status": {"name": "CAP feed status", "state": {"current": "Current", "waiting": "Waiting", "error": "Error", "stale": "Stale"}},
     "temperature": {"name": "Temperature"},

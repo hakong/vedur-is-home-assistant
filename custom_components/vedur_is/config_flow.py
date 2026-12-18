@@ -17,7 +17,7 @@ from homeassistant.helpers.selector import (
 )
 
 from . import station_runtime
-from .cap_location import ALERT_PERSON
+from .cap_location import ALERT_LOCATIONS, ALERT_PERSON, alert_targets
 from .const import DOMAIN, LOCATION_SUBENTRY, WEATHER_GROUP_ID
 from .directory import (
     capability_label,
@@ -460,11 +460,14 @@ class WeatherFlow:
         return self._alerts_form("alerts", user_input)
 
     def _alerts_form(self, step, user_input, entry=None):
-        values = {**entry.data, **entry.options} if entry else {"language": "en"}
+        previous = entry.options if entry else {}
+        language = entry.data["language"] if entry else "en"
         if user_input is not None:
-            person = user_input.get(ALERT_PERSON)
+            locations = list(dict.fromkeys(user_input.get(ALERT_LOCATIONS, [])))
             data = {"cap_pilot": 1, "language": user_input["language"]}
-            options = {ALERT_PERSON: person} if person else {}
+            options = {ALERT_LOCATIONS: locations}
+            if (legacy := previous.get(ALERT_PERSON)) in locations:
+                options[ALERT_PERSON] = legacy
             if entry is not None:
                 return self.async_update_reload_and_abort(
                     entry,
@@ -480,15 +483,17 @@ class WeatherFlow:
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(
                     {
-                        vol.Required("language", default=values["language"]): vol.In(
+                        vol.Required("language", default=language): vol.In(
                             ["en", "is"]
                         ),
-                        vol.Optional(ALERT_PERSON): EntitySelector(
-                            EntitySelectorConfig(domain="person")
+                        vol.Optional(ALERT_LOCATIONS): EntitySelector(
+                            EntitySelectorConfig(
+                                domain=["person", "zone"], multiple=True
+                            )
                         ),
                     }
                 ),
-                values,
+                {ALERT_LOCATIONS: list(alert_targets(previous)), "language": language},
             ),
         )
 

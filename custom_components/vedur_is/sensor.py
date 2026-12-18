@@ -95,25 +95,26 @@ async def async_setup_entry(hass, entry, async_add_entities):
         async_add_entities([ForecastStatus(entry)])
         return
     if entry.data.get("cap_pilot") == 1:
-        from .cap_location import ALERT_PERSON
+        from .cap_location import LOCAL_SENSOR_ID, alert_targets
         from .cap_sensor import CapSensor, LocalCapSensor
 
         entities = [
             CapSensor(entry, kind)
             for kind in ("active", "upcoming", "feed_status", "last_success")
         ]
-        if person := entry.options.get(ALERT_PERSON):
-            entities.append(LocalCapSensor(entry, person))
-        else:
-            registry = er.async_get(hass)
-            entity_id = registry.async_get_entity_id(
-                "sensor", DOMAIN, "cap_iceland_local"
-            )
-            if (
-                entity_id
-                and registry.async_get(entity_id).config_entry_id == entry.entry_id
+        targets = alert_targets(entry.options)
+        entities.extend(
+            LocalCapSensor(entry, source, unique_id)
+            for source, unique_id in targets.items()
+        )
+        registry = er.async_get(hass)
+        kept = set(targets.values())
+        for record in er.async_entries_for_config_entry(registry, entry.entry_id):
+            uid = record.unique_id
+            if uid not in kept and (
+                uid == LOCAL_SENSOR_ID or uid.startswith(f"{LOCAL_SENSOR_ID}_")
             ):
-                registry.async_remove(entity_id)
+                registry.async_remove(record.entity_id)
         async_add_entities(entities)
         return
     async_add_entities(
