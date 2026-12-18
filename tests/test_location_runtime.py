@@ -335,6 +335,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             if option["value"] == "1474"
         )
         self.assertIn(CATALOGUE[1474]["owner"], label)
+        self.assertIn("Observations + Forecast", label)
         result = await self.hass.config_entries.flow.async_configure(
             form["flow_id"], {"station_ids": ["1474", "31475", "4380", "3471", "3229"]}
         )
@@ -401,6 +402,70 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             {1474, 31475, 4380, 3471, 3229, 3470},
         )
         self.assertIs(group.runtime_data.locations[other.subentry_id], untouched)
+
+    async def test_retarget_changes_display_name_but_preserves_ids(self):
+        self.put("zone.home", state="0")
+        self.put("person.alice", friendly_name="Alice")
+        form = await self.start_public_flow("home_people")
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {}
+        )
+        group = result["result"]
+        self.entries.append(group)
+        await self.settle()
+        self.put("person.bob", 3470, friendly_name="Bob")
+        person = self.location_entries(group)["location_pilot_person.alice"]
+        weather = next(
+            e for e in self.location_entities(group, person) if e.domain == "weather"
+        )
+        manager = self.hass.config_entries.subentries
+        form = await manager.async_init(
+            (group.entry_id, "location"),
+            context={"source": "reconfigure", "subentry_id": person.subentry_id},
+        )
+        choices = await manager.async_configure(
+            form["flow_id"], {"source_entity_id": "person.bob", "manual": True}
+        )
+        self.assertEqual(choices["step_id"], "choose_stations")
+        options = next(iter(choices["data_schema"].schema.values())).config["options"]
+        self.assertIn(
+            "0.0 km", next(o["label"] for o in options if o["value"] == "3470")
+        )
+        await manager.async_configure(form["flow_id"], {"observation_override": "3470"})
+        await self.settle()
+        self.assertEqual(person.title, "Bob")
+        self.assertEqual(
+            dr.async_get(self.hass).async_get(weather.device_id).name, "Bob"
+        )
+        state = self.hass.states.get(weather.entity_id)
+        self.assertEqual(state.attributes["friendly_name"], "Bob")
+        self.assertEqual(state.attributes["observation_station_id"], 3470)
+        self.put("person.bob", 3470, restored=True)
+        await self.settle()
+        self.assertEqual(self.hass.states.get(weather.entity_id).state, "unavailable")
+
+    async def test_combined_site_does_not_duplicate_after_inventory_recovers(self):
+        self.map_stations["forecast"].discard(1470)
+        form = await self.start_public_flow("place_station")
+        result = await self.hass.config_entries.flow.async_configure(
+            form["flow_id"], {"station_ids": ["1470"]}
+        )
+        group = result["result"]
+        self.entries.append(group)
+        await self.settle()
+        menu = await self.hass.config_entries.flow.async_init(
+            "vedur_is", context={"source": "user"}
+        )
+        self.assertNotIn("place_station", menu["menu_options"])
+        self.assertIn("alerts", menu["menu_options"])
+        self.map_stations["forecast"].add(1)
+        station_runtime(self.hass).directory._forecast_map = (0, {}, None)
+        await next(iter(group.runtime_data.locations.values()))._refresh_directory()
+        result = await self.add_locations(
+            group, "place_station", {"station_ids": ["1"]}
+        )
+        self.assertEqual(result["reason"], "already_configured")
+        self.assertEqual(len(group.subentries), 1)
 
     async def test_group_reconfigure_keeps_devices_and_other_locations_running(self):
         self.put("zone.home", state="0")
@@ -726,6 +791,11 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             flow._abort_if_unique_id_configured()
             return flow.async_create_entry(title=title, data=data)
 
+        if step == "place_location" and "observation_override" in fields:
+            await self.hass.config_entries.flow.async_configure(
+                flow["flow_id"],
+                {"source_entity_id": fields.pop("source_entity_id"), "manual": True},
+            )
         with patch.object(ConfigFlow, "_finish_places", standalone):
             result = await self.hass.config_entries.flow.async_configure(
                 flow["flow_id"], fields

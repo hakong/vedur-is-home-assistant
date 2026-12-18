@@ -50,13 +50,14 @@ def valid_source(source):
 
 def source_location(hass, source):
     state = hass.states.get(source)
-    if state is None:
+    if state is None or state.attributes.get("restored"):
         return None
     zones = (
         {
             s.entity_id: dict(s.attributes)
             for s in hass.states.async_all("zone")
             if s.state not in {"unknown", "unavailable"}
+            and not s.attributes.get("restored")
         }
         if source.startswith("person.")
         else None
@@ -78,13 +79,12 @@ def validate_entry(data):
                     rows = decode_fixed_products(data["products"])
                 except ValueError:
                     return False
-                return (
-                    data["products"].get(RAIN, [None])[0] == data["station_id"]
-                    or any(
-                        c.station_id == data["station_id"]
-                        for items in rows.values()
-                        for c in items
-                    )
+                return data["products"].get(RAIN, [None])[0] == data[
+                    "station_id"
+                ] or any(
+                    c.station_id == data["station_id"]
+                    for items in rows.values()
+                    for c in items
                 )
             return True
         fields = {"place", "source_entity_id", *OVERRIDES.values()}
@@ -191,6 +191,13 @@ class LocationRuntime:
         overrides = self._read_overrides()
         source = self.settings.data["source_entity_id"]
         if overrides != self.overrides or source != self.source:
+            if source != self.source:
+                registry = dr.async_get(self.hass)
+                if device := registry.async_get_device(
+                    identifiers={self.device_identifier}
+                ):
+                    # HA keeps user-supplied device names separately in name_by_user.
+                    registry.async_update_device(device.id, name=self.settings.title)
             self.source = source
             self.overrides = overrides
             self._resolve(force=True)

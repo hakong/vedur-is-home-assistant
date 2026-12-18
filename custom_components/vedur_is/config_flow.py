@@ -22,7 +22,7 @@ from .api import ApiError, OfficialApi
 from .cap_location import ALERT_PERSON
 from .const import DOMAIN, LOCATION_SUBENTRY, WEATHER_GROUP_ID
 from .directory import encode_fixed_products, fixed_products, fixed_sites
-from .location import LIMIT_KM, coordinates, distance_km
+from .location import FORECASTS, OBSERVATIONS, LIMIT_KM, coordinates, distance_km
 from .location_runtime import OVERRIDES, source_location, valid_source
 from .place_search import PlaceSearch
 from .stations import (
@@ -53,6 +53,23 @@ class WeatherFlow:
             for entry in self.hass.config_entries.async_entries(DOMAIN)
         )
 
+    def _configured_sites(self):
+        # A combined site's picker ID can change when one catalogue is offline.
+        for entry in self.hass.config_entries.async_entries(DOMAIN):
+            for item in (entry, *entry.subentries.values()):
+                if item.data.get("place") == 1 and "station_id" in item.data:
+                    yield item.data
+
+    @staticmethod
+    def _same_station(saved, sid, products):
+        if saved["station_id"] == sid:
+            return True
+        for product in (OBSERVATIONS, FORECASTS):
+            previous = saved.get("products", {}).get(product)
+            if previous and products[product]:
+                return previous[0] == products[product][0].station_id
+        return False
+
     async def async_step_feeds(self, user_input=None):
         """Keep the earlier comparison harness working outside the Add integration menu."""
         return self.async_show_menu(
@@ -67,7 +84,7 @@ class WeatherFlow:
         )
 
     async def async_step_place_station(self, user_input=None):
-        rows, _ = await station_runtime(self.hass).directory.discover()
+        rows, failed = await station_runtime(self.hass).directory.discover()
         sites = sorted(
             fixed_sites(rows), key=lambda item: (item[1].name.casefold(), item[0])
         )
@@ -78,6 +95,14 @@ class WeatherFlow:
             )[:12]
         stations = dict(sites)
         products = {sid: fixed_products(rows, sid) for sid in stations}
+        configured = list(self._configured_sites())
+        existing = {
+            sid
+            for sid in stations
+            if any(
+                self._same_station(saved, sid, products[sid]) for saved in configured
+            )
+        }
         errors = {}
         if user_input is not None:
             selected = user_input.get("station_ids", [])
@@ -86,6 +111,8 @@ class WeatherFlow:
             ):
                 errors["station_ids"] = "unsupported_station"
             else:
+                if all(int(sid) in existing for sid in selected):
+                    return self.async_abort(reason="already_configured")
                 return await self._finish_places(
                     (
                         f"place_station_{sid}",
@@ -93,12 +120,11 @@ class WeatherFlow:
                         {
                             "place": 1,
                             "station_id": sid,
-                            "products": encode_fixed_products(
-                                products[sid]
-                            ),
+                            "products": encode_fixed_products(products[sid]),
                         },
                     )
                     for sid in dict.fromkeys(map(int, selected))
+                    if sid not in existing
                 )
         if not stations:
             errors["base"] = "cannot_connect"
@@ -115,8 +141,29 @@ class WeatherFlow:
                 )
             )
             label = f"{site.name} ({' / '.join(map(str, ids))})"
-            if site.owner:
-                label += f" - {site.owner}"
+            owner = next(
+                (
+                    item.owner
+                    for items in products[sid].values()
+                    for item in items
+                    if item.owner
+                ),
+                None,
+            )
+            if owner:
+                label += f" - {owner}"
+            capabilities = []
+            for product, name in (
+                (OBSERVATIONS, "Observations"),
+                (FORECASTS, "Forecast"),
+            ):
+                if products[sid][product]:
+                    capabilities.append(name)
+                elif product in failed:
+                    capabilities.append(f"{name} list unavailable")
+            label += " - " + " + ".join(capabilities)
+            if sid in existing:
+                label += " (already added)"
             if point:
                 label = f"{distance_km(point, site.location):05.1f} km - {label}"
             options.append({"value": str(sid), "label": label})
@@ -270,6 +317,7 @@ class WeatherFlow:
                 sid: f"{site.name} ({sid})"
                 + (f" - {distance:.1f} km" if location else "")
                 + (f" - {site.owner}" if site.owner else "")
+                + (" (out of range)" if distance > LIMIT_KM[product] else "")
                 for distance, _, sid, site in ranked
             }
             out_of_range[key] = {
@@ -286,43 +334,91 @@ class WeatherFlow:
             if sid in out_of_range[key] and sid != previous.get(key)
         }
 
+    _selected_source = None
+    _editing = None
+
     async def async_step_place_location(self, user_input=None):
-        source = (user_input or {}).get("source_entity_id", "zone.home")
-        rows = await self._place_stations()
-        choices, out_of_range = self._place_station_choices(
-            rows, source if valid_source(source) else "zone.home"
+        return await self._choose_source(user_input)
+
+    async def _choose_source(self, user_input, entry=None):
+        self._editing = entry
+        default = entry.data["source_entity_id"] if entry else "zone.home"
+        manual = bool(entry and any(entry.data.get(key) for key in OVERRIDES.values()))
+        errors = {}
+        if user_input is not None:
+            source = user_input["source_entity_id"]
+            if not valid_source(source) or (entry and source == "zone.home"):
+                errors["source_entity_id"] = "invalid_location_source"
+            else:
+                self._selected_source = source
+                if user_input["manual"]:
+                    return await self.async_step_choose_stations()
+                return await self._save_or_add(
+                    source, dict.fromkeys(OVERRIDES.values())
+                )
+        return self.async_show_form(
+            step_id="reconfigure" if entry else "place_location",
+            data_schema=vol.Schema(
+                {
+                    **self._location_schema(default, allow_home=not entry),
+                    vol.Required("manual", default=manual): BooleanSelector(),
+                }
+            ),
+            errors=errors,
         )
+
+    async def async_step_choose_stations(self, user_input=None):
+        source = self._selected_source
+        entry = self._editing
+        previous = (
+            entry.data if entry and source == entry.data["source_entity_id"] else {}
+        )
+        choices, out_of_range = self._place_station_choices(
+            await self._place_stations(), source
+        )
+        for key, stations in choices.items():
+            if sid := previous.get(key):
+                stations.setdefault(sid, f"Previously selected station ({sid})")
         errors = {}
         overrides = None
         if user_input is not None:
             overrides = self._overrides(user_input, choices)
-            if not valid_source(source):
-                errors["source_entity_id"] = "invalid_location_source"
-            elif overrides is None:
+            if overrides is None:
                 errors["base"] = "unsupported_station"
             elif not (
-                errors := self._check_override_distances(overrides, out_of_range)
-            ):
-                return await self._finish_places(
-                    [
-                        (
-                            f"location_pilot_{source}",
-                            self._source_name(source),
-                            self._source_data(source, overrides),
-                        )
-                    ]
+                errors := self._check_override_distances(
+                    overrides, out_of_range, previous
                 )
+            ):
+                return await self._save_or_add(source, overrides)
         return self.async_show_form(
-            step_id="place_location",
+            step_id="choose_stations",
             data_schema=vol.Schema(
-                {
-                    **self._location_schema(
-                        source if valid_source(source) else "zone.home"
-                    ),
-                    **self._override_schema(overrides, choices),
-                }
+                self._override_schema(overrides or previous, choices)
             ),
             errors=errors,
+        )
+
+    async def _save_or_add(self, source, overrides):
+        uid = f"location_pilot_{source}"
+        if not (entry := self._editing):
+            return await self._finish_places(
+                [(uid, self._source_name(source), self._source_data(source, overrides))]
+            )
+        original = entry.data["source_entity_id"]
+        if source == original:
+            return self._save_location(entry, overrides, entry.unique_id)
+        if self._known_location(uid):
+            return self.async_abort(reason="already_configured")
+        return self._save_location(
+            entry,
+            {
+                **overrides,
+                "source_entity_id": source,
+                "source_identity": entry.data.get("source_identity", original),
+            },
+            uid,
+            title=self._source_name(source),
         )
 
     def _location_schema(self, default="zone.home", *, allow_home=True):
@@ -474,67 +570,20 @@ class WeatherFlow:
         if not place and entry.data.get("location_pilot") != 1:
             return self.async_abort(reason="reconfigure_not_supported")
         original = entry.data["source_entity_id"]
-        retargetable = place and original != "zone.home"
-        source = (
-            (user_input or {}).get("source_entity_id", original)
-            if retargetable
-            else original
-        )
-        source_valid = valid_source(source) and (
-            source != "zone.home" or original == "zone.home"
-        )
-        choices, out_of_range = None, {}
         if place:
-            choices, out_of_range = self._place_station_choices(
-                await self._place_stations(), source if source_valid else original
-            )
-            for key, stations in choices.items():
-                if entry.data[key] is not None:
-                    stations.setdefault(
-                        entry.data[key],
-                        f"Previously selected station ({entry.data[key]})",
-                    )
+            if entry.data["source_entity_id"] != "zone.home":
+                return await self._choose_source(user_input, entry)
+            self._editing = entry
+            self._selected_source = "zone.home"
+            return await self.async_step_choose_stations(user_input)
         errors = {}
-        overrides = None
         if user_input is not None:
-            overrides = self._overrides(user_input, choices)
-            if not source_valid:
-                errors["source_entity_id"] = "invalid_location_source"
-            elif overrides is None:
-                errors["base"] = "unsupported_station"
-            elif not place or not (
-                errors := self._check_override_distances(
-                    overrides, out_of_range, entry.data if source == original else None
-                )
-            ):
-                updates = {**overrides}
-                if source != original:
-                    if self._known_location(f"location_pilot_{source}"):
-                        return self.async_abort(reason="already_configured")
-                    updates.update(
-                        source_entity_id=source,
-                        source_identity=entry.data.get("source_identity", original),
-                    )
-                unique_id = (
-                    f"location_pilot_{source}"
-                    if source != original
-                    else entry.unique_id
-                )
-                return self._save_location(entry, updates, unique_id)
+            if (overrides := self._overrides(user_input)) is not None:
+                return self._save_location(entry, overrides, entry.unique_id)
+            errors["base"] = "unsupported_station"
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=vol.Schema(
-                {
-                    **(
-                        self._location_schema(
-                            source if source_valid else original, allow_home=False
-                        )
-                        if retargetable
-                        else {}
-                    ),
-                    **self._override_schema(overrides or entry.data, choices),
-                }
-            ),
+            data_schema=vol.Schema(self._override_schema(entry.data)),
             errors=errors,
         )
 
@@ -674,9 +723,20 @@ class ConfigFlow(WeatherFlow, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
-        return self.async_show_menu(
-            step_id="user", menu_options=[*PLACE_MENU, "alerts"]
+        lookup = self.hass.config_entries.async_entry_for_domain_unique_id
+        menu = (
+            ["existing_weather"]
+            if lookup(DOMAIN, WEATHER_GROUP_ID)
+            else list(PLACE_MENU)
         )
+        if not lookup(DOMAIN, "cap_pilot_iceland"):
+            menu.append("alerts")
+        if menu == ["existing_weather"]:
+            return self.async_abort(reason="use_add_location")
+        return self.async_show_menu(step_id="user", menu_options=menu)
+
+    async def async_step_existing_weather(self, user_input=None):
+        return self.async_abort(reason="use_add_location")
 
     @classmethod
     def async_get_supported_subentry_types(cls, config_entry):
@@ -718,15 +778,15 @@ class ConfigFlow(WeatherFlow, config_entries.ConfigFlow, domain=DOMAIN):
             "reconfigure_alerts", user_input, self._get_reconfigure_entry()
         )
 
-    def _save_location(self, entry, updates, unique_id):
+    def _save_location(self, entry, updates, unique_id, **kwargs):
         if entry.state is ConfigEntryState.LOADED:
             self.hass.config_entries.async_update_entry(
-                entry, data={**entry.data, **updates}, unique_id=unique_id
+                entry, data={**entry.data, **updates}, unique_id=unique_id, **kwargs
             )
             entry.runtime_data.apply_station_overrides()
             return self.async_abort(reason="reconfigure_successful")
         return self.async_update_reload_and_abort(
-            entry, data_updates=updates, unique_id=unique_id
+            entry, data_updates=updates, unique_id=unique_id, **kwargs
         )
 
 
@@ -762,7 +822,11 @@ class LocationSubentryFlow(WeatherFlow, config_entries.ConfigSubentryFlow):
             self._get_reconfigure_subentry(), user_input
         )
 
-    def _save_location(self, subentry, updates, unique_id):
+    def _save_location(self, subentry, updates, unique_id, **kwargs):
         return self.async_update_and_abort(
-            self._get_entry(), subentry, data_updates=updates, unique_id=unique_id
+            self._get_entry(),
+            subentry,
+            data_updates=updates,
+            unique_id=unique_id,
+            **kwargs,
         )

@@ -7,6 +7,7 @@ blueprint:
   input:
     alerts_sensor:
       name: Local alerts sensor
+      description: Choose Local alerts under Iceland weather alerts, not the national active or upcoming count. Set a person on the alerts service first.
       selector:
         entity:
           filter:
@@ -22,6 +23,9 @@ triggers:
   - trigger: state
     entity_id: !input alerts_sensor
     attribute: alerts
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state is not none and 'person_entity_id' in trigger.to_state.attributes }}"
 actions:
   - variables:
       previous_alerts: "{{ trigger.from_state.attributes.get('alerts', []) if trigger.from_state else [] }}"

@@ -37,7 +37,7 @@ Multiple IDs in one station choice mean the site uses different lookups. For exa
 1. In **Iceland weather alerts**, choose **Reconfigure** and select a person. Nationwide alerts stay enabled.
 2. For phone notifications, import the [local alerts blueprint](blueprints/automation/vedur_is/notify_local_alerts.yaml) using its published GitHub URL. Choose the **Local alerts** sensor and a Companion App device.
 
-- HA checks your recent GPS fix against the Met Office warning boundaries. No coordinates are sent to the Met Office. If a fix is over 30 minutes old or a boundary is missing, the count is **Unknown**, not zero. **Unavailable** means the feed itself is not current.
+- HA checks your recent GPS fix against the Met Office warning boundaries. No coordinates are sent to the Met Office. HA does not always supply a GPS timestamp. After the initial tracker update, only a change in coordinates or GPS accuracy renews the 30-minute window. If it expires or a boundary is missing, the count is **Unknown**, not zero. **Unavailable** means the feed itself is not current.
 - The blueprint notifies on entry into a warning area, a new matching warning, or a matching warning that increases in severity. An upcoming warning starting does not send a second notification. Restarting HA or regaining a GPS fix can remind you about a warning that is still in effect.
 
 ## Attribution

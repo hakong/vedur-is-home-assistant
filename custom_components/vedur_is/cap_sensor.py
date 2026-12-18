@@ -105,6 +105,7 @@ class LocalCapSensor(CapSensor):
         self._alerts = []
         self._unresolved = None
         self._location_status = "missing"
+        self._last_fix = self._fix_time = None
 
     def _position(self):
         person = self.hass.states.get(self.person)
@@ -120,7 +121,13 @@ class LocalCapSensor(CapSensor):
         position = coordinates(dict(state.attributes))
         if position is None:
             return None, "missing"
-        age = self.coordinator.now() - state.last_reported.timestamp()
+        # HA updates last_reported even for battery-only changes. Without a
+        # dedicated GPS timestamp, only renewed location evidence restarts the clock.
+        fix = (state.entity_id, position, state.attributes.get("gps_accuracy"))
+        if fix != self._last_fix:
+            self._last_fix = fix
+            self._fix_time = state.last_updated.timestamp()
+        age = self.coordinator.now() - self._fix_time
         if not -120 <= age <= MAX_POSITION_AGE:
             return None, "stale"
         return position, "current"

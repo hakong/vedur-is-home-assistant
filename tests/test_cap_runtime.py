@@ -257,7 +257,12 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_block_till_done()
         self.assertEqual(self.state("local").attributes["location_status"], "stale")
 
-        self.position("device_tracker.phone", 66.07, -23.13)
+        self.position("device_tracker.phone", 66.07, -23.13, battery_level=95)
+        self.coordinator._publish()
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.state("local").attributes["location_status"], "stale")
+
+        self.position("device_tracker.phone", 66.071, -23.13)
         self.coordinator._publish()
         await self.hass.async_block_till_done()
         local = self.state("local")
@@ -684,10 +689,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         flow = await self.hass.config_entries.flow.async_init(
             "vedur_is", context={"source": "user"}
         )
-        result = await self.hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"next_step_id": "alerts"}
-        )
-        self.assertEqual(result["type"], "abort")
+        self.assertNotIn("alerts", flow["menu_options"])
 
     async def test_reload_preserves_ids_gate_and_clears_display_until_verified(self):
         await self.setup_cap()
