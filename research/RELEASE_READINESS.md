@@ -1,6 +1,6 @@
 # Release Readiness
 
-**Status:** RC9 is an opt-in HACS candidate. Fresh install required for users switching from 0.1.x. Verify [official hourly rain](RAIN_COMPARISON.md#source-decision-after-rc7) and slow-station availability across HA restarts before stable.
+**Status:** RC10 is an opt-in HACS candidate. Fresh install required for users switching from 0.1.x. Verify [official hourly rain](RAIN_COMPARISON.md#source-decision-after-rc7) and slow-station availability across HA restarts before stable.
 
 | Ready | Still a release decision |
 | --- | --- |
@@ -32,7 +32,7 @@ One Urriðaholt hour first had five detail rows, then six. Production recorded *
 
 ## Grouped Weather Setup
 
-One weather service holds locations, with bulk station selection, place search, map pin, Home and people, and tracker retargeting. A five-station browser test offered an independent optional Area picker for each device. Alerts stay separate. Direct product responses, not map membership, determine whether a configured fixed station can report.
+One weather service holds locations, with bulk selection, native map search and pin, Home and people, and tracker retargeting. Bulk setup offers an optional Area picker per device; adding to an existing service confirms all new stations. Alerts stay separate. Direct product responses, not map membership, determine whether a configured fixed station can report.
 
 ## Forecast Condition Fallback
 
@@ -51,6 +51,7 @@ Since rc7, locations use the labeled forecast icon closest to now within one hou
 | rc7 | Withhold unverified zero rain; clarify station lookups and the forecast-based current icon; add opt-in person-following alerts |
 | rc8 | Use official completed-hour rain without a website fallback; keep the richer website forecasts |
 | rc9 | Improve location setup and GPS freshness, remember confirmed station schedules across restarts, and skip unchanged forecast notifications |
+| rc10 | Show station capabilities and recent readings in setup, combine map search and pin, confirm bulk additions, and keep fresh alerts during reconfiguration |
 
 Compared with legacy: no website/forecast fill for missing AWS fields, no XML fallback, no derived daily/twice-daily summaries, and no rain intensity entity. [Exact presentation](HA_PRESENTATION.md) · [Prior issue review](CORE_READINESS.md#legacy-issue-review).
 
