@@ -9,7 +9,7 @@
 - Keep the last valid measurement briefly, with its original time. Then mark it unavailable. Re-fetching a row never makes it newer.
 - Select nearby stations conservatively for Home, people and destinations. Show the chosen station and allow an override.
 - Separate measurements, forecasts and derived values. Never turn missing, invalid or stale data into zero, or silently swap sources.
-- Fresh install, not an in-place migration. Measured gusts are in scope; forecast gusts are out.
+- Support both clean setup and an in-place upgrade from 0.1.12. Preserve compatible entities without reusing IDs for different quantities. Measured gusts are in scope; forecast gusts are out.
 - Agents may choose and revise sources, units, freshness, caching and architecture based on evidence. Ask about material changes to user-facing meaning or scope. Production, push, merge and release still need explicit authorization.
 
 ## Work method

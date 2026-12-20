@@ -1,10 +1,10 @@
 # Release Readiness
 
-**Status:** RC10 is an opt-in HACS candidate. Fresh install required for users switching from 0.1.x. Verify [official hourly rain](RAIN_COMPARISON.md#source-decision-after-rc7) and slow-station availability across HA restarts before stable.
+**Release:** 0.2.0 supports clean setup and a one-time upgrade from 0.1.12. See the [upgrade notes](../README.md) for retired features and backup guidance.
 
 | Ready | Still a release decision |
 | --- | --- |
-| Grouped setup, fixed and moving locations, hourly forecasts, completed-hour rain, and optional CAP | How to distribute an explicitly fresh install without surprising existing HACS users |
+| Grouped setup, fixed and moving locations, hourly forecasts, completed-hour rain, and optional CAP | Old rain intensity and derived daily forecasts are not carried forward |
 | Local brand assets, code license, offline CI, HA 2026.10+ baseline | Review availability at stations that switch reporting intervals |
 
 ## RC8 rain check
@@ -65,7 +65,7 @@ Moving and fixed entities preserve raw quality evidence, source times, and nativ
 
 ## 9C: Live Smoke and Upgrade Boundary
 
-Validated a disposable installation against public endpoints. The rewrite refuses legacy entries. Do not publish it as a normal HACS upgrade. For rollback, restore matching old code **and** configuration.
+Validated a disposable installation against public endpoints. The upgrade converts legacy entries before setup, preserves compatible registry records, and removes old rain intensity entities. For rollback, restore matching old code **and** configuration.
 
 ## 9D: Sustained Isolated Pilot
 
@@ -73,7 +73,7 @@ Live HA saw late Reykjavík fields recover, person/tracker moves shed old readin
 
 ## 9E: Tagged Rollback Drill
 
-[Offline drill](rollback_drill.py): on HA 2026.10 and 2026.11, restoring the v0.1.12 backup brought back all 21 entity IDs, the disabled sensor preference, dashboard references, and Recorder rows. Uses disposable backups, not HACS transport or HA backup import.
+[Offline drill](rollback_drill.py): boots the actual v0.1.12, upgrades the same HA storage, and separately restores the original snapshot. Checks multiple entries, renamed entities, units, disabled preferences, areas, dashboard references, and Recorder history.
 
 ## 9F: Setup and Reconfiguration
 

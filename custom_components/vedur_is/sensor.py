@@ -132,6 +132,12 @@ def _add_location_sensors(runtime, async_add_entities):
 
     added = set()
     subentry_id = runtime.subentry.subentry_id if runtime.subentry else None
+    legacy = runtime.settings.data.get("legacy") is True
+    if legacy:
+        async_add_entities(
+            [PlaceProductSensor(runtime, FORECASTS, current=True)],
+            config_subentry_id=subentry_id,
+        )
     if runtime.fixed:
         registry = er.async_get(runtime.hass)
         entity_id = registry.async_get_entity_id(
@@ -147,7 +153,9 @@ def _add_location_sensors(runtime, async_add_entities):
     def add_products():
         for product in runtime.products:
             if product in added or (
-                runtime.fixed and not runtime.station_listed(product)
+                runtime.fixed
+                and not runtime.station_listed(product)
+                and not (legacy and product == OBSERVATIONS)
             ):
                 continue
             added.add(product)

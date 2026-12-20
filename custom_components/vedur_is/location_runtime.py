@@ -71,7 +71,7 @@ def validate_entry(data):
     if type(data.get("place")) is int and data["place"] == 1:
         if "station_id" in data:
             if (
-                set(data) - {"place", "station_id", "products"}
+                set(data) - {"place", "station_id", "products", "legacy"}
                 or type(data["station_id"]) is not int
                 or data["station_id"] <= 0
             ):
@@ -91,7 +91,7 @@ def validate_entry(data):
             return True
         fields = {"place", "source_entity_id", *OVERRIDES.values()}
         return (
-            fields <= data.keys() <= fields | {"source_identity"}
+            fields <= data.keys() <= fields | {"source_identity", "legacy"}
             and valid_source(data["source_entity_id"])
             and isinstance(data.get("source_identity", data["source_entity_id"]), str)
             and bool(data.get("source_identity", data["source_entity_id"]))

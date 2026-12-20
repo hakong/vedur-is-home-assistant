@@ -16,7 +16,7 @@ from .location import FORECASTS, OBSERVATIONS
 from .rain import RAIN
 from .sensor import ATTRIBUTION, PERIODS, VALUE_TYPES, quality_attributes
 from .temperature import FIELDS
-from .weather import StationForecast
+from .weather import StationForecast, current_condition
 
 
 def device_info(location):
@@ -309,9 +309,10 @@ class PlaceProductSensor(SensorEntity):
     _attr_should_poll = False
     _attr_attribution = ATTRIBUTION
 
-    def __init__(self, location, product):
+    def __init__(self, location, product, *, current=False):
         self.location = location
         self.product = product
+        self._current = current
         self._attr_unique_id = f"location_{self.location.identity}_{product}"
         self._attr_device_info = device_info(location)
         if product == RAIN:
@@ -323,7 +324,11 @@ class PlaceProductSensor(SensorEntity):
             )
             self._attr_suggested_display_precision = 1
         else:
-            self._attr_translation_key = "next_forecast_condition"
+            if current:
+                self._attr_unique_id += "_current_condition"
+            self._attr_translation_key = (
+                "current_forecast_condition" if current else "next_forecast_condition"
+            )
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = sorted(set(FORECAST_CONDITIONS.values()))
 
@@ -337,6 +342,8 @@ class PlaceProductSensor(SensorEntity):
 
     @property
     def native_value(self):
+        if self._current:
+            return current_condition(self.location.coordinator(FORECASTS))[0]
         if c := self.location.coordinator(self.product):
             if self.product == FORECASTS:
                 points = c.view.points
@@ -349,6 +356,11 @@ class PlaceProductSensor(SensorEntity):
         attrs = self.location.attributes(self.product)
         if self.product == RAIN:
             return {**attrs, **self.location.rain_attributes()}
+        if self._current:
+            return {
+                **attrs,
+                **current_condition(self.location.coordinator(FORECASTS))[1],
+            }
         if (c := self.location.coordinator(self.product)) and (points := c.view.points):
             point = points[0]
             attrs.update(

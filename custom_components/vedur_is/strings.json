@@ -39,8 +39,15 @@
   "exceptions": {
     "forecast_directory_unavailable": {"message": "Could not load Icelandic Met Office forecast locations."}
   },
+  "issues": {
+    "legacy_features_retired": {
+      "title": "Vedur.is upgraded: check rain and forecast automations",
+      "description": "Your compatible weather and measurement entities kept their IDs. The old rain intensity sensor (mm/h) was retired. Use Hourly precipitation (mm) for the amount measured in a completed hour. Weather forecasts now support hourly only; update any automations that request daily or twice-daily forecasts."
+    }
+  },
   "entity": {"sensor": {
     "next_forecast_condition": {"name": "Next hourly forecast condition"},
+    "current_forecast_condition": {"name": "Current forecast condition"},
     "hourly_precipitation": {"name": "Hourly precipitation"},
     "rain_status": {"name": "Hourly precipitation data status", "state": {"current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting"}},
     "cap_active": {"name": "Active alerts"},

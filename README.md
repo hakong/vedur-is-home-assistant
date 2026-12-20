@@ -2,7 +2,9 @@
 
 Measured weather and forecasts for Iceland, with the station and time behind each value.
 
-**Requirements:** Home Assistant 2026.10+. The rewrite is a **fresh install**, not a normal HACS upgrade. Back up HA and remove the old Vedur entry before switching to the same domain. Old entries do not migrate; dashboard and automation IDs may need updating. The separate production comparison is not a public release.
+**Requirements:** Home Assistant 2026.10+. Back up HA before updating through HACS. Restart after the update; no uninstall is needed. Existing enabled weather locations, compatible entities, and national alerts are migrated automatically.
+
+**Changes in 0.2.0:** Hourly precipitation is a new sensor in mm for a completed hour. The old mm/h intensity sensors are removed; change any dashboards and automations that used them. Forecasts support the hourly action only. The update does not rewrite dashboards or automations. To go back to 0.1.12 after migration, restore a backup made before the update.
 
 ## Set up
 

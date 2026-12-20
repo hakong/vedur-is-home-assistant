@@ -110,14 +110,7 @@ class StationForecast(WeatherEntity):
         return self.coordinator.view.status in {"available", "retained"}
 
     def _condition(self):
-        if (c := self.coordinator) and (point := c.view.condition_point):
-            return point.condition.value, {
-                "condition_source": DISPLAY_SOURCE,
-                "condition_station_id": c.station_id,
-                "condition_time": point.time.isoformat(),
-                "condition_raw": point.condition.raw,
-            }
-        return None, {}
+        return current_condition(self.coordinator)
 
     @property
     def condition(self):
@@ -136,3 +129,14 @@ class StationForecast(WeatherEntity):
             return None
         # HA has no mixed-step forecast type. Preserve Vedur's actual times.
         return forecast_rows(view.points, native=True)
+
+
+def current_condition(coordinator):
+    if coordinator and (point := coordinator.view.condition_point):
+        return point.condition.value, {
+            "condition_source": DISPLAY_SOURCE,
+            "condition_station_id": coordinator.station_id,
+            "condition_time": point.time.isoformat(),
+            "condition_raw": point.condition.raw,
+        }
+    return None, {}

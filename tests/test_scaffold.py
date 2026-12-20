@@ -34,9 +34,9 @@ class ScaffoldTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ConfigEntryError):
             await async_setup_entry(None, SimpleNamespace(data={"station_ids": [1474]}))
 
-    async def test_legacy_entry_failure_leaves_registry_and_dashboard_restorable(self):
+    async def test_malformed_legacy_entry_is_not_modified(self):
         legacy = {
-            "station_ids": [1474],
+            "station_ids": [True],
             "enable_home_weather": True,
             "enable_person_weather": False,
         }
@@ -73,7 +73,7 @@ class ScaffoldTests(unittest.IsolatedAsyncioTestCase):
                     subentries_data={},
                 )
                 await hass.config_entries.async_add(entry)
-                self.assertIs(entry.state, ConfigEntryState.SETUP_ERROR)
+                self.assertIs(entry.state, ConfigEntryState.MIGRATION_ERROR)
                 registry = er.async_get(hass)
                 old = registry.async_get_or_create(
                     "weather", "vedur_is", "vedur_is_home_weather", config_entry=entry

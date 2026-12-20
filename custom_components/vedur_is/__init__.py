@@ -10,7 +10,7 @@ from homeassistant.helpers.config_validation import config_entry_only_config_sch
 from .api import OfficialApi, RainApi, VedurHttp
 from .cap_api import CapApi
 from .cap_coordinator import CapCoordinator, CapHistory
-from .const import DOMAIN, WEATHER_GROUP_ID
+from .const import CONFIG_VERSION, DOMAIN, WEATHER_GROUP_ID
 from .coordinator import RequestGate
 from .forecast_api import ForecastApi
 from .location import FORECASTS, OBSERVATIONS
@@ -32,6 +32,19 @@ async def async_setup(hass, config):
     from .services import async_setup_services
 
     async_setup_services(hass)
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if entry.version != 1:
+        return entry.version == CONFIG_VERSION
+    if "station_ids" in entry.data or "station_ids" in entry.options:
+        from .migration import upgrade_legacy_entry
+
+        await upgrade_legacy_entry(hass, entry)
+    else:
+        # Existing rewrite entries already have the new shape.
+        hass.config_entries.async_update_entry(entry, version=CONFIG_VERSION)
     return True
 
 
