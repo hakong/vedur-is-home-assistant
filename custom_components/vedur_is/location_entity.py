@@ -47,12 +47,11 @@ class LocationObservation(SensorEntity):
         self._attr_native_unit_of_measurement = unit
         self._attr_suggested_unit_of_measurement = unit
         self._attr_suggested_display_precision = precision
-        if self.location.fixed:
-            self._attr_state_class = (
-                SensorStateClass.MEASUREMENT_ANGLE
-                if field == "wind_direction"
-                else SensorStateClass.MEASUREMENT
-            )
+        self._attr_state_class = (
+            SensorStateClass.MEASUREMENT_ANGLE
+            if field == "wind_direction"
+            else SensorStateClass.MEASUREMENT
+        )
         if self.location.discovered and field == "station_pressure":
             self._attr_entity_registry_enabled_default = False
             self._attr_entity_category = EntityCategory.DIAGNOSTIC

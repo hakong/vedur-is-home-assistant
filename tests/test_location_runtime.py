@@ -751,9 +751,7 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(float(sensor.state), wet["r"])
             self.assertEqual(sensor.attributes["period_end"], end.isoformat())
 
-    async def test_forecast_condition_is_labelled_and_only_fixed_values_are_statistics(
-        self,
-    ):
+    async def test_forecast_condition_is_labelled(self):
         self.put("zone.home", state="0")
         self.forecasts[1474] = synthetic()
         home = await self.setup_place("place_location", source_entity_id="zone.home")
@@ -779,16 +777,44 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 weather.attributes["observation_field_statuses"]["temperature"],
                 "current",
             )
-        self.assertNotIn("state_class", self.temperature(home).attributes)
-        self.assertEqual(
-            self.temperature(fixed).attributes["state_class"], "measurement"
-        )
-        self.assertEqual(
-            self.entity(fixed, f"{OBSERVATIONS}_wind_direction").attributes[
-                "state_class"
-            ],
-            "measurement_angle",
-        )
+
+    async def test_location_measurements_keep_statistics_classes(self):
+        self.forecasts[1474] = synthetic()
+        entries = []
+        for source in ("zone.home", "person.traveller", "device_tracker.route"):
+            self.put(source, state="0" if source == "zone.home" else "not_home")
+            entries.append(
+                await self.setup_place("place_location", source_entity_id=source)
+            )
+        entries.append(await self.setup_place("place_station", station_id="1474"))
+        for entry in entries:
+            with self.subTest(location=entry.title):
+                for field in (
+                    "temperature",
+                    "humidity",
+                    "dew_point",
+                    "wind_speed",
+                    "wind_gust",
+                    "sea_level_pressure",
+                ):
+                    self.assertEqual(
+                        self.entity(entry, f"{OBSERVATIONS}_{field}").attributes[
+                            "state_class"
+                        ],
+                        "measurement",
+                    )
+                self.assertEqual(
+                    self.entity(entry, f"{OBSERVATIONS}_wind_direction").attributes[
+                        "state_class"
+                    ],
+                    "measurement_angle",
+                )
+                self.assertNotIn(
+                    "state_class", self.entity(entry, RAIN_PRODUCT).attributes
+                )
+                self.assertNotIn(
+                    "state_class", self.entity(entry, FORECASTS).attributes
+                )
 
     async def setup_place(self, step, **fields):
         flow = await self.hass.config_entries.flow.async_init(

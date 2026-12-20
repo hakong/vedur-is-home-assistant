@@ -29,7 +29,7 @@ For a person or tracker, select **Choose stations manually** to see distances fr
 | Current icon | The selected forecast's usable icon closest to now, within one hour. Source and time are visible. No suitable icon means **Unknown**. **Next hourly forecast condition** is separate and shows the first upcoming point. |
 | Hourly precipitation | Measured **mm for a completed clock hour** from the official API. Requires a numeric total and six measurements. Missing is not zero. |
 | Forecast | **Hourly** shows original Vedur timestamps, including 3- and 6-hour steps. Use `datetime` in automations. Only verified one-hour forecast rain amounts are returned; no daily or twice-daily summaries. |
-| History | Fixed numeric measurements support long-term statistics. Moving measurements and individual rain amounts do not. |
+| History | Numeric measurements support long-term statistics, including weather following a person or tracker. Moving-location statistics reflect the weather along that location's path. Individual hourly rain amounts do not have a state class. |
 
 Home, people and trackers can use different nearby stations for measurements and forecasts. The weather entity identifies both. Observations expire after 30 minutes by default, up to 70 minutes for verified slower stations. HA can reuse a reporting schedule confirmed within 24 hours after restart, but not an old reading.
 
