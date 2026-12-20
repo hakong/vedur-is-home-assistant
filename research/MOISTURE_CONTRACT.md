@@ -17,4 +17,4 @@ Both use the official AWS ten-minute product. Validate and expire them separatel
 
 - Don't cap humidity to 100%, compute dew point, or borrow moisture values.
 - An explicit unusable same-time revision withdraws the value; a newer missing value does not refresh the previous one.
-- See [HA replay cases](MOISTURE_PILOT.md) and [coverage](OBSERVATION_COVERAGE.md). Poll counts include repeated readings.
+- See [HA replay cases](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/MOISTURE_PILOT.md) and [coverage](OBSERVATION_COVERAGE.md). Poll counts include repeated readings.

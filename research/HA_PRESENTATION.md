@@ -21,7 +21,7 @@
 | Successful response with no reading and no retained value | Unknown, not zero |
 | Same-time correction or withdrawal | Replace or withdraw; never renew the time |
 
-Default measurement expiry is 30 minutes. A reliably slower cadence can extend it to at most 70 minutes. Small clock skew is tagged; large future offsets and older replacement rows are rejected. See [observation cases](TEMPERATURE_PILOT.md) and [dynamic locations](LOCATION_POLICY.md).
+Default measurement expiry is 30 minutes. A reliably slower cadence can extend it to at most 70 minutes. Small clock skew is tagged; large future offsets and older replacement rows are rejected. See [observation cases](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/TEMPERATURE_PILOT.md) and [dynamic locations](LOCATION_POLICY.md).
 
 ## Mixed Forecast Steps
 

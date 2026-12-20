@@ -27,4 +27,4 @@
 - Observation page data: hourly, rotating +7/+17/+32. Forecast page data: all 40 sites, every three hours.
 - Full URLs, receipt times, revisions, and failures retained. Historical job names don't choose a host. Checkpoints missed during backoff aren't backdated.
 
-[Archive review](REVIEW.md) · [Rain comparison](RAIN_COMPARISON.md).
+[Archive review](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/REVIEW.md) · [Rain comparison](RAIN_COMPARISON.md).

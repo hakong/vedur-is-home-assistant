@@ -22,7 +22,7 @@ On the first scan only **7 of 17** table hours could be verified on receipt. Fiv
 
 This was the initial evidence, not a permanent allowlist. Both runtime versions check at :20, retry at :35, and retry at :50 when the hour is partial. A prior complete hour keeps its original timestamp and expires 90 minutes after its end. No zero-fill, rate conversion, or running total.
 
-[Website table](https://www.vedur.is/en/vedur/athuganir/1/) · [Comparison script](rain_comparison.py) · [Current trial and Reykjavík route](PARALLEL_TRIAL.md).
+[Website table](https://www.vedur.is/en/vedur/athuganir/1/) · [Comparison script](rain_comparison.py) · [Archived trial and Reykjavík route](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/PARALLEL_TRIAL.md).
 
 ## Airport Zeros (Issue 16)
 
@@ -79,5 +79,5 @@ Dec 11 check: the documented [AWS hourly endpoint](https://api.vedur.is/weather/
 ## Source Decision After RC7
 
 - IMO confirmed that external clients should use `api.vedur.is` for observations. Use one official UTC-day history request per station instead of the website or official `hour/latest`. Verified that `00:00` belongs to the day in `time`, even when `hour` says `24`.
-- The Dec 16 live check reproduced Lónakvísl's official `0 mm` with six measurements and Reykjavík airport's `null` with six. Neither becomes a website fallback. See the [HTTP-to-HA fixture](../tests/fixtures/official-hourly-rain.json) and [RC7 comparison](PARALLEL_TRIAL.md#december-12-to-17-rc7-review).
+- The Dec 16 live check reproduced Lónakvísl's official `0 mm` with six measurements and Reykjavík airport's `null` with six. Neither becomes a website fallback. See the [HTTP-to-HA fixture](../tests/fixtures/official-hourly-rain.json) and [RC7 comparison](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/PARALLEL_TRIAL.md#december-12-to-17-rc7-review).
 - Keep the richer website forecasts. RC7 itself has not changed; compare coverage in HA again before a stable release.

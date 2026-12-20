@@ -29,4 +29,4 @@ Yes. Example from catalogue geometry: near Borgarnes an observation station was 
 - Keep receipt time, observation or forecast valid time, period, and publication/fetch status separate. Chart receipt time is not model issuance.
 - Missing coverage is not a reason to guess a rain interval, pressure reference level, or publication time.
 
-[Product catalogue](PRODUCTS.md) · [Archive review](REVIEW.md) · [Core evidence](CORE_READINESS.md).
+[Product catalogue](PRODUCTS.md) · [Archive review](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/REVIEW.md) · [Core evidence](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/CORE_READINESS.md).

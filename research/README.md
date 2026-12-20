@@ -1,6 +1,6 @@
 # API research
 
-**Question:** What does the provider really report, for which station and period, and when does it arrive?
+Provider evidence, offline replays, and tools for validating the integration. For current behavior and setup, see the [user guide](../docs/usage.md).
 
 | Start here | Use it to find |
 | --- | --- |
@@ -8,7 +8,9 @@
 | [Source strategy](SOURCE_STRATEGY.md) | Why observations, forecasts and rain stay separate |
 | [Products](PRODUCTS.md) and [stations](stations.json) | Endpoint catalogue and sampled stations |
 | [Website cutover](WEBSITE_LAUNCH.md) | What moved to `www.vedur.is` and the four-week follow-up |
-| [Release validation](RELEASE_READINESS.md) | What is implemented, proven, deployed or still open |
+| [Measurement coverage](OBSERVATION_COVERAGE.md), [forecast times](FORECAST_HORIZON.md), [rain comparison](RAIN_COMPARISON.md) | What the replies do and don't establish |
+
+The [v0.2.1 archive](https://github.com/hakong/vedur-is-home-assistant/tree/v0.2.1) preserves the original plan, milestones, pilot reports, and release rehearsals.
 
 ## What was collected
 

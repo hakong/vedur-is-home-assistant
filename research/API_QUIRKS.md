@@ -51,7 +51,7 @@ Excerpts are archived, not new live checks. AWS paths below use `api.vedur.is/we
 
 ## Core Validation Disposition
 
-- **Replay the archive:** [AWS field and time checks](OBSERVATION_COVERAGE.md), [forecast responses](FORECAST_HORIZON.md), [wet and incomplete windows](OBSERVED_PRECIPITATION_FINAL.md), [CAP transitions](CAP_PILOT.md).
+- **Replay the archive:** [AWS field and time checks](OBSERVATION_COVERAGE.md), [forecast responses](FORECAST_HORIZON.md), [wet and incomplete windows](OBSERVED_PRECIPITATION_FINAL.md), [CAP transitions](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/CAP_PILOT.md).
 - **Inject faults explicitly:** clock rollback, malformed replies, timeouts, and CAP Cancel/Test/Exercise are not claimed as captured cases. [Fixture provenance](../tests/fixtures/README.md).
 - **Keep collection effects separate:** first receipt only bounds release time. Backoff gaps, a late sixth rain reading, and joining with newer files can mislead. No claim of exact publication seconds or year-round completeness.
 - **Open contract gaps:** no model issue time or forecast rain probability in reviewed chart replies, no validated 3/6-hour chart rain periods, and no universally available real-time observed condition.
