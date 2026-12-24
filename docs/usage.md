@@ -2,16 +2,16 @@
 
 ## Manual installation
 
-1. Download the [fork main branch source archive](https://github.com/Klaufi/vedur-is-home-assistant/archive/refs/heads/main.zip). Back up Home Assistant before replacing an existing installation.
+1. Download the source archive for the [latest stable release](https://github.com/hakong/vedur-is-home-assistant/releases/latest).
 2. Copy the archive's `custom_components/vedur_is` directory to `/config/custom_components/vedur_is` on Home Assistant. Check that `manifest.json` is directly inside it.
-3. Restart Home Assistant. If already installed, keep the existing entries; otherwise add **Icelandic Met Office Weather** from **Settings → Devices & services → Add integration**. Only one repository can supply the `vedur_is` domain at a time.
+3. Restart Home Assistant and add **Icelandic Met Office Weather** from **Settings → Devices & services → Add integration**.
 
 ## Upgrading from 0.1.x
 
 Back up Home Assistant before updating. Install the update and restart normally; don't remove your integration entries. Existing enabled locations and compatible entities keep their IDs.
 
 - **Rain:** The old intensity sensors in mm/h are retired. Use the new **Hourly precipitation** entity for a completed-hour amount in mm. Update references to the retired sensors.
-- **Forecasts:** In automations, request `type: hourly` and use each point's `datetime`. In this fork, v0.2.3 restores derived daily summaries; twice-daily summaries remain unsupported.
+- **Forecasts:** In automations, request `type: hourly` and use each point's `datetime`. Daily summaries are derived from available forecast points again; twice-daily summaries remain unsupported.
 - **Statistics:** Version 0.2.1 restores long-term statistics for numeric Home, person, and tracker measurements. No need to delete older statistics. Moving-location statistics describe the weather along that location's path.
 - **Downgrade:** To go back to 0.1.12 after migration, restore a Home Assistant backup made before the upgrade, not just the older code.
 
