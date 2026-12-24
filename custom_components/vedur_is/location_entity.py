@@ -16,7 +16,7 @@ from .location import FORECASTS, OBSERVATIONS
 from .rain import RAIN
 from .sensor import ATTRIBUTION, PERIODS, VALUE_TYPES, quality_attributes
 from .temperature import FIELDS
-from .weather import StationForecast, current_condition
+from .weather import FORECAST_FEATURES, StationForecast, current_condition
 
 
 def device_info(location):
@@ -230,7 +230,7 @@ class PlaceWeather(LocationForecast):
     def supported_features(self) -> WeatherEntityFeature:
         if self.location.fixed and not self.location.station_listed(FORECASTS):
             return WeatherEntityFeature(0)
-        return WeatherEntityFeature.FORECAST_HOURLY
+        return FORECAST_FEATURES
 
     @property
     def native_temperature(self):

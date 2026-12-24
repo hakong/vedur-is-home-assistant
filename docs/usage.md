@@ -2,16 +2,16 @@
 
 ## Manual installation
 
-1. Download the source archive for the [latest stable release](https://github.com/hakong/vedur-is-home-assistant/releases/latest).
+1. Download the [fork main branch source archive](https://github.com/Klaufi/vedur-is-home-assistant/archive/refs/heads/main.zip). Back up Home Assistant before replacing an existing installation.
 2. Copy the archive's `custom_components/vedur_is` directory to `/config/custom_components/vedur_is` on Home Assistant. Check that `manifest.json` is directly inside it.
-3. Restart Home Assistant and add **Icelandic Met Office Weather** from **Settings → Devices & services → Add integration**.
+3. Restart Home Assistant. If already installed, keep the existing entries; otherwise add **Icelandic Met Office Weather** from **Settings → Devices & services → Add integration**. Only one repository can supply the `vedur_is` domain at a time.
 
 ## Upgrading from 0.1.x
 
 Back up Home Assistant before updating. Install the update and restart normally; don't remove your integration entries. Existing enabled locations and compatible entities keep their IDs.
 
 - **Rain:** The old intensity sensors in mm/h are retired. Use the new **Hourly precipitation** entity for a completed-hour amount in mm. Update references to the retired sensors.
-- **Forecasts:** In automations, request `type: hourly` and use each point's `datetime`. Daily and twice-daily summaries are no longer derived.
+- **Forecasts:** In automations, request `type: hourly` and use each point's `datetime`. In this fork, v0.2.3 restores derived daily summaries; twice-daily summaries remain unsupported.
 - **Statistics:** Version 0.2.1 restores long-term statistics for numeric Home, person, and tracker measurements. No need to delete older statistics. Moving-location statistics describe the weather along that location's path.
 - **Downgrade:** To go back to 0.1.12 after migration, restore a Home Assistant backup made before the upgrade, not just the older code.
 
@@ -28,6 +28,18 @@ Back up Home Assistant before updating. Install the update and restart normally;
 - Each forecast keeps its provider timestamp. Later points may be three or six hours apart; forecast rain is included only where a one-hour amount is known.
 - **Hourly precipitation** uses official measured rain. It requires a numeric total covering all six reports for the completed clock hour. An incomplete or missing result is not zero.
 - Standalone wind sensors default to m/s. To show m/s in weather cards and forecasts, change the wind unit in each weather entity's settings.
+
+### Forecast daily summary
+
+The same weather entities now support `weather.get_forecasts` with `type: daily`. No new network requests are needed, and the original mixed-step hourly forecasts are unchanged.
+
+- Future calendar days use Icelandic time (UTC). Today is excluded because the cached hourly view removes elapsed points.
+- A day needs at least four forecast points, its first point within the first six hours, its last within six hours of midnight, and no internal gap greater than six hours. Incomplete days are omitted.
+- High/low are the extrema of valid sampled temperatures, not official continuous-day extremes. If any sample is missing temperature, both extrema are omitted.
+- The representative icon is the time-weighted dominant known condition, with adverse conditions preferred for ties. Clear-night becomes sunny for a daily icon. This summary does not replace weather warnings.
+- Wind speed is a time-weighted mean of available forecast intervals when all wind samples are present.
+- Precipitation is reported only if verified preceding-hour amounts cover the complete 00:00–24:00 interval. The next midnight's rain belongs to the preceding day. Unverified three-/six-hour precipitation, missing values and incomplete coverage are omitted, never represented as zero.
+- Original availability, expiry, station selection, IDs and observation logic are unchanged.
 
 ## Local weather alerts
 

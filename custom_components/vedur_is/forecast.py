@@ -2,7 +2,8 @@
 
 import json
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
+from math import fsum
 
 from .temperature import numeric
 
@@ -263,6 +264,126 @@ def forecast_rows(points, *, native=False):
                     key = f"native_{key}"
                 row[key] = value
         rows.append(row)
+    return rows
+
+
+DAILY_MAX_GAP = timedelta(hours=6)
+DAILY_CONDITION_PRIORITY = (
+    "exceptional",
+    "lightning",
+    "hail",
+    "snowy-rainy",
+    "snowy",
+    "rainy",
+    "windy",
+    "fog",
+    "cloudy",
+    "partlycloudy",
+    "sunny",
+)
+
+
+def _daily_precipitation(points_by_time, start, end):
+    """Sum only a complete day of verified preceding-hour amounts."""
+    amounts = []
+    cursor = start
+    while cursor < end:
+        following = cursor + timedelta(hours=1)
+        point = points_by_time.get(following)
+        if point is None:
+            return None
+        rain = point.precipitation
+        if (
+            rain.status != "value"
+            or rain.value is None
+            or rain.start != cursor
+            or rain.end != following
+        ):
+            return None
+        amounts.append(rain.value)
+        cursor = following
+    return fsum(amounts)
+
+
+def daily_forecast_rows(points, *, now, native=False):
+    """Derive future Icelandic UTC days from the actual forecast valid times.
+
+    These are sampled extrema, not provider-issued daily extremes. Do not
+    interpolate temperatures or create precipitation for uncertain intervals.
+    """
+    today = now.astimezone(UTC).date()
+    by_day = {}
+    points_by_time = {point.time: point for point in points}
+    for point in sorted(points_by_time.values(), key=lambda item: item.time):
+        day = point.time.astimezone(UTC).date()
+        if day > today:
+            by_day.setdefault(day, []).append(point)
+
+    rows = []
+    for day, samples in by_day.items():
+        start = datetime.combine(day, time.min, UTC)
+        end = start + timedelta(days=1)
+        # The later model reports only every 3 or 6 hours. Accept those
+        # cadences without pretending missing or truncated days are complete.
+        if (
+            len(samples) < 4
+            or samples[0].time - start >= DAILY_MAX_GAP
+            or end - samples[-1].time > DAILY_MAX_GAP
+            or any(
+                b.time - a.time > DAILY_MAX_GAP
+                for a, b in zip(samples, samples[1:])
+            )
+        ):
+            continue
+
+        row = {"datetime": start.isoformat()}
+        prefix = "native_" if native else ""
+        temperatures = [p.temperature.value for p in samples]
+        # A missing temperature might be the actual sampled maximum/minimum.
+        if all(value is not None for value in temperatures):
+            row[f"{prefix}temperature"] = max(temperatures)
+            row[f"{prefix}templow"] = min(temperatures)
+
+        durations = [
+            (next_time - point.time).total_seconds()
+            for point, next_time in zip(
+                samples, [p.time for p in samples[1:]] + [end]
+            )
+        ]
+        condition_durations = {}
+        for point, duration in zip(samples, durations):
+            if (condition := point.condition.value) is not None:
+                # A daily icon represents the whole day rather than darkness.
+                condition = "sunny" if condition == "clear-night" else condition
+                condition_durations[condition] = (
+                    condition_durations.get(condition, 0) + duration
+                )
+        if condition_durations:
+            priority = {
+                condition: index
+                for index, condition in enumerate(DAILY_CONDITION_PRIORITY)
+            }
+            row["condition"] = min(
+                condition_durations,
+                key=lambda condition: (
+                    -condition_durations[condition],
+                    priority.get(condition, len(priority)),
+                    condition,
+                ),
+            )
+
+        wind = [p.wind_speed.value for p in samples]
+        if all(value is not None for value in wind):
+            row[f"{prefix}wind_speed"] = round(
+                fsum(value * duration for value, duration in zip(wind, durations))
+                / fsum(durations),
+                1,
+            )
+
+        if (rain := _daily_precipitation(points_by_time, start, end)) is not None:
+            row[f"{prefix}precipitation"] = rain
+        if len(row) > 1:
+            rows.append(row)
     return rows
 
 

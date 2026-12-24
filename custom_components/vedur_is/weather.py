@@ -11,10 +11,13 @@ from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DOMAIN, WEATHER_GROUP_ID, WEBSITE_URL
-from .forecast import DISPLAY_SOURCE, SOURCE, forecast_rows
+from .forecast import DISPLAY_SOURCE, SOURCE, daily_forecast_rows, forecast_rows
 from .stations import FIXED_FORECAST_STATIONS
 
 PARALLEL_UPDATES = 0
+FORECAST_FEATURES = (
+    WeatherEntityFeature.FORECAST_HOURLY | WeatherEntityFeature.FORECAST_DAILY
+)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -40,7 +43,7 @@ class StationForecast(WeatherEntity):
     _attr_has_entity_name = True
     _attr_name = "Hourly forecast"
     _attr_should_poll = False
-    _attr_supported_features = WeatherEntityFeature.FORECAST_HOURLY
+    _attr_supported_features = FORECAST_FEATURES
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_native_pressure_unit = UnitOfPressure.HPA
     _attr_native_wind_speed_unit = UnitOfSpeed.METERS_PER_SECOND
@@ -82,7 +85,7 @@ class StationForecast(WeatherEntity):
         # A move or expiry may land while subscribers are receiving the old list.
         while True:
             snapshot = self._last_forecast
-            await self.async_update_listeners(["hourly"])
+            await self.async_update_listeners(["hourly", "daily"])
             if self._last_forecast == snapshot:
                 return
 
@@ -129,6 +132,15 @@ class StationForecast(WeatherEntity):
             return None
         # HA has no mixed-step forecast type. Preserve Vedur's actual times.
         return forecast_rows(view.points, native=True)
+
+    async def async_forecast_daily(self):
+        coordinator = self.coordinator
+        if coordinator is None:
+            return None
+        view = coordinator.view
+        if view.status not in {"available", "retained"}:
+            return None
+        return daily_forecast_rows(view.points, now=coordinator.now(), native=True)
 
 
 def current_condition(coordinator):
