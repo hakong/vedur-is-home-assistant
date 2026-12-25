@@ -10,8 +10,9 @@ from homeassistant.const import (
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
-from .const import DOMAIN, WEATHER_GROUP_ID, WEBSITE_URL
+from .const import CONF_ENABLE_DERIVED_FORECASTS, DOMAIN, WEATHER_GROUP_ID, WEBSITE_URL
 from .forecast import DISPLAY_SOURCE, SOURCE, forecast_rows
+from .forecast_summary import summary_forecast_rows
 from .stations import FIXED_FORECAST_STATIONS
 
 PARALLEL_UPDATES = 0
@@ -40,7 +41,6 @@ class StationForecast(WeatherEntity):
     _attr_has_entity_name = True
     _attr_name = "Hourly forecast"
     _attr_should_poll = False
-    _attr_supported_features = WeatherEntityFeature.FORECAST_HOURLY
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_native_pressure_unit = UnitOfPressure.HPA
     _attr_native_wind_speed_unit = UnitOfSpeed.METERS_PER_SECOND
@@ -68,21 +68,54 @@ class StationForecast(WeatherEntity):
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
+        self._subscribe_changes(self.coordinator)
+
+    def _subscribe_changes(self, source):
         self._last_forecast = self._forecast_snapshot()
-        self.async_on_remove(self.coordinator.subscribe(self._changed))
+        self._last_summary_setting = self._summaries_enabled
+        self.async_on_remove(source.subscribe(self._changed))
+        self.async_on_remove(self.entry.add_update_listener(self._options_changed))
+
+    @property
+    def _summaries_enabled(self):
+        return self.entry.options.get(CONF_ENABLE_DERIVED_FORECASTS) is True
+
+    @property
+    def supported_features(self):
+        features = WeatherEntityFeature.FORECAST_HOURLY
+        if self._summaries_enabled:
+            features |= (
+                WeatherEntityFeature.FORECAST_DAILY
+                | WeatherEntityFeature.FORECAST_TWICE_DAILY
+            )
+        return features
+
+    @property
+    def attribution(self):
+        if self.supported_features & WeatherEntityFeature.FORECAST_DAILY:
+            return (
+                f"{self._attr_attribution} Daily and twice-daily forecasts "
+                "are derived by this integration."
+            )
+        return self._attr_attribution
+
+    async def _options_changed(self, _hass, _entry):
+        if self._summaries_enabled != self._last_summary_setting:
+            self._last_summary_setting = self._summaries_enabled
+            self._changed()
 
     def _forecast_snapshot(self):
         if coordinator := self.coordinator:
             view = coordinator.view
             if view.status in {"available", "retained"}:
-                return coordinator.station_id, view.points
-        return None
+                return self._summaries_enabled, coordinator.station_id, view.points
+        return (self._summaries_enabled,)
 
     async def _notify_changes(self):
         # A move or expiry may land while subscribers are receiving the old list.
         while True:
             snapshot = self._last_forecast
-            await self.async_update_listeners(["hourly"])
+            await self.async_update_listeners(None)
             if self._last_forecast == snapshot:
                 return
 
@@ -129,6 +162,22 @@ class StationForecast(WeatherEntity):
             return None
         # HA has no mixed-step forecast type. Preserve Vedur's actual times.
         return forecast_rows(view.points, native=True)
+
+    async def async_forecast_daily(self):
+        return self._summary()
+
+    async def async_forecast_twice_daily(self):
+        return self._summary(twice_daily=True)
+
+    def _summary(self, *, twice_daily=False):
+        if not self._summaries_enabled or (coordinator := self.coordinator) is None:
+            return None
+        view = coordinator.view
+        if view.status not in {"available", "retained"}:
+            return None
+        return summary_forecast_rows(
+            view.points, now=coordinator.now(), twice_daily=twice_daily
+        )
 
 
 def current_condition(coordinator):

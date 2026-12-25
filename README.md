@@ -27,7 +27,7 @@ Add more places from **Vedur.is Weather → Add location**. For phone notificati
 
 - **Measurements** come from observing stations. Missing measurements stay missing; a forecast never fills them in.
 - **The current weather icon** is from the forecast closest to now, not an observation of the sky.
-- **Forecasts** keep the provider's original timestamps, including wider intervals later on. Home Assistant's hourly forecast action is supported; daily and twice-daily summaries are not.
+- **Forecasts** keep the provider's original timestamps, including wider intervals later on. [Derived daily and twice-daily summaries](docs/usage.md#daily-and-twice-daily-forecasts) are optional.
 - **Measured precipitation** is an amount in mm for a completed clock hour, not current rain intensity.
 
 [Setup and troubleshooting](docs/usage.md) · [Upgrading from 0.1.x](docs/usage.md#upgrading-from-01x) · [Report an issue](https://github.com/hakong/vedur-is-home-assistant/issues) · [Contributing](CONTRIBUTING.md)

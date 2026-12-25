@@ -323,6 +323,60 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state().attributes["forecast_models"], ["ecm-is", "ig"])
         self.assertEqual(len(self.requests), 2)
 
+    async def test_derived_forecast_options_and_actions_use_the_same_cached_capture(self):
+        first, second = HORIZON_CAPTURES
+        self.wall = datetime.fromisoformat(first["received_utc"])
+        self.raw = first["raw_body"].encode()
+        await self.setup_entry("1474")
+        hourly = await self.forecasts()
+        manager = self.hass.config_entries.options
+        form = await manager.async_init(self.entry.entry_id)
+        self.assertEqual(form["step_id"], "init")
+        result = await manager.async_configure(
+            form["flow_id"], {"enable_derived_forecasts": True}
+        )
+        self.assertEqual(result["type"], "create_entry")
+        await self.hass.async_block_till_done()
+
+        self.assertIs(self.entry.runtime_data, self.c)
+        self.assertIn("are derived", self.state().attributes["attribution"])
+        self.assertEqual(await self.forecasts(), hourly)
+        daily = await self.forecasts("daily")
+        twice = await self.forecasts("twice_daily")
+        self.assertEqual(daily[0]["datetime"], "2026-11-16T00:00:00+00:00")
+        self.assertIn("precipitation", daily[0])
+        self.assertGreater(len(daily), 3)
+        self.assertNotIn("precipitation", daily[-1])
+        self.assertEqual(twice[0]["datetime"], "2026-11-15T08:00:00+00:00")
+        self.assertTrue(twice[0]["is_daytime"])
+        self.assertFalse(twice[1]["is_daytime"])
+        self.assertEqual(len(self.requests), 1)
+
+        updates = {}
+        for kind in ("daily", "twice_daily"):
+            updates[kind] = []
+            self.addCleanup(
+                self.entity.async_subscribe_forecast(kind, updates[kind].append)
+            )
+        self.wall = datetime.fromisoformat(second["received_utc"])
+        self.raw = second["raw_body"].encode()
+        await self.fetch()
+        for kind in updates:
+            self.assertEqual(updates[kind][-1], await self.forecasts(kind))
+        self.assertEqual(len(self.requests), 2)
+
+        form = await manager.async_init(self.entry.entry_id)
+        await manager.async_configure(
+            form["flow_id"], {"enable_derived_forecasts": False}
+        )
+        await self.hass.async_block_till_done()
+        self.assertNotIn("are derived", self.state().attributes["attribution"])
+        for kind in updates:
+            self.assertIsNone(updates[kind][-1])
+            with self.assertRaises(HomeAssistantError):
+                await self.forecasts(kind)
+        self.assertEqual(len(self.requests), 2)
+
     async def test_complete_capture_synthetic_missing_rain_stays_unknown_not_zero(self):
         from datetime import datetime
 

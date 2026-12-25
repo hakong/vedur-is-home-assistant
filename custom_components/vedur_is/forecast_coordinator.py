@@ -46,7 +46,7 @@ class ForecastCoordinator:
             "forecast_models": sorted({p.model for p in points}),
             "forecast_start": points[0].time if points else None,
             "forecast_end": points[-1].time if points else None,
-            "precipitation_period": "preceding hour ending at forecast datetime; omitted if unknown",
+            "precipitation_period": "hourly: preceding hour ending at forecast datetime; omitted if unknown",
         }
 
     def subscribe(self, listener):

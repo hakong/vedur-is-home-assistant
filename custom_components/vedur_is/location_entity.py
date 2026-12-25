@@ -186,8 +186,7 @@ class LocationForecast(StationForecast):
 
     async def async_added_to_hass(self):
         await WeatherEntity.async_added_to_hass(self)
-        self._last_forecast = self._forecast_snapshot()
-        self.async_on_remove(self.location.subscribe(self._changed))
+        self._subscribe_changes(self.location)
 
     @property
     def available(self):
@@ -230,7 +229,7 @@ class PlaceWeather(LocationForecast):
     def supported_features(self) -> WeatherEntityFeature:
         if self.location.fixed and not self.location.station_listed(FORECASTS):
             return WeatherEntityFeature(0)
-        return WeatherEntityFeature.FORECAST_HOURLY
+        return super().supported_features
 
     @property
     def native_temperature(self):

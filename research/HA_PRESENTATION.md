@@ -25,6 +25,6 @@ Default measurement expiry is 30 minutes. A reliably slower cadence can extend i
 
 ## Mixed Forecast Steps
 
-Return original 1/3/6-hour times from `weather.get_forecasts` with type `hourly`, and from the one-off location action. Compare **`datetime`**, not array position, in automations. No hourly interpolation, probability, daily, or twice-daily forecast.
+Return original 1/3/6-hour times from `weather.get_forecasts` with type `hourly`, and from the one-off location action. Compare **`datetime`**, not array position, in automations. No hourly interpolation or probability. [Daily and twice-daily summaries](../docs/usage.md#daily-and-twice-daily-forecasts) are derived only when enabled, using the [chart's observed model spacing](FORECAST_HORIZON.md).
 
 Forecast rain has its own [interval rules](FORECAST_PRECIPITATION.md); measured rain is a separate entity. Numeric measurements support long-term statistics. For a person or tracker, the series describes weather along their path, not a single station. Individual hourly rain amounts are not accumulated into statistics.

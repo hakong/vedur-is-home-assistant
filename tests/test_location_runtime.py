@@ -21,6 +21,7 @@ from tests.test_synop import SHOWERS
 if HA_AVAILABLE:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
+    from homeassistant.components.weather import WeatherEntityFeature
     from homeassistant.core import HomeAssistant
     from homeassistant.data_entry_flow import InvalidData
     from homeassistant.helpers import device_registry as dr
@@ -359,6 +360,35 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         weather = next(
             e for e in self.location_entities(group, other) if e.domain == "weather"
         )
+        weather_ids = {
+            e.entity_id
+            for e in er.async_entries_for_config_entry(
+                er.async_get(self.hass), group.entry_id
+            )
+            if e.domain == "weather"
+        }
+        previous_features = {
+            entity_id: self.hass.states.get(entity_id).attributes["supported_features"]
+            for entity_id in weather_ids
+        }
+        self.assertIn(0, previous_features.values())
+        self.assertIn(WeatherEntityFeature.FORECAST_HOURLY, previous_features.values())
+        requests = self.requests.copy()
+        options = self.hass.config_entries.options
+        form = await options.async_init(group.entry_id)
+        await options.async_configure(
+            form["flow_id"], {"enable_derived_forecasts": True}
+        )
+        await self.settle()
+        both = (
+            WeatherEntityFeature.FORECAST_DAILY | WeatherEntityFeature.FORECAST_TWICE_DAILY
+        )
+        for entity_id, before in previous_features.items():
+            self.assertEqual(
+                self.hass.states.get(entity_id).attributes["supported_features"],
+                before | both if before else 0,
+            )
+        self.assertEqual(self.requests, requests)
         removed_entities = self.location_entities(group, remove)
         self.hass.config_entries.async_remove_subentry(group, remove.subentry_id)
         await self.settle()

@@ -13,7 +13,13 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
-from .const import CONFIG_VERSION, DOMAIN, LOCATION_SUBENTRY, WEATHER_GROUP_ID
+from .const import (
+    CONF_ENABLE_DERIVED_FORECASTS,
+    CONFIG_VERSION,
+    DOMAIN,
+    LOCATION_SUBENTRY,
+    WEATHER_GROUP_ID,
+)
 from .location import FORECASTS, OBSERVATIONS, coordinates
 from .location_runtime import OVERRIDES, valid_source
 from .rain import RAIN
@@ -298,14 +304,16 @@ async def _upgrade(hass, entry):
     manager.async_update_entry(
         entry,
         data={WEATHER_GROUP_ID: 1},
-        options={},
+        options={CONF_ENABLE_DERIVED_FORECASTS: True}
+        if settings.get(CONF_ENABLE_DERIVED_FORECASTS) is True
+        else {},
         version=CONFIG_VERSION,
         unique_id=WEATHER_GROUP_ID
         if canonical in (None, entry)
         else f"{WEATHER_GROUP_ID}:{entry.entry_id}",
         title="Vedur.is Weather",
     )
-    if retired or settings.get("enable_derived_forecasts"):
+    if retired:
         ir.async_create_issue(
             hass,
             DOMAIN,

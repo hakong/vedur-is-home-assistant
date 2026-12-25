@@ -15,6 +15,15 @@
     "abort": {"single_instance_allowed": "The integration is already configured.", "use_add_location": "Open the existing Vedur.is Weather service and choose Add location.", "already_configured": "The selected stations, locations or alert feed are already configured.", "no_locations_selected": "There are no Home or person locations to add.", "reconfigure_not_supported": "Station settings can be changed for Home, people and device trackers.", "reconfigure_successful": "Weather settings updated."},
     "error": {"cannot_connect": "Could not validate the station with the Icelandic Met Office. Try again later.", "unsupported_station": "Choose a station from the list.", "station_out_of_range": "This station is too far from the selected location. Choose a closer station or automatic selection.", "invalid_location_source": "Choose Home, a person or a device tracker.", "invalid_map_location": "Choose a valid point on the map."}
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Forecast options",
+        "description": "Daily and twice-daily summaries are calculated from the Met Office forecast points. They are not separate forecasts issued by the Met Office.",
+        "data": {"enable_derived_forecasts": "Enable daily and twice-daily forecasts"}
+      }
+    }
+  },
   "config_subentries": {
     "location": {
       "entry_type": "Location",
@@ -42,7 +51,7 @@
   "issues": {
     "legacy_features_retired": {
       "title": "Vedur.is upgraded: check rain and forecast automations",
-      "description": "Your compatible weather and measurement entities kept their IDs. The old rain intensity sensor (mm/h) was retired. Use Hourly precipitation (mm) for the amount measured in a completed hour. Weather forecasts now support hourly only; update any automations that request daily or twice-daily forecasts."
+      "description": "Your compatible weather and measurement entities kept their IDs. The old rain intensity sensor (mm/h) was retired. Use Hourly precipitation (mm) for the amount measured in a completed hour. Enable derived forecasts in Configure to use daily and twice-daily forecasts."
     }
   },
   "entity": {"sensor": {
