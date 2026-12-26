@@ -11,9 +11,11 @@ from homeassistant.helpers.storage import Store
 from .cadence import ObservationCadence, valid_schedule
 from .const import DOMAIN
 from .coordinator import RequestGate, TemperatureCoordinator
+from .daily_forecast import DAILY_FORECASTS, DailyForecastCache
 from .directory import StationDirectory
 from .forecast import ForecastCache
-from .forecast_coordinator import ForecastCoordinator
+from .forecast_api import DailyForecastApi
+from .forecast_coordinator import DailyForecastCoordinator, ForecastCoordinator
 from .location import FORECASTS, OBSERVATIONS
 from .rain import CURRENT_SECONDS as RAIN_CURRENT_SECONDS
 from .rain import EXPIRE_SECONDS as RAIN_EXPIRE_SECONDS
@@ -67,6 +69,7 @@ class StationRuntime:
         self._store_lock = asyncio.Lock()
         self._schedules = None
         self._forecast_caches = {}
+        self._daily_forecast_caches = {}
         self._closed = False
         self._shutdown_listener = hass.bus.async_listen_once(
             EVENT_HOMEASSISTANT_STOP, self._ha_stopping
@@ -103,7 +106,7 @@ class StationRuntime:
 
     async def acquire(self, product, station_id):
         if (
-            product not in {OBSERVATIONS, FORECASTS, RAIN}
+            product not in {OBSERVATIONS, FORECASTS, RAIN, DAILY_FORECASTS}
             or type(station_id) is not int
             or station_id <= 0
         ):
@@ -132,6 +135,15 @@ class StationRuntime:
                         }
                     coordinator = RainCoordinator(
                         self.hass, station_id, self.rain_api, gate, states
+                    )
+                elif product == DAILY_FORECASTS:
+                    cache = self._daily_forecast_caches.get(station_id)
+                    if cache is None:
+                        cache = self._daily_forecast_caches[station_id] = (
+                            DailyForecastCache(station_id)
+                        )
+                    coordinator = DailyForecastCoordinator(
+                        self.hass, DailyForecastApi(self.forecast_api.http), gate, cache
                     )
                 elif product != FORECASTS:
                     states = self._observation_states.get(key)

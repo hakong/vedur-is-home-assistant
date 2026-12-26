@@ -179,6 +179,7 @@ class LocationForecast(StationForecast):
         self._attr_unique_id = f"location_{self.location.identity}_{FORECASTS}_hourly"
         self._attr_device_info = device_info(location)
         self._notify_task = None
+        self._init_daily()
 
     @property
     def coordinator(self):
@@ -188,6 +189,7 @@ class LocationForecast(StationForecast):
         await WeatherEntity.async_added_to_hass(self)
         self._last_forecast = self._forecast_snapshot()
         self.async_on_remove(self.location.subscribe(self._changed))
+        self._start_daily()
 
     @property
     def available(self):
@@ -230,7 +232,7 @@ class PlaceWeather(LocationForecast):
     def supported_features(self) -> WeatherEntityFeature:
         if self.location.fixed and not self.location.station_listed(FORECASTS):
             return WeatherEntityFeature(0)
-        return WeatherEntityFeature.FORECAST_HOURLY
+        return super().supported_features
 
     @property
     def native_temperature(self):

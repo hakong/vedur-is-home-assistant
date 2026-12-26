@@ -326,11 +326,13 @@ class ForecastCache:
         self.last_checked_at = now.astimezone(UTC)
         return True
 
+    _parse = staticmethod(parse_forecast)
+
     def update(self, payload, *, request_id, now, monotonic):
         if not self._attempt(request_id, now, monotonic):
             return
         try:
-            batch = parse_forecast(payload, self.station_id)
+            batch = self._parse(payload, self.station_id)
         except InvalidForecast as err:
             self.last_result = str(err)
             return
