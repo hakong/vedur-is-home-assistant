@@ -12,11 +12,13 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from tests.test_forecast import HA_AVAILABLE, START, payload, synthetic
+from tests.test_daily_forecast import provider_day
 from tests.test_forecast_horizon import CAPTURES as HORIZON_CAPTURES
 
 if HA_AVAILABLE:
     from aiohttp import ClientSession, web
     from homeassistant import bootstrap, loader
+    from homeassistant.components.weather import WeatherEntityFeature
     from homeassistant.core import HomeAssistant
     from homeassistant.exceptions import HomeAssistantError
     from homeassistant.helpers import entity_registry as er
@@ -151,6 +153,65 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.mono += seconds
         self.c._tick()
         await self.hass.async_block_till_done()
+
+    async def test_daily_options_leave_hourly_requests_and_entity_unchanged(self):
+        from custom_components.vedur_is.forecast_api import DAILY_FORECAST_URL
+
+        await self.setup_entry()
+        hourly = await self.forecasts()
+        original_id = self.entity_id
+        self.assertEqual(self.state().attributes["supported_features"],
+                         WeatherEntityFeature.FORECAST_HOURLY)
+        self.assertEqual(len(self.requests), 1)
+
+        # Patch just the additional station endpoint; the original chart uses real
+        # loopback HTTP above. Daily fetches must be opt-in and independently paced.
+        daily_response = {
+            "stationId": 1470,
+            "dailyForecasts": [provider_day(START.replace(hour=0, minute=0,
+                                                          second=0, microsecond=0))],
+        }
+        requests = []
+        http = self.c.api.http
+        request_json = http.request_json
+
+        async def serve_daily(url, params):
+            if url == DAILY_FORECAST_URL:
+                requests.append(params)
+                return daily_response, 0
+            return await request_json(url, params)
+
+        async def configure(enabled):
+            result = await self.hass.config_entries.options.async_init(
+                self.entry.entry_id
+            )
+            self.assertEqual(result["step_id"], "init")
+            await self.hass.config_entries.options.async_configure(
+                result["flow_id"], {"daily_forecast": enabled}
+            )
+            await self.hass.async_block_till_done()
+            if self.entity._daily_task:
+                await self.entity._daily_task
+            await self.hass.async_block_till_done()
+
+        with patch.object(http, "request_json", side_effect=serve_daily):
+            await configure(True)
+            self.assertEqual(requests, [{"stationId": 1470}])
+            self.assertEqual(self.entity.entity_id, original_id)
+            self.assertEqual(await self.forecasts(), hourly)
+            self.assertEqual(len(self.requests), 1)
+            daily = await self.forecasts("daily")
+            self.assertEqual(daily[0]["temperature"], 9)
+            self.assertEqual(daily[0]["templow"], -4)
+            self.assertEqual(daily[0]["condition"], "cloudy")
+            self.assertEqual(daily[0]["precipitation"], 4)
+            await configure(False)
+            self.assertEqual(self.state().attributes["supported_features"],
+                             WeatherEntityFeature.FORECAST_HOURLY)
+            self.assertIsNone(await self.entity.async_forecast_daily())
+            self.assertIsNone(self.entity._daily_lease)
+            self.assertEqual(await self.forecasts(), hourly)
+            self.assertEqual(len(self.requests), 1)
 
     async def test_captured_http_to_forecast_service_with_labelled_condition(self):
         await self.setup_entry()

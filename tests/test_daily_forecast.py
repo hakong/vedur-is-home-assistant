@@ -1,16 +1,19 @@
-"""Daily summaries use only verified forecast points and intervals."""
+"""Provider daily summaries and their independent cache."""
 
+import json
 import unittest
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock, patch
 
 try:
-    from custom_components.vedur_is.forecast import (
+    from custom_components.vedur_is.daily_forecast import (
+        DailyForecastCache,
         daily_forecast_rows,
-        forecast_rows,
-        parse_forecast,
+        parse_daily_forecast,
     )
+    from custom_components.vedur_is.forecast import InvalidForecast
 except ModuleNotFoundError as err:
     if err.name != "homeassistant":
         raise
@@ -24,131 +27,182 @@ except ModuleNotFoundError:
     HA_AVAILABLE = False
 else:
     from custom_components.vedur_is.location_entity import LocationForecast, PlaceWeather
-    from custom_components.vedur_is.weather import FORECAST_FEATURES, StationForecast
+    from custom_components.vedur_is.weather import StationForecast
 
     HA_AVAILABLE = True
 
 START = datetime(2026, 12, 25, tzinfo=UTC)
 NOW = START - timedelta(hours=1)
+SID = 1474
 
 
-def row(hour, *, model="ig", temperature=None, icon="Cloudy", rain=0.25, wind=4):
+def provider_day(start=START, step=6, amount=1):
+    """Synthetic station endpoint row, based on the archived field contract."""
     return {
-        "time": (START + timedelta(hours=hour)).isoformat(),
-        "model": model,
-        "temperature": hour if temperature is None else temperature,
-        "icon": icon,
-        "precipitation": rain,
-        "windSpeed": wind,
+        "forecastDate": start.isoformat(),
+        "highestTemperature": 9,
+        "lowestTemperature": -4,
+        "windSpeed": 7,
+        "windDirection": 266,
+        "iconsByTime": {"00": "ClearSkyNight", "12": "Cloudy", "18": "Snow"},
+        "precipitation": amount * (24 // step),
+        "hourlyForecasts": [
+            {
+                "forecastDate": start.isoformat(),
+                "forecastTime": (start + timedelta(hours=h)).isoformat(),
+                "temperature": 2,
+                "windSpeed": 1,
+                "icon": "ClearSkyNight",
+                "precipitation": amount,
+            }
+            for h in range(step, 25, step)
+        ],
     }
 
 
-def parse(rows):
-    return parse_forecast({"today": rows, "nextDays": []}, 3471).points
+def payload(*days, station_id=SID):
+    return {"stationId": station_id, "dailyForecasts": list(days)}
 
 
-def daily(rows, *, now=NOW, native=True):
-    return daily_forecast_rows(parse(rows), now=now, native=native)
+def daily(*days, native=True):
+    return daily_forecast_rows(
+        parse_daily_forecast(payload(*days), SID).points, native=native
+    )
 
 
 @unittest.skipUnless(PARSER_AVAILABLE, "Run in pinned HA container")
 class DailyForecastTests(unittest.TestCase):
-    def test_hourly_samples_and_next_midnight_precipitation(self):
-        points = [row(hour) for hour in range(25)]
-        result = daily(points)
-        self.assertEqual(result, [{
+    def test_native_values_not_hourly_aggregate(self):
+        self.assertEqual(daily(provider_day()), [{
             "datetime": START.isoformat(),
-            "native_temperature": 23,
-            "native_templow": 0,
+            "native_temperature": 9,
+            "native_templow": -4,
             "condition": "cloudy",
-            "native_wind_speed": 4,
-            "native_precipitation": 6,
+            "native_wind_speed": 7,
+            "wind_bearing": 266,
+            "native_precipitation": 4,
         }])
-        # The next midnight's temperature belongs to the following day.
-        self.assertEqual(daily(points, native=False)[0]["templow"], 0)
-        self.assertEqual(daily(points, native=False)[0]["temperature"], 23)
+        self.assertEqual(daily(provider_day(), native=False)[0]["templow"], -4)
 
-    def test_three_and_six_hour_models_keep_days_but_not_unverified_rain(self):
-        for step in (3, 6):
-            with self.subTest(step=step):
-                values = daily([row(h, model="ecm-is") for h in range(0, 25, step)])
-                self.assertEqual(len(values), 1)
-                self.assertEqual(values[0]["native_temperature"], 24 - step)
-                self.assertNotIn("native_precipitation", values[0])
+    def test_noon_missing_unknown_or_clear_night_never_fabricates_sunny(self):
+        for icon in (None, "unknown", "ClearSkyNight", {}):
+            with self.subTest(icon=icon):
+                day = provider_day()
+                day["iconsByTime"]["12"] = icon
+                result = daily(day)[0]
+                self.assertEqual(
+                    result.get("condition"),
+                    "clear-night" if icon == "ClearSkyNight" else None,
+                )
 
-    def test_shifted_six_hour_samples_are_not_discarded(self):
-        result = daily([row(h, model="ecm-is") for h in (3, 9, 15, 21)])
-        self.assertEqual(result[0]["native_temperature"], 21)
-        self.assertEqual(result[0]["native_templow"], 3)
+    def test_complete_1_3_6_hour_days_keep_provider_total_including_zero(self):
+        for step in (1, 3, 6):
+            for amount in (0, 0.25):
+                with self.subTest(step=step, amount=amount):
+                    day = provider_day(step=step, amount=amount)
+                    self.assertEqual(
+                        daily(day)[0]["native_precipitation"], day["precipitation"]
+                    )
 
-    def test_mixed_models_use_time_weighted_condition_not_point_count(self):
-        points = [row(h, icon="ClearSkyNight", wind=2) for h in range(6)]
-        points += [row(h, model="ecm-is", icon="Snow", wind=8) for h in (6, 12, 18, 24)]
-        result = daily(points)[0]
-        self.assertEqual(result["condition"], "snowy")
-        self.assertEqual(result["native_wind_speed"], 6.5)
-        self.assertNotIn("native_precipitation", result)
+    def test_incomplete_missing_final_midnight_missing_amount_or_bad_total(self):
+        for change in (
+            lambda d: d["hourlyForecasts"].pop(0),
+            lambda d: d["hourlyForecasts"].pop(),
+            lambda d: d["hourlyForecasts"].pop(2),
+            lambda d: d["hourlyForecasts"][1].update(precipitation=None),
+            lambda d: d.update(precipitation=123),
+            lambda d: d["hourlyForecasts"][0].update(forecastDate="wrong"),
+            lambda d: d["hourlyForecasts"].insert(1, d["hourlyForecasts"][0]),
+            lambda d: d.update(hourlyForecasts=[]),
+        ):
+            day = provider_day(step=3)
+            change(day)
+            self.assertNotIn("native_precipitation", daily(day)[0])
+            self.assertEqual(daily(day)[0]["native_temperature"], 9)
 
-    def test_clear_night_becomes_daily_sunny(self):
-        result = daily([row(h, icon="ClearSkyNight", model="ecm-is") for h in (0, 6, 12, 18)])
-        self.assertEqual(result[0]["condition"], "sunny")
+    def test_archived_partial_day_does_not_report_zero(self):
+        fixture = json.loads(
+            Path(__file__).with_name("fixtures").joinpath(
+                "forecast-page-evidence.json"
+            ).read_text()
+        )
+        day = {**fixture["sample_day"], "hourlyForecasts": [fixture["sample_hour"]]}
+        rows = daily(day)
+        self.assertEqual(rows[0]["native_temperature"], -5)
+        self.assertNotIn("native_precipitation", rows[0])
 
-    def test_partial_today_and_truncated_or_gappy_days_are_omitted(self):
-        self.assertEqual(daily([row(h) for h in range(25)], now=START), [])
-        self.assertEqual(daily([row(h) for h in range(13)]), [])
-        self.assertEqual(daily([row(h) for h in (0, 1, 12, 18, 21)]), [])
-        self.assertEqual(daily([row(h) for h in (6, 12, 18, 21)]), [])
+    def test_archived_complete_coarse_day_uses_provider_total(self):
+        fixture = json.loads(
+            Path(__file__).with_name("fixtures").joinpath(
+                "forecast-precipitation-evidence.json"
+            ).read_text()
+        )
+        example = next(
+            day for day in fixture["pages"][0]["examples"]
+            if day["forecast_date"] == "2026-11-21T00:00:00"
+        )
+        day = {
+            "forecastDate": example["forecast_date"],
+            "precipitation": example["provider_total"],
+            "hourlyForecasts": example["wet_rows"],
+        }
+        self.assertEqual(daily(day)[0]["native_precipitation"], 12.5)
 
-    def test_future_days_remain_ordered_and_partial_last_day_is_omitted(self):
-        result = daily([row(h, model="ecm-is") for h in range(0, 55, 6)])
-        self.assertEqual([r["datetime"] for r in result], [
-            START.isoformat(), (START + timedelta(days=1)).isoformat()
-        ])
-
-    def test_missing_temperature_does_not_invent_extremes(self):
-        points = [row(h) for h in range(25)]
-        points[12]["temperature"] = None
-        result = daily(points)[0]
+    def test_missing_or_reversed_temperature_and_calm_wind(self):
+        day = provider_day()
+        day.update(highestTemperature=-20, windSpeed=0)
+        result = daily(day)[0]
         self.assertNotIn("native_temperature", result)
         self.assertNotIn("native_templow", result)
-        self.assertEqual(result["condition"], "cloudy")
+        self.assertEqual(result["native_wind_speed"], 0)
+        self.assertNotIn("wind_bearing", result)
 
-    def test_unknown_rain_and_missing_final_interval_are_not_zero(self):
-        points = [row(h, rain=0.0) for h in range(25)]
-        self.assertEqual(daily(points)[0]["native_precipitation"], 0)
-        points[10]["precipitation"] = None
-        self.assertNotIn("native_precipitation", daily(points)[0])
-        self.assertNotIn("native_precipitation", daily(points[:-1])[0])
+    def test_invalid_identity_days_and_order_are_atomic(self):
+        day = provider_day()
+        for bad in (
+            payload(day, station_id=1),
+            {"stationId": str(SID), "dailyForecasts": [day]},
+            payload(day, day),
+            payload(provider_day(START + timedelta(days=1)), day),
+            payload({**day, "forecastDate": "2026-12-25T12:00:00"}),
+            {"stationId": SID, "dailyForecasts": {}},
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(InvalidForecast):
+                    parse_daily_forecast(bad, SID)
 
-    def test_midnight_rain_is_allocated_to_preceding_day(self):
-        points = [row(h, rain=0.0) for h in range(49)]
-        points[24]["precipitation"] = 5
-        points[25]["precipitation"] = 2
-        results = daily(points)
-        self.assertEqual([r["native_precipitation"] for r in results], [5, 2])
+    def test_cache_retains_then_expires_without_refresh_and_culls_past_day(self):
+        cache = DailyForecastCache(SID)
+        cache.update(payload(provider_day(), provider_day(START + timedelta(days=1))),
+                     request_id=0, now=START, monotonic=0)
+        self.assertEqual(cache.view(START, 0).status, "available")
+        self.assertEqual(len(cache.view(START, 0).points), 2)
+        cache.fail("http_503", request_id=1, now=START, monotonic=1)
+        self.assertEqual(cache.view(START, 1).status, "retained")
+        self.assertEqual(cache.view(START + timedelta(hours=1), 3601).status, "expired")
+        tomorrow = START + timedelta(days=1)
+        cache.update(payload(provider_day(), provider_day(tomorrow)),
+                     request_id=2, now=tomorrow, monotonic=86400)
+        self.assertEqual([p.time for p in cache.view(tomorrow, 86400).points], [tomorrow])
 
-    def test_dates_use_utc_even_if_ha_uses_another_timezone(self):
-        now = NOW.astimezone(timezone(timedelta(hours=3)))
-        self.assertEqual(daily([row(h) for h in range(25)], now=now)[0]["datetime"], START.isoformat())
-
-    def test_hourly_output_unchanged_by_aggregation(self):
-        points = parse([row(h, model="ecm-is") for h in (0, 3, 6, 12, 18, 24)])
-        before = forecast_rows(points, native=True)
-        daily_forecast_rows(points, now=NOW, native=True)
-        self.assertEqual(forecast_rows(points, native=True), before)
-        self.assertEqual(len(before), 6)
+    def test_invalid_response_retains_only_already_verified_station(self):
+        cache = DailyForecastCache(SID)
+        cache.update(payload(provider_day()), request_id=0, now=NOW, monotonic=0)
+        cache.update(payload(provider_day(), station_id=2), request_id=1,
+                     now=NOW, monotonic=1)
+        self.assertEqual(cache.view(NOW, 1).status, "retained")
+        self.assertEqual(cache.view(NOW, 1).points[0].temperature, 9)
 
 
 @unittest.skipUnless(HA_AVAILABLE, "Run in pinned HA container")
 class DailyWeatherEntityTests(unittest.IsolatedAsyncioTestCase):
-    def setup_entity(self, cls=None, *, status="available", listed=True):
+    def setup_entity(self, cls=None, *, enabled=False, listed=True,
+                     status="available", selected=SID, daily_station=SID):
         cls = cls or StationForecast
-        points = parse([row(h) for h in range(25)])
-        coordinator = SimpleNamespace(
-            view=SimpleNamespace(status=status, points=points),
-            now=lambda: NOW,
-        )
         entity = object.__new__(cls)
+        entity.entry = SimpleNamespace(options={"daily_forecast": enabled})
+        entity._init_daily()
+        coordinator = SimpleNamespace(station_id=selected)
         if cls is StationForecast:
             entity.coordinator = coordinator
         else:
@@ -157,35 +211,76 @@ class DailyWeatherEntityTests(unittest.IsolatedAsyncioTestCase):
                 fixed=True,
                 station_listed=lambda _product: listed,
             )
+        points = parse_daily_forecast(payload(provider_day()), SID).points
+        entity._daily_lease = SimpleNamespace(coordinator=SimpleNamespace(
+            station_id=daily_station, view=SimpleNamespace(status=status, points=points)
+        ))
         return entity
 
-    async def test_every_forecast_entity_implements_daily_and_hourly(self):
+    async def test_all_forecast_entities_opt_in_and_only_when_matching_station(self):
         for cls in (StationForecast, LocationForecast, PlaceWeather):
             with self.subTest(cls=cls):
                 entity = self.setup_entity(cls)
+                self.assertEqual(entity.supported_features, WeatherEntityFeature.FORECAST_HOURLY)
+                self.assertIsNone(await entity.async_forecast_daily())
+                entity.entry.options["daily_forecast"] = True
                 self.assertTrue(entity.supported_features & WeatherEntityFeature.FORECAST_DAILY)
-                self.assertTrue(entity.supported_features & WeatherEntityFeature.FORECAST_HOURLY)
                 self.assertEqual(len(await entity.async_forecast_daily()), 1)
-                self.assertEqual(len(await entity.async_forecast_hourly()), 25)
+                entity._daily_lease.coordinator.station_id = 2
+                self.assertIsNone(await entity.async_forecast_daily())
 
-    async def test_observation_only_station_is_not_advertised_as_forecast(self):
-        entity = self.setup_entity(PlaceWeather, listed=False)
+    async def test_observation_only_station_does_not_advertise_forecasts(self):
+        entity = self.setup_entity(PlaceWeather, listed=False, enabled=True)
         self.assertEqual(entity.supported_features, WeatherEntityFeature(0))
         self.assertIsNone(await entity.async_forecast_daily())
 
-    async def test_stale_weather_is_not_returned(self):
-        for status in ("expired", "near_term_gap", "missing", "error"):
-            entity = self.setup_entity(status=status)
+    async def test_daily_failure_is_independent(self):
+        for status in ("expired", "missing", "error"):
+            entity = self.setup_entity(enabled=True, status=status)
             self.assertIsNone(await entity.async_forecast_daily())
-
-    async def test_retained_cache_is_available_for_daily_summary(self):
-        entity = self.setup_entity(status="retained")
+        entity = self.setup_entity(enabled=True, status="retained")
         self.assertEqual(len(await entity.async_forecast_daily()), 1)
 
-    async def test_daily_and_hourly_subscribers_get_updates(self):
-        entity = self.setup_entity()
-        self.assertEqual(entity.supported_features, FORECAST_FEATURES)
-        entity._last_forecast = "snapshot"
+    async def test_independent_listener_notifications(self):
+        entity = self.setup_entity(enabled=True)
+        entity._last_forecast = "hourly"
+        entity._last_daily = "daily"
         entity.async_update_listeners = AsyncMock()
         await entity._notify_changes()
-        entity.async_update_listeners.assert_awaited_once_with(["hourly", "daily"])
+        entity.async_update_listeners.assert_awaited_once_with(["hourly"])
+        entity.async_update_listeners.reset_mock()
+        await entity._notify_daily_changes()
+        entity.async_update_listeners.assert_awaited_once_with(["daily"])
+
+    async def test_moving_location_does_not_publish_inflight_old_station(self):
+        entity = self.setup_entity(enabled=True)
+        old = SimpleNamespace(
+            coordinator=SimpleNamespace(station_id=SID, subscribe=Mock()),
+            release=AsyncMock(),
+        )
+        new = SimpleNamespace(
+            coordinator=SimpleNamespace(station_id=2, subscribe=Mock(return_value=Mock())),
+            release=AsyncMock(),
+        )
+        entity._daily_lease = None
+        entity._daily_target = SID
+        entity._daily_changed = Mock()
+        entity.hass = None
+
+        async def acquire(_product, station):
+            if station == SID:
+                entity.coordinator.station_id = 2
+                entity._daily_target = 2
+                return old
+            return new
+
+        pool = SimpleNamespace(acquire=AsyncMock(side_effect=acquire))
+        with patch("custom_components.vedur_is.station_runtime", return_value=pool):
+            await entity._follow_daily_station()
+        old.release.assert_awaited_once()
+        old.coordinator.subscribe.assert_not_called()
+        new.coordinator.subscribe.assert_called_once()
+        entity._daily_changed.assert_called_once()
+        self.assertIs(entity._daily_lease, new)
+        await entity._stop_daily()
+        new.release.assert_awaited_once()

@@ -11,7 +11,7 @@
 Back up Home Assistant before updating. Install the update and restart normally; don't remove your integration entries. Existing enabled locations and compatible entities keep their IDs.
 
 - **Rain:** The old intensity sensors in mm/h are retired. Use the new **Hourly precipitation** entity for a completed-hour amount in mm. Update references to the retired sensors.
-- **Forecasts:** In automations, request `type: hourly` and use each point's `datetime`. Daily summaries are derived from available forecast points again; twice-daily summaries remain unsupported.
+- **Forecasts:** In automations, request `type: hourly` and use each point's `datetime`. Daily forecasts are optional and disabled by default; twice-daily summaries remain unsupported.
 - **Statistics:** Version 0.2.1 restores long-term statistics for numeric Home, person, and tracker measurements. No need to delete older statistics. Moving-location statistics describe the weather along that location's path.
 - **Downgrade:** To go back to 0.1.12 after migration, restore a Home Assistant backup made before the upgrade, not just the older code.
 
@@ -31,15 +31,12 @@ Back up Home Assistant before updating. Install the update and restart normally;
 
 ### Forecast daily summary
 
-The same weather entities now support `weather.get_forecasts` with `type: daily`. No new network requests are needed, and the original mixed-step hourly forecasts are unchanged.
+Under **Settings → Devices & services → Veður.is Weather → Configure**, turn on **Enable daily forecasts** to use `weather.get_forecasts` with `type: daily` (or a daily dashboard forecast). The option applies to all forecast-capable locations in that weather entry, including locations added later, and defaults to off.
 
-- Future calendar days use Icelandic time (UTC). Today is excluded because the cached hourly view removes elapsed points.
-- A day needs at least four forecast points, its first point within the first six hours, its last within six hours of midnight, and no internal gap greater than six hours. Incomplete days are omitted.
-- High/low are the extrema of valid sampled temperatures, not official continuous-day extremes. If any sample is missing temperature, both extrema are omitted.
-- The representative icon is the time-weighted dominant known condition, with adverse conditions preferred for ties. Clear-night becomes sunny for a daily icon. This summary does not replace weather warnings.
-- Wind speed is a time-weighted mean of available forecast intervals when all wind samples are present.
-- Precipitation is reported only if verified preceding-hour amounts cover the complete 00:00–24:00 interval. The next midnight's rain belongs to the preceding day. Unverified three-/six-hour precipitation, missing values and incomplete coverage are omitted, never represented as zero.
-- Original availability, expiry, station selection, IDs and observation logic are unchanged.
+- The station-summary endpoint supplies the high and low temperatures, noon wind speed and direction, and noon weather icon. Missing or invalid values are omitted; there is no averaging or substitution of a night icon.
+- Calendar days follow Icelandic time (UTC). The current day can have a partial forecast; the provider's temperatures and noon readings are returned where available.
+- Rain uses the provider's daily amount only when its grouped forecast intervals corroborate complete 00:00–24:00 coverage. The next midnight belongs to the preceding day's total. Missing/ambiguous intervals or a mismatched total omit rain, not zero.
+- The separate station-summary feed is requested only when enabled, shared by consumers of the same forecast station, and expires after an hour without a valid response. The hourly chart, one-off location action, IDs, station selection and observation logic are unchanged. Disabling daily forecasts stops the additional feed when its last consumer leaves.
 
 ## Local weather alerts
 
