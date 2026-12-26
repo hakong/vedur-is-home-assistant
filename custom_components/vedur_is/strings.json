@@ -19,7 +19,7 @@
     "step": {
       "init": {
         "title": "Forecast options",
-        "description": "Daily and twice-daily summaries are calculated from the Met Office forecast points. They are not separate forecasts issued by the Met Office.",
+        "description": "Daily forecasts use Vedur's highs, lows and wind, with the noon icon. Twice daily shows the forecast at noon and midnight, not a range for each half of the day.",
         "data": {"enable_derived_forecasts": "Enable daily and twice-daily forecasts"}
       }
     }
@@ -51,7 +51,7 @@
   "issues": {
     "legacy_features_retired": {
       "title": "Vedur.is upgraded: check rain and forecast automations",
-      "description": "Your compatible weather and measurement entities kept their IDs. The old rain intensity sensor (mm/h) was retired. Use Hourly precipitation (mm) for the amount measured in a completed hour. Enable derived forecasts in Configure to use daily and twice-daily forecasts."
+      "description": "Your compatible weather and measurement entities kept their IDs. The old rain intensity sensor (mm/h) was retired. Use Hourly precipitation (mm) for the amount measured in a completed hour. Check daily and twice-daily forecasts under Configure."
     }
   },
   "entity": {"sensor": {

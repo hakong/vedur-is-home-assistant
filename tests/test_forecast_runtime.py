@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from tests.test_forecast import HA_AVAILABLE, START, payload, synthetic
 from tests.test_forecast_horizon import CAPTURES as HORIZON_CAPTURES
+from tests.test_forecast_summary import CAPTURE as STATION_CAPTURE
 
 if HA_AVAILABLE:
     from aiohttp import ClientSession, web
@@ -21,7 +22,7 @@ if HA_AVAILABLE:
     from homeassistant.exceptions import HomeAssistantError
     from homeassistant.helpers import entity_registry as er
 
-    from custom_components.vedur_is.forecast_api import FORECAST_URL
+    from custom_components.vedur_is.forecast_api import FORECAST_URL, STATION_URL
     from tests.saved_entries import add_saved_entry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,9 +57,16 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.response = copy.deepcopy(payload(CAPTURE["previous"], CAPTURE["point"]))
         self.status, self.headers, self.raw, self.block = 200, {}, None, None
         self.requests = []
+        self.station_requests = []
+        self.station_response = copy.deepcopy(STATION_CAPTURE["station"])
+        self.station_status = 200
+        self.station_headers = {}
+        self.station_started = asyncio.Event()
         app = web.Application()
         forecast_path = urlsplit(POST_LAUNCH["url"]).path
         app.router.add_get(forecast_path, self.serve)
+        station_path = urlsplit(STATION_URL).path
+        app.router.add_get(station_path, self.serve_station)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", 0)
@@ -69,6 +77,12 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             f"http://127.0.0.1:{port}{forecast_path}",
         )
         self.url_patch.start()
+        station_patch = patch(
+            "custom_components.vedur_is.forecast_api.STATION_URL",
+            f"http://127.0.0.1:{port}{station_path}",
+        )
+        station_patch.start()
+        self.addCleanup(station_patch.stop)
         await bootstrap.async_from_config_dict(
             {"homeassistant": {"name": "Forecast test", "country": "IS"}}, self.hass
         )
@@ -106,6 +120,17 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             return web.Response(body=self.raw, status=self.status, headers=self.headers)
         return web.json_response(
             self.response, status=self.status, headers=self.headers
+        )
+
+    async def serve_station(self, request):
+        self.station_requests.append(dict(request.query))
+        self.station_started.set()
+        if self.block:
+            await self.block.wait()
+        return web.json_response(
+            self.station_response,
+            status=self.station_status,
+            headers=self.station_headers,
         )
 
     async def setup_entry(self, sid="1470"):
@@ -323,12 +348,11 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state().attributes["forecast_models"], ["ecm-is", "ig"])
         self.assertEqual(len(self.requests), 2)
 
-    async def test_derived_forecast_options_and_actions_use_the_same_cached_capture(self):
-        first, second = HORIZON_CAPTURES
-        self.wall = datetime.fromisoformat(first["received_utc"])
-        self.raw = first["raw_body"].encode()
+    async def enable_station_forecasts(self):
+        self.wall = datetime.fromisoformat(STATION_CAPTURE["received_utc"])
+        self.response = STATION_CAPTURE["chart"]
         await self.setup_entry("1474")
-        hourly = await self.forecasts()
+        self.c.api._clock = lambda: self.mono
         manager = self.hass.config_entries.options
         form = await manager.async_init(self.entry.entry_id)
         self.assertEqual(form["step_id"], "init")
@@ -338,19 +362,29 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["type"], "create_entry")
         await self.hass.async_block_till_done()
 
+    async def test_station_actions_share_one_request_and_keep_hourly_independent(self):
+        await self.enable_station_forecasts()
         self.assertIs(self.entry.runtime_data, self.c)
-        self.assertIn("are derived", self.state().attributes["attribution"])
+        self.assertIn("noon and midnight", self.state().attributes["attribution"])
+        hourly = await self.forecasts()
+        self.assertEqual(self.station_requests, [])
+        daily, twice = await asyncio.gather(
+            self.forecasts("daily"), self.forecasts("twice_daily")
+        )
+        self.assertEqual(daily[0]["datetime"], "2026-11-23T00:00:00+00:00")
+        self.assertNotIn("precipitation", daily[0])
+        self.assertEqual(daily[-1]["precipitation"], 5.5)
+        self.assertEqual(daily[-1]["temperature"], 2)
+        self.assertEqual(daily[-1]["templow"], -6)
+        self.assertEqual(twice[0]["datetime"], "2026-11-24T00:00:00+00:00")
+        self.assertFalse(twice[0]["is_daytime"])
+        self.assertTrue(twice[1]["is_daytime"])
+        self.assertEqual(twice[1]["temperature"], -2)
+        self.assertNotIn("templow", twice[1])
+        self.assertNotIn("precipitation", twice[-1])
         self.assertEqual(await self.forecasts(), hourly)
-        daily = await self.forecasts("daily")
-        twice = await self.forecasts("twice_daily")
-        self.assertEqual(daily[0]["datetime"], "2026-11-16T00:00:00+00:00")
-        self.assertIn("precipitation", daily[0])
-        self.assertGreater(len(daily), 3)
-        self.assertNotIn("precipitation", daily[-1])
-        self.assertEqual(twice[0]["datetime"], "2026-11-15T08:00:00+00:00")
-        self.assertTrue(twice[0]["is_daytime"])
-        self.assertFalse(twice[1]["is_daytime"])
         self.assertEqual(len(self.requests), 1)
+        self.assertEqual(self.station_requests, [{"stationId": "1474"}])
 
         updates = {}
         for kind in ("daily", "twice_daily"):
@@ -358,24 +392,60 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.addCleanup(
                 self.entity.async_subscribe_forecast(kind, updates[kind].append)
             )
-        self.wall = datetime.fromisoformat(second["received_utc"])
-        self.raw = second["raw_body"].encode()
+        # New station values must reach subscribers even on an unchanged chart.
+        self.station_response["dailyForecasts"][-1]["highestTemperature"] = 4
+        await self.advance(901)
         await self.fetch()
+        await asyncio.wait_for(self.entity._notify_task, timeout=5)
         for kind in updates:
             self.assertEqual(updates[kind][-1], await self.forecasts(kind))
+        self.assertEqual(updates["daily"][-1][-1]["temperature"], 4)
+        self.assertEqual(len(self.station_requests), 2)
         self.assertEqual(len(self.requests), 2)
 
+        manager = self.hass.config_entries.options
         form = await manager.async_init(self.entry.entry_id)
         await manager.async_configure(
             form["flow_id"], {"enable_derived_forecasts": False}
         )
         await self.hass.async_block_till_done()
-        self.assertNotIn("are derived", self.state().attributes["attribution"])
+        self.assertNotIn("noon and midnight", self.state().attributes["attribution"])
         for kind in updates:
             self.assertIsNone(updates[kind][-1])
             with self.assertRaises(HomeAssistantError):
                 await self.forecasts(kind)
         self.assertEqual(len(self.requests), 2)
+        self.assertEqual(len(self.station_requests), 2)
+
+    async def test_station_failure_respects_retry_after_without_losing_hourly(self):
+        await self.enable_station_forecasts()
+        self.assertTrue(await self.entity.async_forecast_daily())
+        await self.advance(901)
+        self.station_status = 503
+        self.station_headers = {"Retry-After": "1200"}
+        self.assertIsNone(await self.entity.async_forecast_daily())
+        self.station_status = 200
+        await self.advance(601)
+        self.assertIsNone(await self.entity.async_forecast_twice_daily())
+        self.assertEqual(len(self.station_requests), 2)
+        self.assertTrue(await self.forecasts("hourly"))
+        await self.advance(600)
+        self.assertTrue(await self.entity.async_forecast_daily())
+        self.assertEqual(len(self.station_requests), 3)
+        self.assertEqual(len(self.requests), 1)
+
+    async def test_old_station_response_is_discarded_after_location_change(self):
+        await self.enable_station_forecasts()
+        self.block = asyncio.Event()
+        request = asyncio.create_task(self.entity.async_forecast_daily())
+        await asyncio.wait_for(self.station_started.wait(), timeout=5)
+        # A moving location can lose its selection while the HTTP call is pending.
+        try:
+            self.entity.coordinator = None
+            self.block.set()
+            self.assertIsNone(await request)
+        finally:
+            self.entity.coordinator = self.c
 
     async def test_complete_capture_synthetic_missing_rain_stays_unknown_not_zero(self):
         from datetime import datetime

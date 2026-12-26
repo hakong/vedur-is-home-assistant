@@ -1,6 +1,8 @@
 # Forecast Rain: Millimetres per Interval
 
-**Publish mm, not mm/h.** Only expose rain where the preceding one-hour window can be identified. Coarser points still carry temperature, condition, wind, and other available fields.
+**Publish mm, not mm/h.** Hourly forecasts require a known preceding one-hour window. Coarser points still carry temperature, condition, wind, and other available fields.
+
+**Daily:** Keep Vedur's published amount for complete days only. Check for numeric intervals through next midnight with non-decreasing 1/3/6-hour spacing. Replay: 53,965 complete totals kept, 7,339 partial totals withheld. No rain totals for twice-daily snapshots.
 
 | Evidence | What it supports |
 | --- | --- |

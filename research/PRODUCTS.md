@@ -12,7 +12,7 @@ One provider can publish several products with different meanings. A matching fi
 | Official WIGOS / EDR | `/rodeo/*` | Discovery explored; not a coverage-equivalent replacement. |
 | Website forecast map | `/api/map/forecast/boundary/` | Forecast discovery only. An omitted map marker isn't a failed fixed station. |
 | Website observation products | `/api/observations/{latest,observationStations,detailsByHour}/` | Research only. No fallback for official measurements. |
-| Website forecast products | `/api/forecasts/{highChart,forecastStations,station}/` | **Chart only** for runtime forecasts. Batch may skip times; station daily totals can be partial. |
+| Website forecast products | `/api/forecasts/{highChart,forecastStations,station}/` | Chart for hourly points and current icon. Station for optional daily forecasts and noon/midnight snapshots. Batch is not used. |
 | Legacy XML | `type=obs`, `type=forec`, `type=forec-info`, `type=txt` | Comparison/documentation only; not a runtime fallback. |
 | Official CAP | `/cap/capbroker/active/category/Met` and full message detail | Runtime alerts. History, regions, and other feeds are comparison/discovery only. |
 

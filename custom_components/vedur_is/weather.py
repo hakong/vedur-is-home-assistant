@@ -12,7 +12,6 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import CONF_ENABLE_DERIVED_FORECASTS, DOMAIN, WEATHER_GROUP_ID, WEBSITE_URL
 from .forecast import DISPLAY_SOURCE, SOURCE, forecast_rows
-from .forecast_summary import summary_forecast_rows
 from .stations import FIXED_FORECAST_STATIONS
 
 PARALLEL_UPDATES = 0
@@ -94,8 +93,8 @@ class StationForecast(WeatherEntity):
     def attribution(self):
         if self.supported_features & WeatherEntityFeature.FORECAST_DAILY:
             return (
-                f"{self._attr_attribution} Daily and twice-daily forecasts "
-                "are derived by this integration."
+                f"{self._attr_attribution} Daily icon: noon. "
+                "Twice daily: noon and midnight snapshots."
             )
         return self._attr_attribution
 
@@ -108,14 +107,18 @@ class StationForecast(WeatherEntity):
         if coordinator := self.coordinator:
             view = coordinator.view
             if view.status in {"available", "retained"}:
-                return self._summaries_enabled, coordinator.station_id, view.points
+                # The station outlook can change even when the chart hasn't.
+                checked = view.last_checked_at if self._summaries_enabled else None
+                return (
+                    self._summaries_enabled, coordinator.station_id, view.points, checked
+                )
         return (self._summaries_enabled,)
 
     async def _notify_changes(self):
         # A move or expiry may land while subscribers are receiving the old list.
         while True:
             snapshot = self._last_forecast
-            await self.async_update_listeners(None)
+            await self.async_update_listeners(["hourly", "daily", "twice_daily"])
             if self._last_forecast == snapshot:
                 return
 
@@ -164,20 +167,26 @@ class StationForecast(WeatherEntity):
         return forecast_rows(view.points, native=True)
 
     async def async_forecast_daily(self):
-        return self._summary()
+        return await self._summary()
 
     async def async_forecast_twice_daily(self):
-        return self._summary(twice_daily=True)
+        return await self._summary(twice_daily=True)
 
-    def _summary(self, *, twice_daily=False):
+    async def _summary(self, *, twice_daily=False):
         if not self._summaries_enabled or (coordinator := self.coordinator) is None:
             return None
-        view = coordinator.view
-        if view.status not in {"available", "retained"}:
+        if coordinator.view.status not in {"available", "retained"}:
             return None
-        return summary_forecast_rows(
-            view.points, now=coordinator.now(), twice_daily=twice_daily
-        )
+        outlook = await coordinator.api.station_outlook(coordinator.station_id)
+        # A tracker may have moved or lost its forecast during the request.
+        if (
+            outlook is None
+            or not self._summaries_enabled
+            or self.coordinator is not coordinator
+            or coordinator.view.status not in {"available", "retained"}
+        ):
+            return None
+        return outlook.rows(coordinator.now(), twice_daily=twice_daily)
 
 
 def current_condition(coordinator):
