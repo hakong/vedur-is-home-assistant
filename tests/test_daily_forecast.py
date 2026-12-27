@@ -120,6 +120,20 @@ class DailyForecastTests(unittest.TestCase):
             self.assertNotIn("native_precipitation", daily(day)[0])
             self.assertEqual(daily(day)[0]["native_temperature"], 9)
 
+    def test_lone_wider_step_to_midnight_does_not_prove_coverage(self):
+        for step, missing in ((1, 2), (3, 1)):
+            with self.subTest(step=step):
+                day = provider_day(step=step, amount=0)
+                del day["hourlyForecasts"][-missing - 1:-1]
+                row = daily(day)[0]
+                self.assertNotIn("native_precipitation", row)
+                self.assertEqual(row["native_temperature"], 9)
+
+    def test_repeated_wider_intervals_can_complete_a_day(self):
+        day = provider_day(step=1, amount=0)
+        day["hourlyForecasts"][18:] = provider_day(step=3, amount=0)["hourlyForecasts"][-2:]
+        self.assertEqual(daily(day)[0]["native_precipitation"], 0)
+
     def test_archived_partial_day_does_not_report_zero(self):
         fixture = json.loads(
             Path(__file__).with_name("fixtures").joinpath(

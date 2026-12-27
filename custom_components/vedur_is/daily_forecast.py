@@ -67,6 +67,8 @@ def _complete_precipitation(day, start):
     if (
         stamps[-1] != end
         or gaps[0] != gaps[1]
+        # A lone wider step to midnight could just be missing late hours.
+        or gaps[-1] != gaps[-2]
         or any(gap not in {1, 3, 6} for gap in gaps)
         or gaps != sorted(gaps)
     ):
