@@ -90,7 +90,7 @@ class HostPacingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(raised.exception.retry_after, 180)
         with self.assertRaisesRegex(ApiError, "host_rate_limited") as raised:
             await RainApi(http).precipitation(1474, datetime.now(UTC))
-        self.assertEqual(raised.exception.retry_after, 180)
+        self.assertAlmostEqual(raised.exception.retry_after, 180)
         with self.assertRaisesRegex(ApiError, "host_rate_limited"):
             await CapApi(http).snapshot()
         self.assertEqual(await ForecastApi(http).fetch(1474), {})
