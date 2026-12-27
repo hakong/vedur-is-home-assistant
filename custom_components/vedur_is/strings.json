@@ -1,5 +1,19 @@
 {
   "title": "Icelandic Met Office Weather",
+  "options": {
+    "step": {
+      "init": {
+        "title": "Forecast options",
+        "description": "Daily forecasts use a separate Veður station feed. Hourly forecasts are unchanged.",
+        "data": {
+          "daily_forecast": "Enable daily forecasts"
+        }
+      }
+    },
+    "abort": {
+      "not_weather_entry": "Daily forecasts are only available for weather entries."
+    }
+  },
   "config": {
     "step": {
       "user": {"title":"Add weather data","menu_options":{"home_people":"Home and people","place_location":"Home, person or device tracker","place_station":"Weather stations","pick_on_map":"Search or pick on map","alerts":"Iceland weather alerts","existing_weather":"Weather locations (use Add location on the existing service)"}},

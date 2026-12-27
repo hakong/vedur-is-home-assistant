@@ -5,6 +5,7 @@ from types import MappingProxyType
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
+from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     BooleanSelector,
     EntitySelector,
@@ -18,7 +19,13 @@ from homeassistant.helpers.selector import (
 
 from . import station_runtime
 from .cap_location import ALERT_LOCATIONS, ALERT_PERSON, alert_targets
-from .const import CONFIG_VERSION, DOMAIN, LOCATION_SUBENTRY, WEATHER_GROUP_ID
+from .const import (
+    CONF_DAILY_FORECAST,
+    CONFIG_VERSION,
+    DOMAIN,
+    LOCATION_SUBENTRY,
+    WEATHER_GROUP_ID,
+)
 from .directory import (
     capability_label,
     encode_fixed_products,
@@ -501,6 +508,11 @@ class WeatherFlow:
 class ConfigFlow(WeatherFlow, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = CONFIG_VERSION
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return ForecastOptionsFlow()
+
     async def async_step_user(self, user_input=None):
         lookup = self.hass.config_entries.async_entry_for_domain_unique_id
         menu = (
@@ -566,6 +578,35 @@ class ConfigFlow(WeatherFlow, config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="reconfigure_successful")
         return self.async_update_reload_and_abort(
             entry, data_updates=updates, unique_id=unique_id, **kwargs
+        )
+
+
+class ForecastOptionsFlow(config_entries.OptionsFlow):
+    """Manage the optional daily forecast for all locations in this entry."""
+
+    async def async_step_init(self, user_input=None):
+        if not any(
+            self.config_entry.data.get(key) == 1
+            for key in (WEATHER_GROUP_ID, "place", "location_pilot", "forecast_pilot")
+        ):
+            return self.async_abort(reason="not_weather_entry")
+        if user_input is not None:
+            return self.async_create_entry(
+                data={
+                    **self.config_entry.options,
+                    CONF_DAILY_FORECAST: user_input[CONF_DAILY_FORECAST],
+                }
+            )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_DAILY_FORECAST,
+                        default=self.config_entry.options.get(CONF_DAILY_FORECAST, False),
+                    ): BooleanSelector(),
+                }
+            ),
         )
 
 

@@ -158,3 +158,20 @@ class ForecastCoordinator:
             except asyncio.CancelledError:
                 pass
         self.listeners.clear()
+
+
+class DailyForecastCoordinator(ForecastCoordinator):
+    """Poll a separate station summary product using the same pacing policy."""
+
+    @property
+    def attributes(self):
+        from .daily_forecast import SOURCE
+
+        view = self.view
+        return {
+            "source": SOURCE,
+            "forecast_station_id": self.station_id,
+            "data_status": view.status,
+            "last_result": view.last_result,
+            "last_successful_check": view.last_success_at,
+        }
