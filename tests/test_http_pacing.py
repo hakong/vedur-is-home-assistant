@@ -29,18 +29,18 @@ class Session:
         self.peak = Counter()
         self.replies = {}
         self.hold = {}
-        self.latency = 0
+        self.clock = asyncio.get_running_loop().time
 
     @asynccontextmanager
     async def get(self, url, **_kwargs):
         host = urlsplit(url).hostname
-        self.starts.append((host, asyncio.get_running_loop().time()))
+        self.starts.append((host, self.clock()))
         self.active[host] += 1
         self.peak[host] = max(self.peak[host], self.active[host])
         try:
             if event := self.hold.get(url):
                 await event.wait()
-            await asyncio.sleep(self.latency)
+            await asyncio.sleep(0)
             status, headers = self.replies.get(url, (200, {}))
 
             async def chunks(_size):
@@ -59,9 +59,17 @@ class Session:
 class HostPacingTests(unittest.IsolatedAsyncioTestCase):
     async def test_fifty_concurrent_requests_are_paced_and_bounded(self):
         session = Session()
-        session.latency = 0.03
         http = VedurHttp(session)
-        with patch("custom_components.vedur_is.api.HOST_REQUEST_SPACING", 0.005):
+        now = 0.0
+        session.clock = http._clock = lambda: now
+
+        async def advance(delay):
+            nonlocal now
+            now += delay
+
+        # Advance only transport waits. The fake session still yields to other tasks.
+        with patch("custom_components.vedur_is.api.asyncio", wraps=asyncio) as transport:
+            transport.sleep = advance
             requests = asyncio.gather(
                 *(http.request_json("https://api.vedur.is/weather") for _ in range(50))
             )
@@ -70,9 +78,9 @@ class HostPacingTests(unittest.IsolatedAsyncioTestCase):
             await requests
         starts = [stamp for host, stamp in session.starts if host == "api.vedur.is"]
         self.assertEqual(len(starts), 50)
-        self.assertLessEqual(session.peak["api.vedur.is"], 3)
+        self.assertEqual(session.peak["api.vedur.is"], 3)
         for before, after in pairwise(starts):
-            self.assertGreaterEqual(after - before, 0.004)
+            self.assertEqual(after - before, 0.5)
 
     async def test_observation_429_pauses_rain_and_cap_but_not_forecasts(self):
         session = Session()
