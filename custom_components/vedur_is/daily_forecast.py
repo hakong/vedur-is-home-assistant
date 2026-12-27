@@ -14,58 +14,66 @@ SOURCE = "vedur_is_daily_forecast"
 class DailyPoint:
     time: datetime
     temperature: float | None
-    templow: float | None
     condition: str | None
     wind_speed: float | None
     wind_bearing: float | None
-    precipitation: float | None
+    templow: float | None = None
+    precipitation: float | None = None
+    humidity: float | None = None
+    is_daytime: bool | None = None
 
 
 @dataclass(frozen=True)
 class DailyBatch:
     station_id: int
     points: tuple[DailyPoint, ...]
+    snapshots: tuple[DailyPoint, ...]
 
 
-def _complete_precipitation(day, start):
-    """Use the supplied total only with corroborating full-day interval coverage.
-
-    The station endpoint groups interval-end timestamps by forecastDate;
-    midnight at the end of the day belongs to that day's precipitation.
-    Do not infer an initial interval from a lone point or a missing interval.
-    """
-    total = _value(day, "precipitation", 0).value
+def _station_hours(day, start):
+    """Veður groups times after 00:00 through the following midnight."""
     hours = day.get("hourlyForecasts")
-    if total is None or not isinstance(hours, list) or not 4 <= len(hours) <= 24:
-        return None
-    end = start + timedelta(days=1)
-    stamps, amounts = [], []
+    if not isinstance(hours, list) or len(hours) > 24:
+        return []
+    result = []
+    previous = start
     for hour in hours:
         if not isinstance(hour, dict):
-            return None
+            return []
         try:
             stamp = valid_time(hour.get("forecastTime"))
             if valid_time(hour.get("forecastDate")) != start:
-                return None
+                return []
         except InvalidForecast:
-            return None
-        amount = _value(hour, "precipitation", 0).value
+            return []
         if (
-            not start < stamp <= end
+            stamp <= previous
+            or stamp - start > timedelta(days=1)
             or stamp.minute
             or stamp.second
             or stamp.microsecond
-            or amount is None
         ):
-            return None
-        stamps.append(stamp)
-        amounts.append(amount)
+            return []
+        result.append((stamp, hour))
+        previous = stamp
+    return result
+
+
+def _complete_precipitation(day, start, hours):
+    """Verify the provider's total without replacing it with our own sum."""
+    total = _value(day, "precipitation", 0).value
+    if total is None or len(hours) < 4:
+        return None
+    stamps = [stamp for stamp, _ in hours]
+    amounts = [_value(hour, "precipitation", 0).value for _, hour in hours]
+    if None in amounts:
+        return None
     gaps = [
         (b - a).total_seconds() / 3600
         for a, b in zip([start] + stamps[:-1], stamps)
     ]
     if (
-        stamps[-1] != end
+        stamps[-1] - start != timedelta(days=1)
         or gaps[0] != gaps[1]
         # A lone wider step to midnight could just be missing late hours.
         or gaps[-1] != gaps[-2]
@@ -82,6 +90,18 @@ def _complete_precipitation(day, start):
     return total
 
 
+def _point(stamp, source, temperature, icon, **fields):
+    speed = _value(source, "windSpeed", 0).value
+    return DailyPoint(
+        time=stamp,
+        temperature=temperature,
+        condition=CONDITIONS.get(icon) if isinstance(icon, str) else None,
+        wind_speed=speed,
+        wind_bearing=_value(source, "windDirection", 0, 360).value if speed else None,
+        **fields,
+    )
+
+
 def parse_daily_forecast(payload, station_id):
     if type(station_id) is not int or station_id <= 0:
         raise InvalidForecast("invalid_station")
@@ -92,7 +112,7 @@ def parse_daily_forecast(payload, station_id):
     days = payload.get("dailyForecasts")
     if not isinstance(days, list) or len(days) > 31:
         raise InvalidForecast("invalid_response")
-    points = []
+    points, snapshots = [], []
     for day in days:
         if not isinstance(day, dict):
             raise InvalidForecast("invalid_day")
@@ -105,20 +125,30 @@ def parse_daily_forecast(payload, station_id):
         low = _value(day, "lowestTemperature", -273.15).value
         if high is None or low is None or high < low:
             high = low = None
-        speed = _value(day, "windSpeed", 0).value
-        bearing = _value(day, "windDirection", 0, 360).value
-        if speed is None or speed == 0:
-            bearing = None
+        hours = _station_hours(day, stamp)
         icons = day.get("iconsByTime")
         noon = icons.get("12") if isinstance(icons, dict) else None
-        condition = CONDITIONS.get(noon) if isinstance(noon, str) else None
         points.append(
-            DailyPoint(
-                stamp, high, low, condition, speed, bearing,
-                _complete_precipitation(day, stamp),
+            _point(
+                stamp, day, high, noon,
+                templow=low,
+                precipitation=_complete_precipitation(day, stamp, hours),
             )
         )
-    return DailyBatch(station_id, tuple(points))
+        # These are instants, not half-day highs, lows or rain totals.
+        for when, hour in hours:
+            if when.hour not in (12, 0):
+                continue
+            temperature = _value(hour, "temperature", -273.15).value
+            if temperature is not None:
+                snapshots.append(
+                    _point(
+                        when, hour, temperature, hour.get("icon"),
+                        humidity=_value(hour, "humidity", 0, 100).value,
+                        is_daytime=when.hour == 12,
+                    )
+                )
+    return DailyBatch(station_id, tuple(points), tuple(snapshots))
 
 
 def daily_forecast_rows(points, *, native=False):
@@ -127,11 +157,13 @@ def daily_forecast_rows(points, *, native=False):
         row = {"datetime": point.time.isoformat()}
         for field in (
             "temperature", "templow", "condition", "wind_speed",
-            "wind_bearing", "precipitation",
+            "wind_bearing", "precipitation", "humidity", "is_daytime",
         ):
             if (value := getattr(point, field)) is not None:
                 key = field
-                if native and field not in {"condition", "wind_bearing"}:
+                if native and field in {
+                    "temperature", "templow", "wind_speed", "precipitation",
+                }:
                     key = f"native_{key}"
                 row[key] = value
         if len(row) > 1:
@@ -143,6 +175,7 @@ def daily_forecast_rows(points, *, native=False):
 class DailyView:
     status: str
     points: tuple[DailyPoint, ...]
+    snapshots: tuple[DailyPoint, ...]
     last_result: str
     last_success_at: datetime | None
 
@@ -155,22 +188,15 @@ class DailyForecastCache(ForecastCache):
     def view(self, now, monotonic):
         wall = self._advance(now, monotonic)
         today = datetime.fromtimestamp(wall, UTC).date()
-        points = (
-            tuple(p for p in self._batch.points if p.time.date() >= today)
-            if self._batch is not None
-            else ()
-        )
+        points = snapshots = ()
         if self._batch is None:
             status = "waiting" if self.last_result == "not_checked" else "error"
         elif self._check_expired:
             status = "expired"
-        elif not points:
-            status = "missing"
         else:
+            points = tuple(p for p in self._batch.points if p.time.date() >= today)
+            snapshots = tuple(p for p in self._batch.snapshots if p.time.timestamp() >= wall)
             status = "available" if self.last_result == "success" else "retained"
-        return DailyView(
-            status,
-            points if status in {"available", "retained"} else (),
-            self.last_result,
-            self.last_success_at,
-        )
+            if not points and not snapshots:
+                status = "missing"
+        return DailyView(status, points, snapshots, self.last_result, self.last_success_at)

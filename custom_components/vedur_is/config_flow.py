@@ -508,6 +508,13 @@ class WeatherFlow:
 class ConfigFlow(WeatherFlow, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = CONFIG_VERSION
 
+    @classmethod
+    def async_supports_options_flow(cls, config_entry):
+        return any(
+            config_entry.data.get(key) == 1
+            for key in (WEATHER_GROUP_ID, "place", "location_pilot", "forecast_pilot")
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
@@ -585,10 +592,7 @@ class ForecastOptionsFlow(config_entries.OptionsFlow):
     """Manage the optional daily forecast for all locations in this entry."""
 
     async def async_step_init(self, user_input=None):
-        if not any(
-            self.config_entry.data.get(key) == 1
-            for key in (WEATHER_GROUP_ID, "place", "location_pilot", "forecast_pilot")
-        ):
+        if not ConfigFlow.async_supports_options_flow(self.config_entry):
             return self.async_abort(reason="not_weather_entry")
         if user_input is not None:
             return self.async_create_entry(

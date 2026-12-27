@@ -141,8 +141,21 @@ class StationForecast(WeatherEntity):
     @property
     def supported_features(self):
         if self.entry.options.get(CONF_DAILY_FORECAST) is True:
-            return FORECAST_FEATURES | WeatherEntityFeature.FORECAST_DAILY
+            return (
+                FORECAST_FEATURES
+                | WeatherEntityFeature.FORECAST_DAILY
+                | WeatherEntityFeature.FORECAST_TWICE_DAILY
+            )
         return FORECAST_FEATURES
+
+    @property
+    def attribution(self):
+        if self.supported_features & WeatherEntityFeature.FORECAST_DAILY:
+            return (
+                f"{self._attr_attribution} Daily icon: noon. "
+                "Twice daily: noon and midnight snapshots (UTC)."
+            )
+        return self._attr_attribution
 
     def _init_daily(self):
         self._daily_lease = self._daily_unsubscribe = None
@@ -151,6 +164,7 @@ class StationForecast(WeatherEntity):
         self._daily_stopped = False
 
     def _start_daily(self):
+        self._daily_enabled = self.entry.options.get(CONF_DAILY_FORECAST) is True
         self.async_on_remove(
             self.entry.add_update_listener(self._daily_options_changed)
         )
@@ -158,6 +172,10 @@ class StationForecast(WeatherEntity):
 
     async def _daily_options_changed(self, _hass, _entry):
         # ConfigEntry update listeners also run for subentry changes.
+        enabled = self.entry.options.get(CONF_DAILY_FORECAST) is True
+        if enabled == self._daily_enabled:
+            return
+        self._daily_enabled = enabled
         self._sync_daily()
         self.async_write_ha_state()
 
@@ -217,7 +235,7 @@ class StationForecast(WeatherEntity):
             if coordinator.station_id == self._daily_station():
                 view = coordinator.view
                 if view.status in {"available", "retained"}:
-                    return coordinator.station_id, view.points
+                    return coordinator.station_id, view.points, view.snapshots
         return None
 
     @callback
@@ -234,7 +252,7 @@ class StationForecast(WeatherEntity):
     async def _notify_daily_changes(self):
         while True:
             snapshot = self._last_daily
-            await self.async_update_listeners(["daily"])
+            await self.async_update_listeners(["daily", "twice_daily"])
             if snapshot == self._last_daily:
                 return
 
@@ -253,6 +271,11 @@ class StationForecast(WeatherEntity):
     async def async_forecast_daily(self):
         if snapshot := self._daily_snapshot():
             return daily_forecast_rows(snapshot[1], native=True)
+        return None
+
+    async def async_forecast_twice_daily(self):
+        if snapshot := self._daily_snapshot():
+            return daily_forecast_rows(snapshot[2], native=True)
         return None
 
 

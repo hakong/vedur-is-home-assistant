@@ -4,9 +4,9 @@
     "step": {
       "init": {
         "title": "Forecast options",
-        "description": "Daily forecasts use a separate Veður station feed. Hourly forecasts are unchanged.",
+        "description": "Daily forecasts use Veður’s highs, lows and noon icon. Twice daily shows forecasts for noon and midnight, not 12-hour summaries. Hourly forecasts are unchanged.",
         "data": {
-          "daily_forecast": "Enable daily forecasts"
+          "daily_forecast": "Enable daily and twice-daily forecasts"
         }
       }
     },
@@ -56,7 +56,7 @@
   "issues": {
     "legacy_features_retired": {
       "title": "Vedur.is upgraded: check rain and forecast automations",
-      "description": "Your compatible weather and measurement entities kept their IDs. The old rain intensity sensor (mm/h) was retired. Use Hourly precipitation (mm) for the amount measured in a completed hour. Weather forecasts now support hourly only; update any automations that request daily or twice-daily forecasts."
+      "description": "Your compatible weather and measurement entities kept their IDs. The old rain intensity sensor (mm/h) was retired. Use Hourly precipitation (mm) for the amount measured in a completed hour. If your automations request daily or twice-daily forecasts, enable them under Configure on the weather service."
     }
   },
   "entity": {"sensor": {

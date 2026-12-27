@@ -1,0 +1,150 @@
+{
+  "source": "https://www.vedur.is/en/vedur/spar/1474/",
+  "request_id": 21156,
+  "received_utc": "2026-11-23T22:42:00.751337+00:00",
+  "note": "Public page excerpts: first and last station days and next three chart points. Unused fields removed.",
+  "station": {
+    "stationId": 1474,
+    "dailyForecasts": [
+      {
+        "forecastDate": "2026-11-23T00:00:00",
+        "iconsByTime": {
+          "6": "",
+          "12": "",
+          "18": "",
+          "24": "Overcast"
+        },
+        "highestTemperature": 7,
+        "lowestTemperature": 7,
+        "windSpeed": null,
+        "windDirection": null,
+        "precipitation": 0.1,
+        "hourlyForecasts": [
+          {
+            "forecastTime": "2026-11-23T23:00:00",
+            "forecastDate": "2026-11-23T00:00:00",
+            "icon": "Overcast",
+            "temperature": 7,
+            "windSpeed": 6,
+            "windDirection": 131,
+            "precipitation": 0.1,
+            "humidity": 85,
+            "alerts": []
+          },
+          {
+            "forecastTime": "2026-11-24T00:00:00",
+            "forecastDate": "2026-11-23T00:00:00",
+            "icon": "Overcast",
+            "temperature": 7,
+            "windSpeed": 6,
+            "windDirection": 117,
+            "precipitation": 0,
+            "humidity": 86,
+            "alerts": []
+          }
+        ]
+      },
+      {
+        "forecastDate": "2026-11-30T00:00:00",
+        "iconsByTime": {
+          "6": "Overcast",
+          "12": "LightSnow",
+          "18": "Snow",
+          "24": "Rain"
+        },
+        "highestTemperature": 2,
+        "lowestTemperature": -6,
+        "windSpeed": 3,
+        "windDirection": 99,
+        "precipitation": 5.5,
+        "hourlyForecasts": [
+          {
+            "forecastTime": "2026-11-30T06:00:00",
+            "forecastDate": "2026-11-30T00:00:00",
+            "icon": "Overcast",
+            "temperature": -6,
+            "windSpeed": 3,
+            "windDirection": 105,
+            "precipitation": 0,
+            "humidity": null,
+            "alerts": []
+          },
+          {
+            "forecastTime": "2026-11-30T12:00:00",
+            "forecastDate": "2026-11-30T00:00:00",
+            "icon": "LightSnow",
+            "temperature": -2,
+            "windSpeed": 3,
+            "windDirection": 99,
+            "precipitation": 0,
+            "humidity": null,
+            "alerts": []
+          },
+          {
+            "forecastTime": "2026-11-30T18:00:00",
+            "forecastDate": "2026-11-30T00:00:00",
+            "icon": "Snow",
+            "temperature": -1,
+            "windSpeed": 4,
+            "windDirection": 27,
+            "precipitation": 2.7,
+            "humidity": null,
+            "alerts": []
+          },
+          {
+            "forecastTime": "2026-12-01T00:00:00",
+            "forecastDate": "2026-11-30T00:00:00",
+            "icon": "Rain",
+            "temperature": 2,
+            "windSpeed": 9,
+            "windDirection": 148,
+            "precipitation": 2.8,
+            "humidity": null,
+            "alerts": []
+          }
+        ]
+      }
+    ]
+  },
+  "chart": {
+    "today": [
+      {
+        "model": "ig",
+        "time": "2026-11-23T23:00:00",
+        "icon": "Overcast",
+        "temperature": 7,
+        "windSpeed": 6,
+        "windDirection": 131,
+        "precipitation": 0.1,
+        "humidity": 85,
+        "pressure": 996,
+        "dewPoint": 4
+      },
+      {
+        "model": "ig",
+        "time": "2026-11-24T00:00:00",
+        "icon": "Overcast",
+        "temperature": 7,
+        "windSpeed": 6,
+        "windDirection": 117,
+        "precipitation": 0,
+        "humidity": 86,
+        "pressure": 995,
+        "dewPoint": 4
+      },
+      {
+        "model": "ig",
+        "time": "2026-11-24T01:00:00",
+        "icon": "Overcast",
+        "temperature": 7,
+        "windSpeed": 6,
+        "windDirection": 116,
+        "precipitation": 0,
+        "humidity": 85,
+        "pressure": 995,
+        "dewPoint": 5
+      }
+    ],
+    "nextDays": []
+  }
+}

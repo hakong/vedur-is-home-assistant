@@ -162,6 +162,55 @@ class DailyForecastTests(unittest.TestCase):
         }
         self.assertEqual(daily(day)[0]["native_precipitation"], 12.5)
 
+    def test_archived_noon_and_midnight_are_instants_not_half_day_summaries(self):
+        capture = json.loads(
+            Path(__file__).with_name("fixtures").joinpath("station-outlook.json").read_text()
+        )
+        batch = parse_daily_forecast(capture["station"], SID)
+        first, noon, midnight = daily_forecast_rows(batch.snapshots, native=True)
+        self.assertEqual(first["datetime"], "2026-11-24T00:00:00+00:00")
+        self.assertEqual(first["humidity"], 86)
+        self.assertEqual(noon["datetime"], "2026-11-30T12:00:00+00:00")
+        self.assertTrue(noon["is_daytime"])
+        self.assertEqual(noon["native_temperature"], -2)
+        self.assertEqual(noon["condition"], "snowy")
+        self.assertEqual(midnight["datetime"], "2026-12-01T00:00:00+00:00")
+        self.assertFalse(midnight["is_daytime"])
+        self.assertEqual(midnight["condition"], "rainy")
+        self.assertEqual(midnight["native_wind_speed"], 9)
+        for row in (first, noon, midnight):
+            self.assertNotIn("native_templow", row)
+            self.assertNotIn("native_precipitation", row)
+        self.assertEqual(batch.points[-1].precipitation, 5.5)
+
+    def test_missing_snapshot_fields_are_not_derived(self):
+        day = provider_day()
+        day["hourlyForecasts"][1].update(
+            humidity=105, windSpeed=0, windDirection=270, icon=None, precipitation=None
+        )
+        day["hourlyForecasts"][-1]["temperature"] = None
+        batch = parse_daily_forecast(payload(day), SID)
+        self.assertEqual(daily_forecast_rows(batch.snapshots, native=True), [{
+            "datetime": (START + timedelta(hours=12)).isoformat(),
+            "is_daytime": True,
+            "native_wind_speed": 0,
+            "native_temperature": 2,
+        }])
+        self.assertIsNone(batch.points[0].precipitation)
+        day["hourlyForecasts"][0].update(forecastTime=day["hourlyForecasts"][1]["forecastTime"])
+        self.assertFalse(parse_daily_forecast(payload(day), SID).snapshots)
+
+    def test_snapshot_expires_after_noon_without_dropping_the_day(self):
+        cache = DailyForecastCache(SID)
+        noon = START + timedelta(hours=12)
+        cache.update(payload(provider_day()), request_id=0, now=noon, monotonic=0)
+        before = cache.view(noon, 0)
+        after = cache.view(noon + timedelta(seconds=1), 1)
+        self.assertEqual(len(before.snapshots), 2)
+        self.assertEqual(after.snapshots, before.snapshots[1:])
+        self.assertEqual(after.points, before.points)
+        self.assertFalse(cache.view(noon + timedelta(hours=1), 3600).snapshots)
+
     def test_missing_or_reversed_temperature_and_calm_wind(self):
         day = provider_day()
         day.update(highestTemperature=-20, windSpeed=0)
@@ -225,9 +274,10 @@ class DailyWeatherEntityTests(unittest.IsolatedAsyncioTestCase):
                 fixed=True,
                 station_listed=lambda _product: listed,
             )
-        points = parse_daily_forecast(payload(provider_day()), SID).points
+        batch = parse_daily_forecast(payload(provider_day()), SID)
         entity._daily_lease = SimpleNamespace(coordinator=SimpleNamespace(
-            station_id=daily_station, view=SimpleNamespace(status=status, points=points)
+            station_id=daily_station,
+            view=SimpleNamespace(status=status, points=batch.points, snapshots=batch.snapshots),
         ))
         return entity
 
@@ -237,11 +287,15 @@ class DailyWeatherEntityTests(unittest.IsolatedAsyncioTestCase):
                 entity = self.setup_entity(cls)
                 self.assertEqual(entity.supported_features, WeatherEntityFeature.FORECAST_HOURLY)
                 self.assertIsNone(await entity.async_forecast_daily())
+                self.assertIsNone(await entity.async_forecast_twice_daily())
                 entity.entry.options["daily_forecast"] = True
                 self.assertTrue(entity.supported_features & WeatherEntityFeature.FORECAST_DAILY)
+                self.assertTrue(entity.supported_features & WeatherEntityFeature.FORECAST_TWICE_DAILY)
+                self.assertEqual(len(await entity.async_forecast_twice_daily()), 2)
                 self.assertEqual(len(await entity.async_forecast_daily()), 1)
                 entity._daily_lease.coordinator.station_id = 2
                 self.assertIsNone(await entity.async_forecast_daily())
+                self.assertIsNone(await entity.async_forecast_twice_daily())
 
     async def test_observation_only_station_does_not_advertise_forecasts(self):
         entity = self.setup_entity(PlaceWeather, listed=False, enabled=True)
@@ -264,7 +318,7 @@ class DailyWeatherEntityTests(unittest.IsolatedAsyncioTestCase):
         entity.async_update_listeners.assert_awaited_once_with(["hourly"])
         entity.async_update_listeners.reset_mock()
         await entity._notify_daily_changes()
-        entity.async_update_listeners.assert_awaited_once_with(["daily"])
+        entity.async_update_listeners.assert_awaited_once_with(["daily", "twice_daily"])
 
     async def test_moving_location_does_not_publish_inflight_old_station(self):
         entity = self.setup_entity(enabled=True)

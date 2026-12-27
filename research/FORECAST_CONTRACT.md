@@ -22,6 +22,8 @@ Use the website's [station chart](https://www.vedur.is/api/forecasts/highChart/?
 
 The maintainer identified the [station summary endpoint](https://www.vedur.is/api/forecasts/station/?stationId=1474). The archived [public page excerpt](../tests/fixtures/forecast-page-evidence.json) confirms `stationId`, `dailyForecasts`, `forecastDate`, high/low, wind, `iconsByTime` and grouped `hourlyForecasts`. The archive includes a partial day with only its next-midnight point. See [precipitation evidence](FORECAST_PRECIPITATION.md) for the provider's interval amounts and coarse daily totals.
 
-Daily is opt-in, fetched and cached as a separate station product. Validate the station echo and UTC day timestamps; use the provider's high, low and noon wind and `iconsByTime["12"]` directly. Never derive a substitute from chart points. Admit the provider rain total only when the grouped interval ends span the complete UTC day, start cadence is corroborated by the next interval, times are ordered with non-decreasing 1/3/6-hour spacing, all interval amounts are numeric, and their sum agrees with the total within 0.1 mm. A missing or ambiguous interval suppresses rain only. These checks are conservative, not a claim that the backend has a published interval contract.
+Both views share one opt-in station request. Validate the station ID and UTC dates.
 
-No changes to the chart parser's interval rules, current icon, or mixed-step hourly forecast contract. No twice-daily forecast is implemented here.
+- Daily: use high, low, noon wind and `iconsByTime["12"]` directly.
+- Daily rain: require full UTC day coverage, non-decreasing 1/3/6-hour spacing with repeated first and last intervals, and numeric amounts matching the published total within 0.1 mm. A lone wider final interval might be missing hours. Never substitute a calculated total.
+- Twice daily: use the exact 12:00 and following 00:00 points from `hourlyForecasts`, including their own icons. Skip past or missing points. See [captured examples](../tests/fixtures/station-outlook.json).
