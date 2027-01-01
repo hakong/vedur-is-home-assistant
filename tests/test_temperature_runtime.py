@@ -666,6 +666,50 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.sensor("data_status").attributes["latest_result"], "invalid_json"
         )
 
+    async def test_outage_and_recovery_are_each_logged_once(self):
+        await self.setup_pilot()
+        with self.assertLogs("custom_components.vedur_is.coordinator", "INFO") as logs:
+            for status in (503, 502, 404, 503, 200, 200):
+                self.http_status = status
+                await self.fetch()
+        self.assertEqual(
+            [(r.levelname, r.getMessage()) for r in logs.records],
+            [
+                ("WARNING", "Error fetching station 1474 observation data: http_503"),
+                ("INFO", "Fetching station 1474 observation data recovered"),
+            ],
+        )
+
+    async def test_debug_log_shows_the_reason_for_every_failed_attempt(self):
+        await self.setup_pilot()
+        with self.assertLogs("custom_components.vedur_is.coordinator", "DEBUG") as logs:
+            for status in (503, 502):
+                self.http_status = status
+                await self.fetch()
+        prefix = "Fetching station 1474 observation data failed"
+        self.assertEqual(
+            [r.getMessage() for r in logs.records if r.levelname == "DEBUG"],
+            [f"{prefix} (attempt 1): http_503", f"{prefix} (attempt 2): http_502"],
+        )
+
+    async def test_station_without_data_is_not_logged_as_an_outage(self):
+        await self.setup_pilot()
+        self.http_status = 404
+        with self.assertLogs("custom_components.vedur_is.coordinator", "DEBUG") as logs:
+            await self.fetch()
+        self.assertEqual(
+            [(r.levelname, r.getMessage()) for r in logs.records],
+            [
+                (
+                    "DEBUG",
+                    "Fetching station 1474 observation data failed (attempt 1): http_404",
+                )
+            ],
+        )
+        self.assertEqual(
+            self.sensor("data_status").attributes["latest_result"], "http_404"
+        )
+
     async def test_timeout_is_not_missing_or_zero(self):
         await self.setup_pilot()
         self.block = asyncio.Event()

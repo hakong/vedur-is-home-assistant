@@ -859,6 +859,23 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.fetch()
         self.assertEqual(self.state("active").state, "6")
 
+    async def test_outage_is_logged_once_across_reload(self):
+        self.index_status = 404
+        with self.assertLogs("custom_components.vedur_is.coordinator", "INFO") as logs:
+            await self.setup_cap()
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+            self.coordinator = self.entry.runtime_data
+            await self.fetch()
+            self.index_status = 200
+            await self.fetch()
+        self.assertEqual(
+            [(r.levelname, r.getMessage()) for r in logs.records],
+            [
+                ("WARNING", "Error fetching weather alert data: http_404"),
+                ("INFO", "Fetching weather alert data recovered"),
+            ],
+        )
+
     async def test_malformed_message_types_fail_closed_and_honour_retry_after(self):
         payload = synthetic()
         payload["alert"]["status"] = ["Actual"]

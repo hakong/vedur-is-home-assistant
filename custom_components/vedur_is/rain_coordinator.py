@@ -19,6 +19,8 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class RainCoordinator(TemperatureCoordinator):
+    feed = "hourly precipitation"
+
     def __init__(self, hass, station_id, api, gate, states):
         self.api = api
         self.target = None

@@ -13,6 +13,8 @@ from .forecast import DISPLAY_SOURCE
 
 
 class ForecastCoordinator:
+    feed = "hourly forecast"
+
     def __init__(self, hass, api, gate, cache):
         self.hass, self.api, self.gate = hass, api, gate
         self.cache = cache
@@ -48,6 +50,10 @@ class ForecastCoordinator:
             "forecast_end": points[-1].time if points else None,
             "precipitation_period": "preceding hour ending at forecast datetime; omitted if unknown",
         }
+
+    @property
+    def _feed_name(self):
+        return f"station {self.station_id} {self.feed}"
 
     def subscribe(self, listener):
         self.listeners.add(listener)
@@ -120,6 +126,7 @@ class ForecastCoordinator:
             )
             retry = err.retry_after
             self.gate.failures += 1
+            self.gate.log_result(self._feed_name, err.reason)
         else:
             self.cache.update(
                 payload,
@@ -129,8 +136,10 @@ class ForecastCoordinator:
             )
             if self.cache.last_result in {"success", "empty"}:
                 self.gate.failures = 0
+                self.gate.log_result(self._feed_name)
             else:
                 self.gate.failures += 1
+                self.gate.log_result(self._feed_name, self.cache.last_result)
         finally:
             delay = (
                 900 if not self.gate.failures else min(self.gate.failures * 300, 900)
@@ -162,6 +171,8 @@ class ForecastCoordinator:
 
 class DailyForecastCoordinator(ForecastCoordinator):
     """Poll a separate station summary product using the same pacing policy."""
+
+    feed = "daily forecast"
 
     @property
     def attributes(self):

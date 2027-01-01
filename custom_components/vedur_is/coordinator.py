@@ -1,6 +1,7 @@
 """One shared observation request with independent measurement ages and quality."""
 
 import asyncio
+import logging
 import random
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -11,6 +12,8 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .api import ApiError
 
+_LOGGER = logging.getLogger(__name__)
+
 
 @dataclass
 class RequestGate:
@@ -18,10 +21,33 @@ class RequestGate:
 
     next_allowed: float = 0
     failures: int = 0
+    unavailable: bool = False
+
+    def log_result(self, feed, error=None, *, no_data=False):
+        """Log an outage once, and its recovery once, however often we retry.
+
+        Debug logging shows every failed attempt, including stations without data.
+        """
+        if error is not None:
+            _LOGGER.debug(
+                "Fetching %s data failed (attempt %s): %s", feed, self.failures, error
+            )
+        if no_data:
+            return
+        unavailable = error is not None
+        if unavailable == self.unavailable:
+            return
+        self.unavailable = unavailable
+        if unavailable:
+            _LOGGER.warning("Error fetching %s data: %s", feed, error)
+        else:
+            _LOGGER.info("Fetching %s data recovered", feed)
 
 
 class TemperatureCoordinator:
     """Read one observation product and track independent field ages."""
+
+    feed = "observation"
 
     def __init__(
         self, hass, station_id, fetch, gate, states, primary_field="temperature"
@@ -49,6 +75,10 @@ class TemperatureCoordinator:
     @property
     def status(self):
         return self.state.status(self.now(), self.monotonic())
+
+    @property
+    def _feed_name(self):
+        return f"station {self.station_id} {self.feed}"
 
     def subscribe(self, listener):
         self.listeners.add(listener)
@@ -130,6 +160,12 @@ class TemperatureCoordinator:
             for state in self.states.values():
                 state.fail(err.reason)
             self.gate.failures += 1
+            self.gate.log_result(
+                self._feed_name,
+                err.reason,
+                # The station has no data, which is not an outage.
+                no_data=err.reason == "http_404",
+            )
             retry = err.retry_after
         else:
             now, monotonic = self.now(), self.monotonic()
@@ -144,6 +180,7 @@ class TemperatureCoordinator:
             self.last_successful_response = datetime.fromtimestamp(self.now(), UTC)
             # Missing fields are data outcomes, not escalating server failures.
             self.gate.failures = 0
+            self.gate.log_result(self._feed_name)
         finally:
             # Also enforce a quiet interval if unloading cancels an in-flight fetch.
             delay = self._poll_delay(retry)

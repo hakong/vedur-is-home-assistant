@@ -640,6 +640,28 @@ class ForecastRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hass.states.get(self.status_id).state, "missing")
         self.assertEqual(self.c.gate.failures, 0)
 
+    async def test_outage_and_recovery_are_each_logged_once(self):
+        await self.setup_entry()
+        good = self.response
+        with self.assertLogs("custom_components.vedur_is.coordinator", "INFO") as logs:
+            self.status = 503
+            await self.fetch()
+            self.status, self.response = 200, {"today": "bad", "nextDays": []}
+            await self.fetch()
+            self.response = good
+            await self.fetch()
+            await self.fetch()
+        self.assertEqual(
+            [(r.levelname, r.getMessage()) for r in logs.records],
+            [
+                (
+                    "WARNING",
+                    "Error fetching station 1470 hourly forecast data: http_503",
+                ),
+                ("INFO", "Fetching station 1470 hourly forecast data recovered"),
+            ],
+        )
+
     async def test_error_backoff_is_bounded_and_actions_cannot_bypass_it(self):
         await self.setup_entry()
         self.status = 502
