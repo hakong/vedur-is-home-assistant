@@ -23,6 +23,7 @@ if HA_AVAILABLE:
     from homeassistant import bootstrap, loader
     from homeassistant.core import HomeAssistant
     from homeassistant.data_entry_flow import InvalidData
+    from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
     from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
 
@@ -571,6 +572,48 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["units"]["wind_speed"], "m/s")
         self.assertEqual(self.requests[FORECASTS, 4380], 1)
         self.assertEqual(len(self.hass.config_entries.async_entries("vedur_is")), 1)
+
+    async def test_one_off_forecast_raises_when_no_forecast_is_usable(self):
+        await self.setup_place("place_station", station_id="1474")
+
+        async def get_forecast(station_id):
+            row = CATALOGUE[station_id]
+            return await self.hass.services.async_call(
+                "vedur_is",
+                "get_forecast_for_location",
+                {"latitude": row["lat"], "longitude": row["lon"]},
+                blocking=True,
+                return_response=True,
+            )
+
+        for station_id, status in ((4380, 503), (3470, 200)):
+            self.failures[(FORECASTS, station_id)] = status
+            self.forecasts[station_id] = {"today": [], "nextDays": []}
+            with self.subTest(status=status):
+                with self.assertRaises(HomeAssistantError) as raised:
+                    await get_forecast(station_id)
+                self.assertNotIsInstance(raised.exception, ServiceValidationError)
+                self.assertEqual(
+                    raised.exception.translation_key, "forecast_unavailable"
+                )
+                self.assertEqual(
+                    raised.exception.translation_placeholders,
+                    {"station": CATALOGUE[station_id]["name"]},
+                )
+                # The failed action must not leave its station polling.
+                self.assertNotIn(
+                    (FORECASTS, station_id), station_runtime(self.hass)._slots
+                )
+
+        directory = station_runtime(self.hass).directory
+        directory._forecast_map = (0, {}, None)
+        self.failures[("map", "forecast")] = 503
+        with self.assertRaises(HomeAssistantError) as raised:
+            await get_forecast(4380)
+        self.assertNotIsInstance(raised.exception, ServiceValidationError)
+        self.assertEqual(
+            raised.exception.translation_key, "forecast_directory_unavailable"
+        )
 
     async def test_moving_rain_shares_measured_interval_and_drops_old_instrument_on_move(
         self,

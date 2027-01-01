@@ -24,7 +24,7 @@ Back up Home Assistant before updating. Install the update and restart normally;
 
 ## Forecasts, rain, and units
 
-- To query a place without adding an entity, call `vedur_is.get_forecast_for_location` with `latitude` and `longitude`.
+- To query a place without adding an entity, call `vedur_is.get_forecast_for_location` with `latitude` and `longitude`. The action fails with an error if no usable forecast is available.
 - Each hourly forecast keeps its provider timestamp. Later points may be three or six hours apart; hourly rain is included only where a one-hour amount is known.
 - **Hourly precipitation** uses official measured rain. It requires a numeric total covering all six reports for the completed clock hour. An incomplete or missing result is not zero.
 - Standalone wind sensors default to m/s. To show m/s in weather cards and forecasts, change the wind unit in each weather entity's settings.
@@ -57,6 +57,7 @@ Select people or zones under **Iceland weather alerts → People and places**. E
 | No temperature at a fixed station | The station picker shows listed capabilities, not a guarantee for every field. Fixed stations don't borrow readings from neighbours. |
 | Home, person, or tracker shows no measurements | Check the source location and station choice. An old measurement expires after 30 minutes by default, or at most 70 minutes for a verified slower station. |
 | No weather icon | The icon needs a usable forecast within an hour of now. **Next hourly forecast condition** describes a separate, upcoming point. |
+| Readings stop updating | Check the Home Assistant log. Each affected feed logs a warning when updates start failing, and an info message when they resume. Debug logging shows every failed attempt and its reason. |
 | No precipitation reading | Inspect `hourly_precipitation_details` on the weather entity. An incomplete hour does not become a zero. |
 
 When [reporting an issue](https://github.com/hakong/vedur-is-home-assistant/issues), include the HA and integration versions, the station if known, and **Download diagnostics** from the affected entry. Diagnostics omit tracker IDs and coordinates; review any attachments before posting.

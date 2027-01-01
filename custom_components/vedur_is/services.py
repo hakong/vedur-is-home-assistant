@@ -2,7 +2,7 @@
 
 import voluptuous as vol
 from homeassistant.core import SupportsResponse, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from . import station_runtime
 from .api import ApiError
@@ -22,7 +22,7 @@ def async_setup_services(hass):
         try:
             candidates = await pool.directory.forecast_sites()
         except ApiError as err:
-            raise ServiceValidationError(
+            raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="forecast_directory_unavailable",
             ) from err
@@ -33,6 +33,12 @@ def async_setup_services(hass):
         lease = await pool.acquire(FORECASTS, site.station_id)
         try:
             view = lease.coordinator.view
+            if view.status not in {"available", "retained"}:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="forecast_unavailable",
+                    translation_placeholders={"station": site.name},
+                )
             return {
                 "forecast_station": {
                     "station_id": site.station_id,

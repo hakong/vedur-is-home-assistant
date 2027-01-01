@@ -12,6 +12,7 @@ from .cap import Message, visible
 
 FRESH_SECONDS = 900
 RETIRE_SECONDS = 7 * 86400
+FEED = "weather alert"
 
 
 @dataclass
@@ -167,6 +168,7 @@ class CapCoordinator:
         except ApiError as err:
             self.error = err.reason
             self.gate.failures += 1
+            self.gate.log_result(FEED, err.reason)
             retry = err.retry_after
         else:
             self.messages, self.history.retired = messages, retired
@@ -175,6 +177,7 @@ class CapCoordinator:
             self._stale = False
             self.error = None
             self.gate.failures = 0
+            self.gate.log_result(FEED)
         finally:
             self.gate.next_allowed = (
                 self.monotonic()
