@@ -32,7 +32,8 @@ class RequestGate:
             _LOGGER.debug(
                 "Fetching %s data failed (attempt %s): %s", feed, self.failures, error
             )
-        if no_data:
+        # A shared cooldown skips requests; only the upstream 429 warns.
+        if no_data or error == "host_rate_limited":
             return
         unavailable = error is not None
         if unavailable == self.unavailable:

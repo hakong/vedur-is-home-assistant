@@ -692,6 +692,36 @@ class HARuntimeTests(unittest.IsolatedAsyncioTestCase):
             [f"{prefix} (attempt 1): http_503", f"{prefix} (attempt 2): http_502"],
         )
 
+    async def test_shared_rate_limit_cooldown_does_not_warn_for_other_stations(self):
+        from custom_components.vedur_is import station_runtime
+        from custom_components.vedur_is.location import OBSERVATIONS
+
+        await self.setup_pilot()
+        self.http_status = 429
+        self.headers = {"Retry-After": "180"}
+        requests = len(self.requests)
+        with self.assertLogs("custom_components.vedur_is.coordinator", "DEBUG") as logs:
+            await self.fetch()
+            lease = await station_runtime(self.hass).acquire(OBSERVATIONS, 31475)
+            self.addAsyncCleanup(lease.release)
+        self.assertEqual(len(self.requests), requests + 1)
+        self.assertEqual(lease.coordinator.state.latest_result, "host_rate_limited")
+        self.assertEqual(
+            [(r.levelname, r.getMessage()) for r in logs.records],
+            [
+                (
+                    "DEBUG",
+                    "Fetching station 1474 observation data failed (attempt 1): http_429",
+                ),
+                ("WARNING", "Error fetching station 1474 observation data: http_429"),
+                (
+                    "DEBUG",
+                    "Fetching station 31475 observation data failed (attempt 1): "
+                    "host_rate_limited",
+                ),
+            ],
+        )
+
     async def test_station_without_data_is_not_logged_as_an_outage(self):
         await self.setup_pilot()
         self.http_status = 404

@@ -57,7 +57,7 @@ Select people or zones under **Iceland weather alerts → People and places**. E
 | No temperature at a fixed station | The station picker shows listed capabilities, not a guarantee for every field. Fixed stations don't borrow readings from neighbours. |
 | Home, person, or tracker shows no measurements | Check the source location and station choice. An old measurement expires after 30 minutes by default, or at most 70 minutes for a verified slower station. |
 | No weather icon | The icon needs a usable forecast within an hour of now. **Next hourly forecast condition** describes a separate, upcoming point. |
-| Readings stop updating | Check the Home Assistant log. Each affected feed logs a warning when updates start failing, and an info message when they resume. Debug logging shows every failed attempt and its reason. |
+| Readings stop updating | Check the Home Assistant log. Each affected feed logs a warning when updates start failing, and an info message when they resume. Requests skipped during a shared rate-limit cooldown are only logged at debug level. |
 | No precipitation reading | Inspect `hourly_precipitation_details` on the weather entity. An incomplete hour does not become a zero. |
 
 When [reporting an issue](https://github.com/hakong/vedur-is-home-assistant/issues), include the HA and integration versions, the station if known, and **Download diagnostics** from the affected entry. Diagnostics omit tracker IDs and coordinates; review any attachments before posting.
