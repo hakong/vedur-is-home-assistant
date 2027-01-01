@@ -51,7 +51,8 @@
     "get_forecast_for_location": {"name": "Get forecast for location", "description": "Get the forecast at its original times for the site nearest the given coordinates.", "fields": {"latitude": {"name": "Latitude"}, "longitude": {"name": "Longitude"}, "type": {"name": "Forecast type"}}}
   },
   "exceptions": {
-    "forecast_directory_unavailable": {"message": "Could not load Icelandic Met Office forecast locations."}
+    "forecast_directory_unavailable": {"message": "Could not load Icelandic Met Office forecast locations."},
+    "forecast_unavailable": {"message": "No usable forecast is available for {station}."}
   },
   "issues": {
     "legacy_features_retired": {

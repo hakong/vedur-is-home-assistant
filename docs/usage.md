@@ -24,7 +24,7 @@ Back up Home Assistant before updating. Install the update and restart normally;
 
 ## Forecasts, rain, and units
 
-- To query a place without adding an entity, call `vedur_is.get_forecast_for_location` with `latitude` and `longitude`.
+- To query a place without adding an entity, call `vedur_is.get_forecast_for_location` with `latitude` and `longitude`. The action fails with an error if no usable forecast is available.
 - Each hourly forecast keeps its provider timestamp. Later points may be three or six hours apart; hourly rain is included only where a one-hour amount is known.
 - **Hourly precipitation** uses official measured rain. It requires a numeric total covering all six reports for the completed clock hour. An incomplete or missing result is not zero.
 - Standalone wind sensors default to m/s. To show m/s in weather cards and forecasts, change the wind unit in each weather entity's settings.
