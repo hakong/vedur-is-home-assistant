@@ -60,8 +60,12 @@
     }
   },
   "entity": {"sensor": {
-    "next_forecast_condition": {"name": "Next hourly forecast condition"},
-    "current_forecast_condition": {"name": "Current forecast condition"},
+    "next_forecast_condition": {"name": "Next hourly forecast condition", "state": {
+      "clear-night": "Clear, night", "cloudy": "Cloudy", "exceptional": "Exceptional", "fog": "Fog", "hail": "Hail", "lightning": "Lightning", "partlycloudy": "Partly cloudy", "rainy": "Rainy", "snowy": "Snowy", "snowy-rainy": "Snowy, rainy", "sunny": "Sunny", "windy": "Windy"
+    }},
+    "current_forecast_condition": {"name": "Current forecast condition", "state": {
+      "clear-night": "Clear, night", "cloudy": "Cloudy", "exceptional": "Exceptional", "fog": "Fog", "hail": "Hail", "lightning": "Lightning", "partlycloudy": "Partly cloudy", "rainy": "Rainy", "snowy": "Snowy", "snowy-rainy": "Snowy, rainy", "sunny": "Sunny", "windy": "Windy"
+    }},
     "hourly_precipitation": {"name": "Hourly precipitation"},
     "rain_status": {"name": "Hourly precipitation data status", "state": {"current": "Current", "retained": "Retained", "missing": "Missing", "stale": "Stale", "error": "Error", "waiting": "Waiting"}},
     "cap_active": {"name": "Active alerts"},

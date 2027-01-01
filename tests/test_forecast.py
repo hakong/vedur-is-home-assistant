@@ -154,6 +154,16 @@ class ForecastParserTests(unittest.TestCase):
             self.assertEqual(point.condition.raw, code)
             self.assertIsNone(point.condition.value)
 
+    def test_every_condition_has_a_sensor_state_label(self):
+        root = Path(__file__).resolve().parents[1] / "custom_components/vedur_is"
+        for name in ("strings.json", "translations/en.json"):
+            strings = json.loads((root / name).read_text())["entity"]["sensor"]
+            for key in ("current_forecast_condition", "next_forecast_condition"):
+                with self.subTest(file=name, sensor=key):
+                    self.assertEqual(
+                        set(strings[key]["state"]), set(CONDITIONS.values())
+                    )
+
     def test_missing_null_invalid_zero_are_not_interchanged(self):
         row = captured("rain_icon_zero_amount")
         for raw, status in (
