@@ -46,8 +46,9 @@ Both views share one additional feed per forecast station. Data expires after an
 
 Select people or zones under **Iceland weather alerts → People and places**. Each gets a local alert sensor in addition to nationwide alerts. Import the [local alerts blueprint](../blueprints/automation/vedur_is/notify_local_alerts.yaml) using its GitHub URL, then choose the local sensor and a Companion App device.
 
-- The integration compares locations to warning boundaries inside Home Assistant. Coordinates are not sent to the Met Office. A person needs a recent GPS fix; unchanged coordinates and accuracy are not taken as evidence of a new fix.
-- **Unknown** means HA cannot confirm the location or warning coverage. **Unavailable** means the alert feed is not current. Neither means there are no warnings.
+- Locations are checked inside Home Assistant. Coordinates are not sent to the Met Office.
+- Person alerts require a position no more than 30 minutes old. On the same tracker, only changed coordinates or GPS accuracy refresh that time. Reloading the integration preserves the check in memory. After a full HA restart, the first position uses the tracker's update time, which may include non-GPS changes.
+- **Unknown** means HA cannot confirm the location or warning coverage, for example when a warning lists no areas. **Unavailable** means the alert feed is not current. Neither means there are no warnings.
 - The blueprint notifies on a new matching warning, entry into a warning area, or an increase in severity. An upcoming warning starting does not notify twice. Restarting HA or regaining a location can remind you about a warning still in effect.
 
 ## Troubleshooting

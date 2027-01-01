@@ -675,6 +675,39 @@ class LocationRuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(rain.attributes["measurement_station_id"], sid)
         self.assertEqual(self.requests["rain", sid], 2)
 
+    async def test_quiet_clock_ticks_still_publish_new_timestamps_and_expiry(self):
+        sid = 1474
+        row = self.observations[sid][0]
+        row.update(time=self.wall.isoformat(), t=8)
+        entry = await self.setup_place("place_station", station_id=str(sid))
+        runtime = entry.runtime_data
+        obs = runtime._leases[OBSERVATIONS, sid].coordinator
+        rain = runtime._leases[RAIN_PRODUCT, sid].coordinator
+        notifications = []
+        self.addCleanup(runtime.subscribe(lambda: notifications.append(self.wall)))
+        self.wall += timedelta(seconds=30)
+        obs._clock_changed(None)
+        rain._clock_changed(None)
+        self.assertEqual(notifications, [])
+
+        self.wall += timedelta(minutes=9, seconds=30)
+        row["time"] = self.wall.isoformat()
+        await self.refresh(entry, OBSERVATIONS, sid)
+        self.assertEqual(notifications, [self.wall])
+        sensor = self.temperature(entry)
+        self.assertEqual(float(sensor.state), 8)
+        self.assertEqual(sensor.attributes["observation_time"], row["time"])
+
+        self.wall += timedelta(minutes=20)
+        obs._clock_changed(None)
+        self.assertEqual(self.temperature(entry).attributes["data_status"], "retained")
+        obs._clock_changed(None)
+        self.assertEqual(len(notifications), 2)
+        self.wall += timedelta(minutes=10)
+        obs._clock_changed(None)
+        self.assertEqual(self.temperature(entry).state, "unavailable")
+        self.assertEqual(len(notifications), 3)
+
     async def test_hourly_observation_learns_expiry_without_changing_measured_time(
         self,
     ):

@@ -282,6 +282,36 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state("local").state, "unavailable")
         self.assertFalse(self.state("local").attributes.get("alerts"))
 
+    async def test_empty_warning_areas_are_not_a_local_all_clear(self):
+        warning = synthetic()
+        for info in warning["alert"]["info"]:
+            info["area"] = []
+        self.install(warning)
+        self.position("person.traveller", 66.07, -23.13)
+        await self.setup_cap(person="person.traveller")
+        self.assertEqual(self.state("active").state, "1")
+        local = self.state("local")
+        self.assertEqual(local.state, "unknown")
+        self.assertEqual(local.attributes["unresolved_coverage_count"], 1)
+
+    async def test_reload_does_not_turn_tracker_metadata_into_a_new_fix(self):
+        person, tracker = "person.traveller", "device_tracker.phone"
+        self.position(person, 66.07, -23.13, source=tracker)
+        self.position(tracker, 66.07, -23.13, age=MAX_POSITION_AGE + 1)
+        await self.setup_cap(person=person)
+        self.assertEqual(self.state("local").attributes["location_status"], "stale")
+        self.position(tracker, 66.07, -23.13, battery_level=95)
+        self.assertTrue(await self.hass.config_entries.async_reload(self.entry.entry_id))
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.state("local").state, "unknown")
+        self.assertEqual(self.state("local").attributes["location_status"], "stale")
+        self.position(tracker, 66.071, -23.13, battery_level=95)
+        self.entry.runtime_data._publish()
+        self.assertEqual(self.state("local").state, "1")
+        history = self.entry.runtime_data.history
+        await self.hass.config_entries.async_remove(self.entry.entry_id)
+        self.assertFalse(history.fixes)
+
     async def test_multiple_targets_share_feed_and_can_be_removed_independently(self):
         await self.setup_cap()
         self.position("person.traveller", 66.07, -23.13)
@@ -346,6 +376,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
         update = await configure("zone.home", "person.alice")
         self.assertEqual(update["reason"], "reconfigure_successful")
         for source in ("person.traveller", "zone.cabin"):
+            self.assertNotIn(source, self.entry.runtime_data.history.fixes)
             self.assertIsNone(registry.async_get(ids[source]))
             self.assertIsNone(self.hass.states.get(ids[source]))
         self.assertEqual(entity("zone.home"), ids["zone.home"])
@@ -837,6 +868,7 @@ class CapRuntimeTests(unittest.IsolatedAsyncioTestCase):
             all(isinstance(result, asyncio.CancelledError) for result in results)
         )
         self.assertTrue(self.coordinator._timer.cancelled())
+        self.assertEqual(self.coordinator.gate.next_allowed, self.mono + 30)
 
     async def test_invalid_full_message_and_html_fail_closed(self):
         broken = synthetic()

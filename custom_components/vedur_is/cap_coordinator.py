@@ -17,11 +17,12 @@ FEED = "weather alert"
 
 @dataclass
 class CapHistory:
-    """Keep the national snapshot, not person-specific results, across reloads."""
+    """Keep feed and GPS freshness evidence across reloads, in memory only."""
 
     retired: dict[tuple[str, str, datetime], float] = field(default_factory=dict)
     clock_high: float = 0
     snapshot: tuple[tuple[Message, ...], datetime, float] | None = None
+    fixes: dict[str, tuple[tuple, float]] = field(default_factory=dict)
 
 
 class CapCoordinator:
@@ -179,11 +180,8 @@ class CapCoordinator:
             self.gate.failures = 0
             self.gate.log_result(FEED)
         finally:
-            self.gate.next_allowed = (
-                self.monotonic()
-                + max(300 * min(max(self.gate.failures, 1), 3), retry)
-                + self.jitter()
-            )
+            delay = 300 * min(max(self.gate.failures, 1), 3)
+            self.gate.defer(self.monotonic(), max(delay, retry) + self.jitter())
             self._publish()
 
     async def stop(self):

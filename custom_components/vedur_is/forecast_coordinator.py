@@ -144,9 +144,7 @@ class ForecastCoordinator:
             delay = (
                 900 if not self.gate.failures else min(self.gate.failures * 300, 900)
             )
-            self.gate.next_allowed = (
-                self.monotonic() + max(delay, retry) + self.jitter()
-            )
+            self.gate.defer(self.monotonic(), max(delay, retry) + self.jitter())
             self._tick()
             self._schedule()
 

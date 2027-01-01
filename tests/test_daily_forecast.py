@@ -211,6 +211,18 @@ class DailyForecastTests(unittest.TestCase):
         self.assertEqual(after.points, before.points)
         self.assertFalse(cache.view(noon + timedelta(hours=1), 3600).snapshots)
 
+    def test_clock_correction_restores_day_and_snapshots_only_after_refresh(self):
+        cache = DailyForecastCache(SID)
+        data = payload(provider_day())
+        cache.update(data, request_id=0, now=START, monotonic=0)
+        original = cache.view(START, 0)
+        cache.view(START + timedelta(days=1), 1)
+        self.assertEqual(cache.view(START, 2).status, "expired")
+        cache.update(data, request_id=1, now=START, monotonic=3)
+        refreshed = cache.view(START, 3)
+        self.assertEqual(refreshed.points, original.points)
+        self.assertEqual(refreshed.snapshots, original.snapshots)
+
     def test_missing_or_reversed_temperature_and_calm_wind(self):
         day = provider_day()
         day.update(highestTemperature=-20, windSpeed=0)

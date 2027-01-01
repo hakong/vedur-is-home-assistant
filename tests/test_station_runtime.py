@@ -13,6 +13,7 @@ if HA_AVAILABLE:
 
     from custom_components.vedur_is.api import ApiError
     from custom_components.vedur_is.location import FORECASTS, OBSERVATIONS
+    from custom_components.vedur_is.rain import RAIN
     from custom_components.vedur_is.station_runtime import StationRuntime
     from custom_components.vedur_is.temperature import parse_observations
 
@@ -107,26 +108,40 @@ class SharedStationTests(unittest.IsolatedAsyncioTestCase):
         await lease.release()
 
     async def test_cancel_only_waiter_stops_request_and_keeps_quiet_gate(self):
+        for product, request in (
+            (FORECASTS, self.forecast.fetch),
+            (OBSERVATIONS, self.obs.observations),
+            (RAIN, self.pool.rain_api.precipitation),
+        ):
+            with self.subTest(product=product):
+                await self._cancel_unshared_request(product, request)
+
+    async def _cancel_unshared_request(self, product, request):
         entered, cancelled = asyncio.Event(), asyncio.Event()
 
-        async def fetch(_sid):
+        async def fetch(*args):
             entered.set()
             try:
                 await asyncio.Event().wait()
             finally:
                 cancelled.set()
 
-        self.forecast.fetch.side_effect = fetch
-        task = asyncio.create_task(self.pool.acquire(FORECASTS, 1474))
+        request.side_effect = fetch
+        task = asyncio.create_task(self.pool.acquire(product, 1474))
         await entered.wait()
+        before = self.hass.loop.time()
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
         self.assertTrue(cancelled.is_set())
         self.assertFalse(self.pool._slots)
-        lease = await self.pool.acquire(FORECASTS, 1474)
-        self.assertEqual(self.forecast.fetch.await_count, 1)
-        self.assertEqual(lease.coordinator.view.status, "waiting")
+        request.side_effect = AssertionError("Unexpected immediate retry")
+        lease = await self.pool.acquire(product, 1474)
+        self.assertEqual(request.await_count, 1)
+        due = lease.coordinator.gate.next_allowed
+        self.assertGreaterEqual(due, before + 30)
+        self.assertLessEqual(due, self.hass.loop.time() + 30)
+        await lease.release()
 
     async def test_final_release_preserves_sample_and_request_gate(self):
         lease = await self.pool.acquire(OBSERVATIONS, 1474)

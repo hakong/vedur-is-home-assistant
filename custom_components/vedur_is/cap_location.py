@@ -25,12 +25,9 @@ def alert_targets(options):
 
 
 def _union(results):
-    unknown = False
-    for result in results:
-        if result is True:
-            return True
-        unknown |= result is None
-    return None if unknown else False
+    if any(results):
+        return True
+    return None if not results or None in results else False
 
 
 def _point(value):
@@ -83,8 +80,6 @@ def _area(position, area):
         for key, test in (("polygon", _polygon), ("circle", _circle))
         for value in items(area.get(key, []))
     ]
-    if not results:
-        return None  # Region names and geocodes alone are not boundaries.
     match = _union(results)
     if match is True and ("altitude" in area or "ceiling" in area):
         return None  # No verified altitude in feet above sea level.
@@ -107,7 +102,7 @@ def local_alerts(alerts, position, references):
     for phase in ("upcoming", "active"):
         for alert in alerts[phase]:
             key = (alert["sender"], alert["identifier"], alert["sent"])
-            match = _union(_area(position, area) for area in alert["areas"])
+            match = _union([_area(position, area) for area in alert["areas"]])
             if match is None:
                 unresolved.add(key)
             elif match:

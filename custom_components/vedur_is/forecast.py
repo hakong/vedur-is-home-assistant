@@ -337,6 +337,8 @@ class ForecastCache:
             self.last_result = str(err)
             return
         self.last_success_at = now.astimezone(UTC)
+        # Only a validated response can re-anchor the cache after a clock correction.
+        self._effective_now = now.timestamp()
         self._check_deadline = self._effective_now + CHECK_SECONDS
         self._check_mono_deadline = monotonic + CHECK_SECONDS
         self._check_expired = False
@@ -350,11 +352,12 @@ class ForecastCache:
             self.last_result = reason
 
     def view(self, now, monotonic):
-        wall = self._advance(now, monotonic)
+        cutoff = self._advance(now, monotonic)
+        wall = now.timestamp()
         points = (
             ()
             if self._batch is None
-            else tuple(p for p in self._batch.points if p.time.timestamp() >= wall)
+            else tuple(p for p in self._batch.points if p.time.timestamp() >= cutoff)
         )
         expiry_reason = None
         if self._check_expired:

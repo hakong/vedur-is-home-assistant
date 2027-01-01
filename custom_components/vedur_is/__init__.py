@@ -176,6 +176,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
 
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    history = hass.data.get(DOMAIN, {}).get("cap_history")
+    if entry.data.get("cap_pilot") and history is not None:
+        history.fixes.clear()
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove listeners, expiry timers and pending network work."""
     if entry.data == {WEATHER_GROUP_ID: 1}:

@@ -44,6 +44,13 @@ class RequestGate:
         else:
             _LOGGER.info("Fetching %s data recovered", feed)
 
+    def defer(self, now, delay):
+        # An interrupted request didn't fetch the product. Keep a short quiet
+        # period for rapid tracker changes without waiting a full polling cycle.
+        if asyncio.current_task().cancelling():
+            delay = 30
+        self.next_allowed = max(self.next_allowed, now + delay)
+
 
 class TemperatureCoordinator:
     """Read one observation product and track independent field ages."""
@@ -68,6 +75,7 @@ class TemperatureCoordinator:
         self.jitter = lambda: random.uniform(0, 30)
         self._poll = None
         self._expiry = None
+        self._last_statuses = None
         self._clock_check = None
         self._shutdown_listener = None
         self._task = None
@@ -102,24 +110,29 @@ class TemperatureCoordinator:
 
     @callback
     def _clock_changed(self, _now):
-        self._publish()
+        self._publish(clock_check=True)
 
-    def _publish(self):
+    def _publish(self, *, clock_check=False):
         if self._stopped:
             return
         if self._expiry:
             self._expiry.cancel()
             self._expiry = None
+        now, mono = self.now(), self.monotonic()
         delays = [
             delay
             for state in self.states.values()
-            if (delay := state.next_transition(self.now(), self.monotonic()))
-            is not None
+            if (delay := state.next_transition(now, mono)) is not None
         ]
         if delays:
             self._expiry = self.hass.loop.call_later(
-                max(0.01, min(delays)), self._publish
+                max(0.01, min(delays)), self._clock_changed, None
             )
+        # Time alone only changes freshness. A fetch can also revise values or timestamps.
+        statuses = tuple(state.status(now, mono) for state in self.states.values())
+        if clock_check and statuses == self._last_statuses:
+            return
+        self._last_statuses = statuses
         for listener in tuple(self.listeners):
             listener()
 
@@ -183,9 +196,7 @@ class TemperatureCoordinator:
             self.gate.failures = 0
             self.gate.log_result(self._feed_name)
         finally:
-            # Also enforce a quiet interval if unloading cancels an in-flight fetch.
-            delay = self._poll_delay(retry)
-            self.gate.next_allowed = self.monotonic() + delay + self.jitter()
+            self.gate.defer(self.monotonic(), self._poll_delay(retry) + self.jitter())
             self._publish()
             self._schedule_poll()
 

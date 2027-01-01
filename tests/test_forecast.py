@@ -481,19 +481,20 @@ class ForecastCacheTests(unittest.TestCase):
         )
         self.assertEqual(self.view(240).last_result, "empty")
 
-    def test_clock_rollback_cannot_extend_lease_or_resurrect_elapsed_points(self):
+    def test_clock_rollback_requires_a_fresh_response_to_restore_elapsed_points(self):
         self.update()
         self.update(seconds=3000, sequence=1)
         view = self.cache.view(START - timedelta(hours=1), 3900)
-        self.assertGreater(view.points[0].time, START + timedelta(hours=1))
+        self.assertEqual(view.status, "near_term_gap")
+        self.assertFalse(view.points)
+        self.assertIsNone(view.condition_point)
         elapsed = 4 * 3600
         view = self.cache.view(START - timedelta(hours=1), elapsed)
         self.assertEqual(view.status, "expired")
         self.cache.update(self.data, request_id=2, now=START, monotonic=elapsed + 1)
-        self.assertGreater(
-            self.cache.view(START, elapsed + 1).points[0].time,
-            START + timedelta(seconds=elapsed),
-        )
+        view = self.cache.view(START, elapsed + 1)
+        self.assertEqual(view.points[0].time, START + timedelta(hours=1))
+        self.assertEqual(view.condition_point, view.points[0])
 
     def test_forward_wall_jump_latches_expiry_and_does_not_restore_old_points(self):
         self.update()
@@ -501,6 +502,13 @@ class ForecastCacheTests(unittest.TestCase):
             self.cache.view(START + timedelta(hours=4), 1).status, "expired"
         )
         self.assertEqual(self.cache.view(START, 2).status, "expired")
+        self.update({"status": 503}, seconds=3, sequence=1)
+        self.assertEqual(self.view(3).status, "expired")
+        self.update(seconds=4, sequence=2)
+        view = self.view(4)
+        self.assertEqual(view.status, "available")
+        self.assertEqual(view.condition_point.time, START + timedelta(hours=1))
+        self.assertEqual(view.points[0], view.condition_point)
 
     def test_new_station_cache_cannot_inherit_other_station_values(self):
         self.update()

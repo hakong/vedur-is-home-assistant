@@ -103,6 +103,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
             for kind in ("active", "upcoming", "feed_status", "last_success")
         ]
         targets = alert_targets(entry.options)
+        fixes = entry.runtime_data.history.fixes
+        for source in fixes.keys() - targets.keys():
+            del fixes[source]
         entities.extend(
             LocalCapSensor(entry, source, unique_id)
             for source, unique_id in targets.items()
