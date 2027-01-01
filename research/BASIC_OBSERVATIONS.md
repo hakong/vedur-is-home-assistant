@@ -1,6 +1,6 @@
 # Basic Observations: First Four Stations
 
-Milestone 6 validated eight fields through real HTTP and Home Assistant. This was the original test group, not today's station list.
+These four stations cover eight measurements in the HTTP and Home Assistant tests. They aren't a list of supported stations.
 
 | Station | What it tested |
 | --- | --- |

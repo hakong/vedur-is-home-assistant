@@ -24,4 +24,4 @@ December 10 catalogue check. Prefer the WIGOS site ID already supplied by [`/sta
 | Reykjavík IDs 1, 1470, and 7474 share a WIGOS ID; 1470 and 7474 both report AWS measurements and are about 244 m apart | Keep exact product IDs and separate selectable instruments. Do not merge all records with a common WIGOS ID. |
 | Viðey instrument 21577 has a WIGOS ID, but website forecast point 9094 is virtual and has no official station record | Keep a conservative, unambiguous match for website-only sites. Do not let proximity override two conflicting known site IDs. |
 
-**Proposed, not implemented:** exact product ID first; shared official site ID for candidate matching; unique close name/coordinate match when identity is missing. Keep the website map for its forecast and rain lookup IDs.
+**Current matching:** [Station directory](../custom_components/vedur_is/directory.py) uses IDs, names and distance, not WIGOS. Rain uses the observation station ID.

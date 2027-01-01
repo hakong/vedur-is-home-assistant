@@ -3,16 +3,16 @@
 | Looks like | Actually means | What HA does |
 | --- | --- | --- |
 | Active station or map pin | Catalogue membership, not a guarantee that every product reports | Check the selected product. Don't veto a fixed site only because a marker disappears. |
-| Same name, WIGOS, or location | May still be different instruments or a virtual forecast point | Keep product and identity. Use the provider's site route for rain and report the returned instrument. |
+| Same name, WIGOS, or location | May be different instruments or a virtual forecast point | Keep observation and forecast IDs separate. Rain uses the observation ID. |
 | New fetch, old timestamp | Same reading, backfill, or a stale upstream row | Keep source time and original expiry. |
 | Same timestamp, new fields | Late values, corrections, or explicit withdrawals | Re-evaluate each field. Never let a correction freshen the clock. |
 | Station row with nulls, or station omitted | Missing readings, not calm, dry, or a transport outage | Retain briefly where applicable, then expire. Don't fill from another station. |
 | 10/30/60-minute source steps | Different reporting behavior, sometimes interrupted by outages | Learn slower cadence only from repeated regular distinct samples; cap expiry. |
 | Hourly label even before the hour ends | Provisional aggregate, not a completed observation | Don't substitute for AWS ten-minute measurements. |
 | Same units or similar field names | Period or reference level can differ | Separate ten-minute vs hourly gusts and station vs sea-level pressure. |
-| `r_raw` is numeric | Gauge counter, not precipitation amount or intensity | Use completed detail windows; never convert counters by guessing. |
+| `r_raw` is numeric | Gauge counter, not an hourly amount | Use official hourly `r` with six measurements. |
 | Website latest and batch both say precipitation | Not equivalent; individual null vs batch zero observed | Don't zero-fill or substitute batch values. |
-| Recent website weather icon | May reuse an older staffed report | Use original SYNOP time for observations; label any forecast icon separately. |
+| Recent website observation icon | May repeat an older staffed report | Use a time-stamped forecast icon instead. |
 | 101% humidity, negative sentinel, or `Calm` with nonzero wind | A value may be out of domain or ambiguous | Reject that field, retain other valid ones. |
 | Integer visibility or cloud cover | Could be a WMO code or oktas | Don't copy to km or percent. |
 | HTTP 200 | May carry application-level 404/500 | Validate the body, not only status. |
@@ -49,7 +49,7 @@ Excerpts are archived, not new live checks. AWS paths below use `api.vedur.is/we
 | [Official station catalogue](https://api.vedur.is/weather/stations) | Reykjavík 1 (`sk`) and 1470 (`sj`) both list WIGOS `0-20000-0-04030` | 105 |
 | [CAP active, Met](https://api.vedur.is/cap/capbroker/active/category/Met) | HTTP 204 with empty body on one check; HTTP 200 array of message identities on another | 328 / 159411 |
 
-## Core Validation Disposition
+## What the archive covers
 
 - **Replay the archive:** [AWS field and time checks](OBSERVATION_COVERAGE.md), [forecast responses](FORECAST_HORIZON.md), [wet and incomplete windows](OBSERVED_PRECIPITATION_FINAL.md), [CAP transitions](https://github.com/hakong/vedur-is-home-assistant/blob/v0.2.1/research/CAP_PILOT.md).
 - **Inject faults explicitly:** clock rollback, malformed replies, timeouts, and CAP Cancel/Test/Exercise are not claimed as captured cases. [Fixture provenance](../tests/fixtures/README.md).

@@ -1,16 +1,16 @@
 # API research
 
-Provider evidence, offline replays, and tools for validating the integration. For current behavior and setup, see the [user guide](../docs/usage.md).
+**Current behavior:** [Data sources](PRODUCTS.md) · [What HA shows](HA_PRESENTATION.md) · [User guide](../docs/usage.md)
+
+The studies below describe the APIs at the time of collection. Some compare feeds the integration no longer uses.
 
 | Start here | Use it to find |
 | --- | --- |
 | [API quirks](API_QUIRKS.md) | Concrete responses, traps and how the integration handles them |
 | [Source strategy](SOURCE_STRATEGY.md) | Why observations, forecasts and rain stay separate |
-| [Products](PRODUCTS.md) and [stations](stations.json) | Endpoint catalogue and sampled stations |
+| [Stations](stations.json) | Locations sampled by the collector |
 | [Website cutover](WEBSITE_LAUNCH.md) | What moved to `www.vedur.is` and the four-week follow-up |
 | [Measurement coverage](OBSERVATION_COVERAGE.md), [forecast times](FORECAST_HORIZON.md), [rain comparison](RAIN_COMPARISON.md) | What the replies do and don't establish |
-
-The [v0.2.1 archive](https://github.com/hakong/vedur-is-home-assistant/tree/v0.2.1) preserves the original plan, milestones, pilot reports, and release rehearsals.
 
 ## What was collected
 

@@ -5,11 +5,11 @@
 | Temperature, humidity, dew point | °C, %, °C | Official AWS |
 | Wind, gust, bearing | m/s, m/s, degrees | Official AWS |
 | Sea-level / station-level pressure | Separate hPa values | Official AWS |
-| Hourly rain | mm over one completed clock hour | Website detail; six verified readings |
+| Hourly rain | mm over a completed clock hour | Official AWS hourly total, six measurements |
 | Forecast and display icon | Original forecast valid time and provider icon | Website chart |
-| Alert counts | Active and upcoming, countrywide | Official CAP |
+| Alert counts | Nationwide or filtered by person or zone | Official CAP |
 
-**Current weather icon:** Use the selected forecast's usable icon closest to now, within one hour. Report its source and valid time. No matching icon means unknown. Staffed condition sensors were dropped from normal location setup: the reports are sparse, frequently unusable, and shouldn't be mistaken for current measurements.
+**Current icon:** Closest usable forecast icon within an hour. No match means unknown. This isn't a sky observation.
 
 ## Freshness and Retention
 

@@ -1,13 +1,7 @@
-# Vedur integration agent instructions
+# Working on Vedur.is
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant [API evidence](research/README.md). Preserve accuracy and production safeguards.
-- Use production-facing wording. Keep “pilot”, “test” and “development” out of user-visible names, forms and messages. Document limits here; do not rename registry IDs for wording.
-- Keep credentials, private HA configuration and bulk archives out of Git. Save reproducible references and only the public excerpts tests need.
-
-## Record progress in Git
-
-| Do | Boundary |
-| --- | --- |
-| Check the change, review the staged diff, then commit a reviewable increment locally. | Stage explicit paths. Do not amend, reset or squash history unless asked. |
-| Update the [user guide](docs/usage.md) for behavior changes and the API evidence for source decisions. | No extra operational manual or diary. |
-| If work stops unfinished, commit a labelled checkpoint with what remains or failed. | Local progress commits are authorized; pushing, merging, releases and HA deployment need explicit authorization. |
+- Read [Contributing](CONTRIBUTING.md) and the relevant [API evidence](research/README.md).
+- Keep registry IDs stable. Document behavior changes in the [user guide](docs/usage.md).
+- Keep secrets, private HA data and bulk captures out of Git.
+- Test, stage specific files, review the diff and commit small changes locally.
+- Ask before rewriting history, pushing, merging, releasing or deploying.

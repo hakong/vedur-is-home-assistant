@@ -14,4 +14,6 @@ station chart -> validate and deduplicate -> sort by UTC valid time
 - Empty replies withdraw availability. Duplicate conflicts and malformed responses are not new valid data.
 - Numeric zero and a present rain interval are distinct from null or an unverified interval. Forecast icons are exact code translations.
 - Historical replay: 1474 and 31475 available in 1,008/1,008 polls each; 3470 in 181; 3229 in none.
-- The earlier four-hour unchanged-content expiry was removed. See [current code](../custom_components/vedur_is/forecast.py), [full-horizon evidence](FORECAST_HORIZON.md), and [real HTTP tests](../tests/test_forecast_runtime.py).
+- A clock correction can't restore expired points. A new valid reply resets the forecast clock.
+
+[Cache code](../custom_components/vedur_is/forecast.py) · [Horizon](FORECAST_HORIZON.md) · [HTTP tests](../tests/test_forecast_runtime.py)

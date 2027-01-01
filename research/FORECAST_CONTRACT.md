@@ -20,10 +20,14 @@ Use the website's [station chart](https://www.vedur.is/api/forecasts/highChart/?
 
 ## Optional native daily summaries
 
-The maintainer identified the [station summary endpoint](https://www.vedur.is/api/forecasts/station/?stationId=1474). The archived [public page excerpt](../tests/fixtures/forecast-page-evidence.json) confirms `stationId`, `dailyForecasts`, `forecastDate`, high/low, wind, `iconsByTime` and grouped `hourlyForecasts`. The archive includes a partial day with only its next-midnight point. See [precipitation evidence](FORECAST_PRECIPITATION.md) for the provider's interval amounts and coarse daily totals.
+Both views share one [station request](https://www.vedur.is/api/forecasts/station/?stationId=1474). Check station ID and UTC dates.
 
-Both views share one opt-in station request. Validate the station ID and UTC dates.
+| View | Source |
+| --- | --- |
+| Daily | High, low, noon wind and `iconsByTime["12"]` |
+| Twice daily | 12:00 and next 00:00 from `hourlyForecasts`, with their own icons. Skip past or missing points. |
+| Daily rain | Provider total only. Require a full UTC day with amounts matching within 0.1 mm. |
 
-- Daily: use high, low, noon wind and `iconsByTime["12"]` directly.
-- Daily rain: require full UTC day coverage, non-decreasing 1/3/6-hour spacing with repeated first and last intervals, and numeric amounts matching the published total within 0.1 mm. A lone wider final interval might be missing hours. Never substitute a calculated total.
-- Twice daily: use the exact 12:00 and following 00:00 points from `hourlyForecasts`, including their own icons. Skip past or missing points. See [captured examples](../tests/fixtures/station-outlook.json).
+Rain intervals must stay the same or widen (1/3/6 hours). Require repeated first and last steps: a single wide gap at midnight could mean missing rows.
+
+[Partial day](../tests/fixtures/forecast-page-evidence.json) · [Captured examples](../tests/fixtures/station-outlook.json) · [Rain intervals](FORECAST_PRECIPITATION.md)

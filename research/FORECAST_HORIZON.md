@@ -1,6 +1,6 @@
 # Forecast Horizon: 1, 3, and 6 Hours
 
-**Ship every valid provider point at its own timestamp.** Earlier builds stopped at the hourly prefix; rc6 retains the coarser points without interpolating or inventing rain amounts.
+**Keep original timestamps.** Later forecasts can be three or six hours apart. Don't interpolate or invent rain amounts.
 
 | From the full pre-launch campaign | What it means |
 | --- | --- |
@@ -20,7 +20,7 @@
 ## Pressure, Gust and Condition Follow-Up
 
 - Chart pressure: **hPa**, no assumed sea-level or station-level meaning. No forecast gust field found.
-- At staffed Reykjavík, the website repeated a **06:00** shower icon on the **07:00** row. Use the original SYNOP report timestamp for a measured condition, not the website row time.
+- Reykjavík repeated a **06:00** shower icon at **07:00**. A website observation timestamp doesn't prove the icon is current.
 - A [forecast condition used for the weather display](HA_PRESENTATION.md) remains labeled as forecast-derived.
 
 [Receipt-ordered replay](replay_forecasts.py) · [Mixed-step and rain handling](FORECAST_PRECIPITATION.md).

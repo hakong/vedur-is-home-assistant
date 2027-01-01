@@ -1,21 +1,15 @@
-# API Product Catalogue
+# Data sources
 
-One provider can publish several products with different meanings. A matching field name is not a contract.
-
-| Host / product | Endpoint | Use in the rewrite |
+| HA feature | Host | Path |
 | --- | --- | --- |
-| Official weather metadata | `/stations`, `/stations/{id}`, `/parameters`, `/capabilities` (under `/weather`) | Identity, coordinates, owner, and measurement definitions. Active is not necessarily reporting. |
-| Official processed AWS | `/weather/observations/aws/10min/latest` | Basic observations. Validate field values and age separately. |
-| Official hourly history | `/weather/observations/aws/hour` | Measured rain. Match exact completed hour and require numeric `r` plus six measurements. `hour/latest` can already point to the next hour. |
-| Official staffed | `/weather/observations/synop/latest` | Observed condition with original report time. Coded visibility and cloud products are not generic HA conditions. |
-| Official raw, cloud, and radio | `/weather/observations/aws/raw/10min`, `/aws/raw/cloud/1min`, `/radio` under observations | Not runtime inputs. Raw counters, cloud codes, and upper-air data are different products. |
-| Official WIGOS / EDR | `/rodeo/*` | Discovery explored; not a coverage-equivalent replacement. |
-| Website forecast map | `/api/map/forecast/boundary/` | Forecast discovery only. An omitted map marker isn't a failed fixed station. |
-| Website observation products | `/api/observations/{latest,observationStations,detailsByHour}/` | Research only. No fallback for official measurements. |
-| Website forecast products | `/api/forecasts/{highChart,forecastStations,station}/` | **Chart only** for runtime forecasts. Batch may skip times; station daily totals can be partial. |
-| Legacy XML | `type=obs`, `type=forec`, `type=forec-info`, `type=txt` | Comparison/documentation only; not a runtime fallback. |
-| Official CAP | `/cap/capbroker/active/category/Met` and full message detail | Runtime alerts. History, regions, and other feeds are comparison/discovery only. |
+| Observation stations | `api.vedur.is` | `/weather/stations` |
+| Measurements and picker hints | `api.vedur.is` | `/weather/observations/aws/10min/latest` |
+| [Measured rain](RAIN_COMPARISON.md) | `api.vedur.is` | `/weather/observations/aws/hour` |
+| Warnings | `api.vedur.is` | `/cap/capbroker/active/category/Met` and message details |
+| Forecast sites | `www.vedur.is` | `/api/map/forecast/boundary/` |
+| Hourly forecasts and current icon | `www.vedur.is` | `/api/forecasts/highChart/` |
+| Optional daily and twice-daily forecasts | `www.vedur.is` | `/api/forecasts/station/` |
 
-**Hosts:** AWS, SYNOP and CAP on `api.vedur.is`; website products on `www.vedur.is`; XML on `xmlweather.vedur.is`. [Weather schema](https://api.vedur.is/weather/openapi.json) · [CAP schema](https://api.vedur.is/cap/openapi.json) · [XML guide](https://eldri.vedur.is/media/vedurstofan/XMLthjonusta.pdf).
+**Research only:** website observations, staffed reports (SYNOP), raw gauges, RODEO, batch forecasts and legacy XML. None fill gaps in the readings above.
 
-See [source comparisons](SOURCE_STRATEGY.md), [real responses](API_QUIRKS.md#concrete-requests-and-responses), and [website cutover](WEBSITE_LAUNCH.md).
+[Weather schema](https://api.vedur.is/weather/openapi.json) · [CAP schema](https://api.vedur.is/cap/openapi.json) · [Why these sources](SOURCE_STRATEGY.md) · [Example replies](API_QUIRKS.md#concrete-requests-and-responses)

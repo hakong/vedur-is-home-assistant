@@ -16,4 +16,4 @@
 | Same route, station 1474, 238051 | Nov 14 20:10: `precipitation: 0`, almost 179 minutes old on receipt | Real zero does not mean it's dry now. |
 | AWS ten-minute `parameters=all`, 4380, 245328 → 245376 | `r: null` both times, `r_raw: 54692.52 → 625.53` | A falling counter is not a validated reset or rain amount. |
 
-[Exact excerpts and provenance](../tests/fixtures/observed-precipitation-final.json). This study deferred live exposure; [post-launch evidence](RAIN_COMPARISON.md) later supported using completed website detail windows instead.
+[Archived excerpts](../tests/fixtures/observed-precipitation-final.json) · [Why we now use official hourly totals](RAIN_COMPARISON.md)
